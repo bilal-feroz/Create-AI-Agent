@@ -36,6 +36,15 @@ never return something worse, and such a plan is marked as not proven optimal. A
 again before anything is held. The goals, in order: most mass, most needs fully met, lowest cost, most spare time,
 then a fixed order so that the same input always gives the same plan.
 
+## The look
+
+The pages borrow from an exhibition hall at teardown: concrete grey, black hanging signs, yellow floor tape and paper
+freight tags. Each lot keeps its tag on every page, so a letter means the same thing everywhere. The black and yellow
+band on the timeline is the time between the last safe exit and clearance. States always have an icon and words, never
+only a colour.
+
+The picture on the start page is generated. It shows no real venue or event, and the page says so.
+
 ## Where this differs from the specification
 
 | Specification | Here | Why |
