@@ -1,0 +1,168 @@
+"""Create or reset the synthetic demo operation.
+
+    python -m app.fixtures.seed --scenario canonical --demo-only
+
+Records are created through the same domain functions people use, so nothing skips a check.
+Only synthetic operations can be reset.
+"""
+
+import argparse
+import sys
+import uuid
+
+from sqlalchemy import delete, select, text
+from sqlalchemy.orm import Session
+
+from app.agent.extraction import bounded
+from app.agent.extraction.draft import Day
+from app.config import get_settings
+from app.domain import intake
+from app.domain.context import Actor, lock_operation
+from app.domain.enums import ActorKind, OperationState, Role
+from app.domain.errors import Forbidden
+from app.domain.facts import DemandFacts, LotFacts, SlotFacts
+from app.fixtures import canonical as fx
+from app.persistence import models as m
+from app.persistence.db import unit_of_work
+
+NAMESPACE = uuid.UUID("6f1b0a52-6d0f-4c55-9a53-0f5a3e1f2027")
+
+
+def fixed_id(*parts: str) -> uuid.UUID:
+    """The same record gets the same id on every reset."""
+    return uuid.uuid5(NAMESPACE, ":".join(parts))
+
+
+OPERATION_ID = fixed_id("operation", "canonical")
+
+# Children first, so foreign keys never block a reset.
+OWNED = (
+    m.Evidence, m.Shipment, m.Acceptance, m.Hold, m.Message, m.ExceptionCase, m.Offer, m.PlanEdge,
+    m.PlanRun, m.OutboxTask, m.DomainEvent, m.MaterialLot, m.Demand, m.CarrierSlot, m.Vehicle,
+    m.RawSubmission, m.RouteAssumption, m.Gate, m.OperationPolicy, m.Membership,
+)  # fmt: skip
+
+
+def clear(session: Session, operation_id: uuid.UUID) -> None:
+    op = session.scalars(select(m.Operation).where(m.Operation.id == operation_id).with_for_update()).one_or_none()
+    if op is None:
+        return
+    if not op.synthetic:
+        raise Forbidden("NOT_SYNTHETIC", "Only a synthetic operation can be reset")
+    session.execute(text("set local aftershow.demo_reset = 'on'"))
+    offers = select(m.Offer.id).where(m.Offer.operation_id == operation_id)
+    runs = select(m.PlanRun.id).where(m.PlanRun.operation_id == operation_id)
+    members = select(m.Membership.user_id).where(m.Membership.operation_id == operation_id)
+    # Old idempotency keys would otherwise answer for actions the new run has not taken.
+    session.execute(delete(m.IdempotencyRecord).where(m.IdempotencyRecord.actor_id.in_(members)))
+    session.execute(text("update message set reply_to_id = null where operation_id = :id"), {"id": operation_id})
+    session.execute(text("update offer set supersedes_id = null where operation_id = :id"), {"id": operation_id})
+    for model in OWNED:
+        if model is m.Acceptance:
+            where = m.Acceptance.offer_id.in_(offers)
+        elif model is m.PlanEdge:
+            where = m.PlanEdge.plan_run_id.in_(runs)
+        else:
+            where = model.operation_id == operation_id
+        session.execute(delete(model).where(where))
+    session.execute(delete(m.Operation).where(m.Operation.id == operation_id))
+    session.flush()
+    session.expunge_all()
+
+
+def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
+    actors = {}
+    for handle, name, org_name, role in fx.PEOPLE:
+        org_id, user_id = fixed_id("org", org_name), fixed_id("user", handle)
+        if session.get(m.Organization, org_id) is None:
+            session.add(m.Organization(id=org_id, name=org_name))
+            session.flush()
+        if session.get(m.User, user_id) is None:
+            session.add(
+                m.User(id=user_id, handle=handle, display_name=name, organization_id=org_id, synthetic=True)
+            )
+            session.flush()
+        session.add(m.Membership(id=uuid.uuid4(), operation_id=operation_id, user_id=user_id, role=role))
+        actors[handle] = Actor(user_id, org_id, Role(role), name)
+    session.flush()
+    return actors
+
+
+def seed_canonical(session: Session, *, confirmed: bool = True) -> uuid.UUID:
+    clear(session, OPERATION_ID)
+    session.add(
+        m.Operation(
+            id=OPERATION_ID,
+            label=fx.LABEL,
+            synthetic=True,
+            timezone="Asia/Dubai",
+            state=OperationState.DRAFT,
+            starts_at=fx.START,
+            clearance_deadline=fx.DEADLINE,
+            clock_mode="simulated",
+            simulated_now=fx.START,
+            escalation_contact="Venue Coordinator",
+        )
+    )
+    session.flush()
+    people = _people(session, OPERATION_ID)
+    session.add(m.OperationPolicy(id=uuid.uuid4(), operation_id=OPERATION_ID, version=1, **fx.POLICY))
+    session.add_all(m.Gate(id=uuid.uuid4(), operation_id=OPERATION_ID, **g) for g in fx.GATES)
+    session.add_all(
+        m.RouteAssumption(id=uuid.uuid4(), operation_id=OPERATION_ID, source=fx.SOURCE, **r) for r in fx.ROUTES
+    )
+    session.flush()
+    day = Day(fx.START.date(), "Asia/Dubai")
+
+    def act(handle: str):
+        return lock_operation(session, OPERATION_ID, kind=ActorKind.PARTICIPANT, actor=people[handle])
+
+    skip = {"code", "owner", "text", "dims", "tolerance"}
+    for row in fx.LOTS:
+        ctx = act(row["owner"])
+        submission = intake.record_submission(ctx, "lot", row["text"], bounded.read("lot", row["text"], day))
+        lot = intake.create_lot(
+            ctx, row["title"], code=row["code"], submission_id=submission.id, fixed_id=fixed_id("lot", row["code"])
+        )
+        if confirmed:
+            sides = dict(zip(("length_mm", "width_mm", "height_mm"), row["dims"] or (None,) * 3, strict=True))
+            facts = {k: v for k, v in row.items() if k not in skip}
+            intake.confirm_lot(ctx, lot, LotFacts(**facts, **sides))
+    for row in fx.DEMANDS:
+        ctx = act(row["owner"])
+        submission = intake.record_submission(ctx, "demand", row["text"], bounded.read("demand", row["text"], day))
+        demand = intake.create_demand(
+            ctx, row["title"], code=row["code"], submission_id=submission.id,
+            fixed_id=fixed_id("demand", row["code"]),
+        )  # fmt: skip
+        if confirmed:
+            sides = dict(zip(("length_mm", "width_mm", "height_mm"), row["dims"], strict=True))
+            tol = dict(zip(("tol_length_mm", "tol_width_mm", "tol_height_mm"), row["tolerance"], strict=True))
+            facts = {k: v for k, v in row.items() if k not in skip}
+            intake.confirm_demand(ctx, demand, DemandFacts(**facts, **sides, **tol, handling_confirmed=True))
+    for row in fx.SLOTS:
+        ctx = act("dispatcher")
+        facts = SlotFacts(**{k: v for k, v in row.items() if k != "code"})
+        slot = intake.create_slot(ctx, facts, code=row["code"], fixed_id=fixed_id("slot", row["code"]))
+        if confirmed:
+            intake.confirm_slot(ctx, slot)
+    return OPERATION_ID
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", choices=("canonical",), default="canonical")
+    parser.add_argument("--demo-only", action="store_true", help="required: confirms synthetic data is expected")
+    parser.add_argument("--if-missing", action="store_true", help="do nothing when it already exists")
+    args = parser.parse_args()
+    if not args.demo_only or get_settings().app_mode != "demo":
+        sys.exit("Refusing to seed: pass --demo-only and run with APP_MODE=demo")
+    with unit_of_work() as session:
+        if args.if_missing and session.get(m.Operation, OPERATION_ID):
+            print("Demo operation already exists")
+            return
+        print(f"Seeded synthetic operation {seed_canonical(session)}")
+
+
+if __name__ == "__main__":
+    main()
