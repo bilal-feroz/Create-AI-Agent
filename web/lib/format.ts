@@ -92,8 +92,6 @@ const WORDS: Record<string, string> = {
   OPEN: "Open",
   FULFILLED: "Fulfilled",
   CANCELLED: "Cancelled",
-  UNVERIFIED: "Not confirmed",
-  AVAILABLE: "Free",
   // operation
   ACTIVE: "Running",
   PAUSED: "Paused",
