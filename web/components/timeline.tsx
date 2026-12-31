@@ -24,6 +24,8 @@ export function Timeline({ onOpen }: { onOpen: (lotId: string) => void }) {
   const last = [op.clearance_deadline, ...offers.map((o) => o.delivery_end)].sort().at(-1) as string;
   const length = minutesBetween(from, last) + 20;
   const x = (iso: string) => Math.min(100, Math.max(0, (minutesBetween(from, iso) / length) * 100));
+  // Close to the end there is no room for two labels.
+  const late = x(op.now) > x(op.clearance_deadline) - 35;
   const hour = 3_600_000;
   const first = Math.ceil(Date.parse(from) / hour) * hour;
   const hours = Array.from({ length: 48 }, (_, i) => new Date(first + i * hour).toISOString()).filter((h) => minutesBetween(from, h) < length);
@@ -39,8 +41,13 @@ export function Timeline({ onOpen }: { onOpen: (lotId: string) => void }) {
                 {time(h)}
               </span>
             ))}
-            <LineLabel at={x(op.now)} text={`Now ${time(op.now)}`} strong />
-            <LineLabel at={x(op.clearance_deadline)} text={`Clearance ${time(op.clearance_deadline)}`} strong end />
+            {!late && <LineLabel at={x(op.now)} text={`Now ${time(op.now)}`} strong />}
+            <LineLabel
+              at={x(op.clearance_deadline)}
+              text={`${late ? `Now ${time(op.now)}, clearance` : "Clearance"} ${time(op.clearance_deadline)}`}
+              strong
+              end
+            />
           </div>
           {offers.map((offer) => (
             <Trip
