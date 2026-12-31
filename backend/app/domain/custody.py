@@ -204,7 +204,7 @@ def _reconcile(ctx: Ctx, shipment: Shipment, offer: Offer, both: dict[str, Evide
     ctx.bump()
     ctx.emit(
         "REUSE_INTENT_VERIFIED", shipment,
-        f"Lot {lot.code} received in {receipt.condition} condition for {demand.procurement_reference}",
+        f"Lot {lot.code} received in {receipt.condition.lower()} condition for {demand.procurement_reference}",
         lot_id=lot.id, intended_use=receipt.intended_use, mass_g=offer.mass_g,
     )  # fmt: skip
     for org_id in party_orgs(ctx, offer).values():
