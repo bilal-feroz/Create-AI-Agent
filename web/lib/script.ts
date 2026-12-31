@@ -1,0 +1,119 @@
+import { call, signIn, type Offer, type Persona, type Shipment, type Snapshot } from "./api";
+
+/**
+ * Scripted actions for the demo. Each one signs in as the named person and uses the same endpoints as
+ * that person's own page. The server applies the same checks, so a step can fail and says so.
+ */
+export type Step = { id: string; who: Persona; what: string; run: () => Promise<void> };
+
+const tokens = new Map<string, string>();
+
+async function tokenFor(operationId: string, handle: string): Promise<string> {
+  const key = `${operationId}/${handle}`;
+  const known = tokens.get(key);
+  if (known) return known;
+  const { token } = await signIn(operationId, handle);
+  tokens.set(key, token);
+  return token;
+}
+
+async function snapshotOf(operationId: string, handle: string): Promise<Snapshot> {
+  return call(await tokenFor(operationId, handle), `/operations/${operationId}/snapshot`);
+}
+
+/** Who stands behind each side of an offer. */
+export function partyOf(snap: Snapshot, people: Persona[], offer: Offer, role: string): Persona | undefined {
+  if (role === "reviewer") return people.find((p) => p.role === "reviewer");
+  if (role === "carrier") return people.find((p) => p.handle === "driver");
+  const organization =
+    role === "supplier"
+      ? snap.lots.find((l) => l.id === offer.lot_id)?.supplier
+      : snap.demands.find((d) => d.code === offer.need)?.recipient;
+  return people.find((p) => p.role === role && p.organization === organization);
+}
+
+/** Every action some person still has to take, worked out from the current state. */
+export function openSteps(snap: Snapshot, people: Persona[]): Step[] {
+  const op = snap.operation.id;
+  const steps: Step[] = [];
+  for (const offer of snap.offers) {
+    if (offer.state !== "PENDING_ACCEPTANCES") continue;
+    for (const { role, decision } of offer.approvals) {
+      const who = decision === null && partyOf(snap, people, offer, role);
+      if (!who) continue;
+      const path = `/offers/${offer.id}/${role === "reviewer" ? "review" : "decision"}`;
+      steps.push({
+        id: `${offer.id}-${role}`,
+        who,
+        what: `Accept ${offer.code}, lot ${offer.lot} to ${offer.need}`,
+        run: async () => {
+          await call(await tokenFor(op, who.handle), path, { decision: "accept", terms_hash: offer.terms_hash });
+        },
+      });
+    }
+  }
+  for (const shipment of snap.shipments) {
+    const offer = snap.offers.find((o) => o.id === shipment.offer_id);
+    if (!offer) continue;
+    const now = Date.parse(snap.operation.now);
+    const sides: [string, string][] =
+      shipment.state === "READY_FOR_PICKUP" && now >= Date.parse(shipment.pickup_end)
+        ? [["pickup", "supplier"], ["pickup", "carrier"]]
+        : ["IN_CUSTODY", "DELIVERED_PENDING_RECEIPT"].includes(shipment.state) && now >= Date.parse(shipment.delivery_end)
+          ? [["delivery", "carrier"], ["delivery", "recipient"]]
+          : [];
+    for (const [step, role] of sides) {
+      const who = partyOf(snap, people, offer, role);
+      if (!who || shipment.evidence.some((e) => e.step === step && e.role === role)) continue;
+      steps.push({
+        id: `${shipment.id}-${step}-${role}`,
+        who,
+        what: `Confirm the ${step} of lot ${shipment.lot}`,
+        run: () => attest(snap, people, offer, shipment, step, who),
+      });
+    }
+  }
+  return steps;
+}
+
+/** The driver gets the code from the person who holds it, as they would at the gate. */
+async function attest(snap: Snapshot, people: Persona[], offer: Offer, shipment: Shipment, step: string, who: Persona) {
+  const op = snap.operation.id;
+  const holder = partyOf(snap, people, offer, step === "pickup" ? "supplier" : "recipient");
+  if (!holder) throw new Error("Nobody holds the code for this handover");
+  const seen = (await snapshotOf(op, holder.handle)).shipments.find((s) => s.id === shipment.id);
+  const code = step === "pickup" ? seen?.pickup_code : seen?.delivery_code;
+  if (!code) throw new Error("The code is no longer valid");
+  await call(await tokenFor(op, who.handle), `/shipments/${shipment.id}/${step}-attestation`, {
+    code,
+    lot_code: shipment.lot,
+    quantity: shipment.quantity,
+    ...(step === "delivery" &&
+      who.role === "recipient" && {
+        condition: "GOOD",
+        procurement_reference: seen?.procurement_reference,
+        intended_use: "Planned stand at our next event",
+      }),
+  });
+}
+
+/** Bookings a recipient could still cancel, for showing how the agent recovers. */
+export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
+  return snap.offers.flatMap((offer) => {
+    const shipment = snap.shipments.find((s) => s.offer_id === offer.id);
+    const who = partyOf(snap, people, offer, "recipient");
+    if (offer.state !== "COMMITTED" || !who || shipment?.state !== "READY_FOR_PICKUP" || shipment.evidence.length) return [];
+    return [
+      {
+        id: `${offer.id}-cancel`,
+        who,
+        what: `Cancel ${offer.code}, lot ${offer.lot}`,
+        run: async () => {
+          await call(await tokenFor(snap.operation.id, who.handle), `/offers/${offer.id}/cancel`, {
+            reason: "Our event was postponed",
+          });
+        },
+      },
+    ];
+  });
+}
