@@ -1,10 +1,11 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { Demand, Lot, Submission } from "@/lib/api";
 import { fromInput, toInput, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
-import { Button, Card, Check, Field, inputStyle, Problem } from "./ui";
+import { Button, Card, Check, Field, ICON, inputStyle, Problem } from "./ui";
 
 type Kind = "text" | "time" | "yes" | "one" | "many" | "number";
 type Input = { name: string; label: string; kind: Kind; options?: string[]; scale?: number; optional?: boolean };
@@ -103,7 +104,7 @@ export function FactsForm({ kind, record, onDone }: { kind: "lot" | "demand"; re
 
   return (
     <form
-      className="mt-4 border-t border-line pt-4"
+      className="mt-5 border-t border-line pt-5"
       onSubmit={async (e) => {
         e.preventDefault();
         const facts = Object.fromEntries(inputs.map((i) => [i.name, parse(i, values[i.name] ?? "")]));
@@ -166,7 +167,7 @@ function FactInput({
             <Check key={o} label={word(o)} checked={chosen.includes(o)} onChange={(on) => onChange(on ? [...chosen, o] : chosen.filter((x) => x !== o))} />
           ))}
         </div>
-        {hint && <span className="text-[13.5px] text-soft">{hint}</span>}
+        {hint && <span className="text-sm text-soft">{hint}</span>}
       </fieldset>
     );
   }
@@ -207,13 +208,13 @@ export function SourceText({ draft }: { draft: Submission }) {
   let at = 0;
   for (const [from, to] of marks) {
     if (from < at) continue;
-    parts.push(draft.text.slice(at, from), <mark key={from} className="bg-[#cce3fd] px-0.5 text-ink">{draft.text.slice(from, to)}</mark>);
+    parts.push(draft.text.slice(at, from), <mark key={from} className="rounded-[2px] bg-tape/35 text-ink">{draft.text.slice(from, to)}</mark>);
     at = to;
   }
   parts.push(draft.text.slice(at));
   return (
-    <div className="mb-5 rounded-box bg-wash p-4">
-      <p className="mb-1 text-[13.5px] text-soft">
+    <div className="mb-5 rounded-control bg-wash p-4">
+      <p className="mb-1 text-sm text-soft">
         Original message, read by {draft.parser === "fixture" ? "fixed rules" : draft.parser}. Nothing here counts until a person confirms it.
       </p>
       <p dir="auto" lang={draft.language} className="break-words whitespace-pre-line">
@@ -238,11 +239,18 @@ export function NewRecord({ kind }: { kind: "lot" | "demand" }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const noun = kind === "lot" ? "lot" : "need";
-  if (!open) return <Button onClick={() => setOpen(true)}>Add a {noun}</Button>;
+  if (!open) {
+    return (
+      <Button onClick={() => setOpen(true)}>
+        <Plus {...ICON} />
+        Add a {noun}
+      </Button>
+    );
+  }
   return (
     <Card className="mb-4 w-full">
       <form
-        className="space-y-3"
+        className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
           if (await send(`/operations/${session.operation_id}/${kind}s`, { title, text: text || null })) {
@@ -255,7 +263,7 @@ export function NewRecord({ kind }: { kind: "lot" | "demand" }) {
         <Field label="Name">
           <input className={inputStyle} required autoFocus maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
-        <Field label="Message in English or Arabic" hint="Optional. Paste how it was written and the facts are picked out for you to check.">
+        <Field label="Message in English or Arabic" hint="Optional, the facts are picked out for you to check">
           <textarea dir="auto" rows={4} maxLength={4000} className={inputStyle} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-3">
