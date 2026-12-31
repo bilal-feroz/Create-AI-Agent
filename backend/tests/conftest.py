@@ -1,4 +1,4 @@
-"""Integration tests run on a real PostgreSQL. Each test worker gets its own database."""
+"""Integration tests run on a real PostgreSQL. Each test worker keeps its own database."""
 
 import os
 import uuid
@@ -25,10 +25,15 @@ def database():
 
     admin = BASE.set(drivername="postgresql").render_as_string(hide_password=False)
     with psycopg.connect(admin, autocommit=True) as conn:
-        conn.execute(f'drop database if exists "{NAME}" with (force)')
-        conn.execute(f'create database "{NAME}"')
-        # Skips waiting for the disk on commit. Locking and isolation are unchanged.
-        conn.execute(f'alter database "{NAME}" set synchronous_commit = off')
+        if not conn.execute("select 1 from pg_database where datname = %s", [NAME]).fetchone():
+            conn.execute(f'create database "{NAME}"')
+            # Skips waiting for the disk on commit. Locking and isolation are unchanged.
+            conn.execute(f'alter database "{NAME}" set synchronous_commit = off')
+    # Emptying the schema is much faster than dropping the database, which forces a checkpoint.
+    ours = BASE.set(drivername="postgresql", database=NAME).render_as_string(hide_password=False)
+    with psycopg.connect(ours, autocommit=True) as conn:
+        conn.execute("drop schema public cascade")
+        conn.execute("create schema public")
     command.upgrade(Config("alembic.ini"), "head")
     yield
     get_engine().dispose()
