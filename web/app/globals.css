@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f3f4f5;
+  --color-card: #ffffff;
+  --color-ink: #15181d;
+  --color-soft: #4d5562;
+  --color-line: #d3d7dd;
+  --color-wash: #e9ebee;
+
+  /* One accent. The four steps show how far a lot has travelled. */
+  --color-accent: #1b64be;
+  --color-stage-1: #84b9f3;
+  --color-stage-2: #338ced;
+  --color-stage-3: #1b64be;
+  --color-stage-4: #0e3d7e;
+
+  /* Status colours always come with a word and a shape. */
+  --color-good: #0b6b2e;
+  --color-warn: #8a5300;
+  --color-bad: #b3261e;
+
+  --radius-box: 6px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Marks a cancelled or unplaced share without relying on colour. */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, #8c939e 0 2px, #dfe2e6 2px 7px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer {
+    animation: drawer 160ms ease-out;
+  }
+  @keyframes drawer {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}
