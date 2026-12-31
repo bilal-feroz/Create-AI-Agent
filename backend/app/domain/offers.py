@@ -40,7 +40,7 @@ from app.persistence.models import (
     Shipment,
 )
 from app.planner.constraints import PlanBuilder
-from app.planner.feasibility import check_lot, check_match, check_trip
+from app.planner.feasibility import aed, check_lot, check_match, check_trip
 from app.planner.types import Edge
 
 OPEN = (OfferState.PENDING_ACCEPTANCES, OfferState.ACCEPTED_ALL)
@@ -181,7 +181,7 @@ def create_offer(ctx: Ctx, edge: Edge, run: PlanRun) -> Offer:
     ctx.emit(
         "OFFER_CREATED", offer,
         f"Offer {offer.code}: lot {lot.code} to {demand.location} via {slot.code}, "
-        f"AED {offer.landed_cost_fils / 100:.2f}, answers due {ctx.local(offer.expires_at)}",
+        f"{aed(offer.landed_cost_fils)}, answers due {ctx.local(offer.expires_at)}",
         lot_id=lot.id, plan_run=run.number, supersedes=previous.code if previous else None,
     )  # fmt: skip
     for role, org_id in party_orgs(ctx, offer).items():
@@ -189,8 +189,8 @@ def create_offer(ctx: Ctx, edge: Edge, run: PlanRun) -> Offer:
     if offer.needs_review:
         cases.open_case(
             ctx, CaseType.COST_REVIEW, offer, lot_id=lot.id, role=Role.REVIEWER,
-            summary=f"Offer {offer.code} costs AED {offer.landed_cost_fils / 100:.2f}, "
-            f"above the automatic limit of AED {ctx.policy.auto_authority_fils / 100:.2f}",
+            summary=f"Offer {offer.code} costs {aed(offer.landed_cost_fils)}, "
+            f"above the automatic limit of {aed(ctx.policy.auto_authority_fils)}",
             suggestion="Approve or refuse these exact terms",
             reasons=[Reason.APPROVAL_REQUIRED], due_at=offer.expires_at,
         )  # fmt: skip

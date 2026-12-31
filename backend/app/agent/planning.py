@@ -13,6 +13,7 @@ from app.domain.enums import CaseType, LotState, OperationState, TaskState, Task
 from app.domain.reasons import Reason
 from app.persistence.models import MaterialLot, Operation, OutboxTask, PlanEdge, PlanRun
 from app.planner.candidates import feasible_edges, generate, reject_counts
+from app.planner.feasibility import aed
 from app.planner.solver import solve_exact
 from app.planner.types import Candidate, PlanResult, Snapshot
 from app.planner.validate import violations
@@ -52,8 +53,8 @@ def _why_not(candidate: Candidate, result: PlanResult) -> str | None:
     winner = next((e for e in result.edges if e.lot_id == edge.lot_id), None)
     if winner:
         return (
-            f"Possible, but {winner.demand_code} was preferred: AED {winner.landed_fils / 100:.2f} "
-            f"against AED {edge.landed_fils / 100:.2f}"
+            f"Possible, but {winner.demand_code} was preferred: {aed(winner.landed_fils)} "
+            f"against {aed(edge.landed_fils)}"
         )
     return "Possible alone, but its vehicle, gate, need or budget is used by a better plan"
 

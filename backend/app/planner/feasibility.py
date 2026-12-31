@@ -31,7 +31,8 @@ def clock(value: datetime) -> str:
 
 
 def aed(fils: int) -> str:
-    return f"AED {fils / 100:.2f}"
+    """Whole dirhams without decimals, the way the pages show them."""
+    return f"AED {fils / 100:.{2 if fils % 100 else 0}f}"
 
 
 def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
