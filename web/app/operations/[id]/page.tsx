@@ -10,6 +10,7 @@ import { MassBar } from "@/components/mass-bar";
 import { Controls, Queue } from "@/components/queue";
 import { Screen } from "@/components/screen";
 import { Timeline } from "@/components/timeline";
+import { Columns } from "@/components/ui";
 import { useOperation } from "@/lib/use-operation";
 
 export default function Page() {
@@ -32,18 +33,19 @@ function ControlRoom() {
   return (
     <>
       <Controls />
-      <div className="grid gap-x-8 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0">
-          <Board lots={lots} filtered={chosen?.label ?? null} onOpen={setLotId} />
-          <Timeline onOpen={setLotId} />
-          {snap.metrics && <MassBar metrics={snap.metrics} chosen={chosen?.key ?? null} onChoose={setBucket} />}
-        </div>
-        <div className="min-w-0">
-          {snap.system.app_mode === "demo" && <DemoDock />}
-          <Queue />
-          <Feed events={events} onOpen={setLotId} />
-        </div>
-      </div>
+      <Columns
+        side={
+          <>
+            {snap.system.app_mode === "demo" && <DemoDock />}
+            <Queue />
+            <Feed events={events} onOpen={setLotId} />
+          </>
+        }
+      >
+        <Board lots={lots} filtered={chosen?.label ?? null} onOpen={setLotId} />
+        <Timeline onOpen={setLotId} />
+        {snap.metrics && <MassBar metrics={snap.metrics} chosen={chosen?.key ?? null} onChoose={setBucket} />}
+      </Columns>
       {lot && <LotDrawer key={lot.id} lot={lot} events={events} onClose={() => setLotId(null)} />}
     </>
   );
