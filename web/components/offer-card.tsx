@@ -5,7 +5,7 @@ import type { Offer } from "@/lib/api";
 import { aed, kg, untilText, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
-import { Button, Card, Facts, Field, inputStyle, Problem, State } from "./ui";
+import { Button, Card, Facts, Field, inputStyle, LotTag, Problem, State } from "./ui";
 
 /** One offer as its supplier, recipient, carrier or reviewer sees it. */
 export function OfferCard({ offer }: { offer: Offer }) {
@@ -38,8 +38,9 @@ export function OfferCard({ offer }: { offer: Offer }) {
   return (
     <Card>
       <article aria-label={`Offer ${offer.code}`}>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-semibold">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h3 className="flex items-center gap-3 font-medium">
+            <LotTag code={offer.lot} off={["CANCELLED_PRE_PICKUP", "EXPIRED", "DECLINED", "SUPERSEDED"].includes(offer.state)} />
             {offer.quantity} × {offer.item}
           </h3>
           <State code={offer.state} />
@@ -57,14 +58,14 @@ export function OfferCard({ offer }: { offer: Offer }) {
           ]}
         />
         {offer.supersedes && (
-          <p className="mt-3">Replaces {offer.supersedes}. Earlier answers do not carry over.</p>
+          <p className="mt-4">Replaces {offer.supersedes}. Earlier answers do not carry over.</p>
         )}
-        {offer.close_reason && <p className="mt-3 text-soft">Closed: {offer.close_reason}</p>}
+        {offer.close_reason && <p className="mt-4 text-soft">Closed: {offer.close_reason}</p>}
 
         {offer.can_answer && (
           <div className="mt-4">
             <p className="mb-3">
-              Answer by <strong className="num">{time(offer.expires_at)}</strong>,{" "}
+              Answer by <strong className="num font-medium">{time(offer.expires_at)}</strong>,{" "}
               {untilText(snap.operation.now, offer.expires_at, "expired")}. It is booked only when everyone accepts.
             </p>
             {mode === null && (
@@ -109,7 +110,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
             <Field label="Reason">
               <input className={inputStyle} value={reason} maxLength={200} required autoFocus onChange={(e) => setReason(e.target.value)} />
             </Field>
-            <div className="mt-3 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               <Button type="submit" look="danger" busy={busy}>
                 {mode === "cancel" ? "Cancel it" : "Send refusal"}
               </Button>
@@ -118,7 +119,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
           </form>
         )}
         <Problem error={error} />
-        <p className="mt-3 text-[13.5px] text-soft">
+        <p className="mt-4 text-sm text-soft">
           Terms <span className="font-mono">{offer.terms_hash.slice(0, 12)}</span>, policy version {offer.policy_version}
           {offer.needs_review && ". Above the automatic cost limit, so a reviewer has to approve"}
           {offer.state === "PENDING_ACCEPTANCES" && waitingFor.length > 0 && !offer.can_answer && !mine?.decision
