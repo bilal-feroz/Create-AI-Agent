@@ -57,7 +57,7 @@ class SnapshotBuilder:
         self.lots = {x.id: x for x in rows(m.MaterialLot, m.MaterialLot.code)}
         self.demands = {x.id: x for x in rows(m.Demand, m.Demand.code)}
         self.slots = {x.id: x for x in rows(m.CarrierSlot, m.CarrierSlot.code)}
-        self.offers = {x.id: x for x in rows(m.Offer, m.Offer.created_at, m.Offer.recorded_at)}
+        self.offers = {x.id: x for x in rows(m.Offer, func.length(m.Offer.code), m.Offer.code)}
         self.shipments = {x.id: x for x in rows(m.Shipment, m.Shipment.created_at)}
         self.holds = rows(m.Hold)
         self.submissions = {x.id: x for x in rows(m.RawSubmission)}

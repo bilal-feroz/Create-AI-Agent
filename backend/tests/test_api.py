@@ -134,6 +134,13 @@ def test_each_role_sees_only_its_own_records_and_prices(demo, sign_in):
     sign_in("recipient-c").get(f"/offers/{offer.id}", status=404)
 
 
+def test_offers_are_listed_by_their_number(demo, sign_in):
+    demo.run_to_booked()
+    # Offers of one plan share a time, so only the number can decide. Misleading times prove that it does.
+    demo.sql("update offer set recorded_at = recorded_at - make_interval(secs => substr(code, 3)::int)")
+    assert [o["code"] for o in sign_in("coordinator").snapshot()["offers"]] == ["O-1", "O-2", "O-3"]
+
+
 @pytest.mark.parametrize(
     ("handle", "path", "body"),
     [
