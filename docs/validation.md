@@ -7,7 +7,7 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 
 | Check | Result |
 |---|---|
-| Backend tests on a real PostgreSQL 16 | 230 passed |
+| Backend tests on a real PostgreSQL 16 | 232 passed |
 | Browser tests, production build, separate session per person, phones at 360 px | 5 passed |
 | Migrations up, down, up again, and compared with the models | No difference |
 | Clean checkout on Linux: tests, builds, and the whole app in Docker | See the CI run of each commit |
@@ -57,6 +57,10 @@ of real gains. "Greedy" is a simple baseline, not a competitor or a model of how
   agent could not replan. Now a plan is only refused for its budget if it adds a trip.
 - On an empty database, several visitors opening the demo at the same moment got an error. The clean machine in CI
   showed it. Fixed, with a test that runs six at once.
+
+Looking at the finished pages found two more, both fixed with a test: after a cancellation the agent explained an
+unplaced lot with the cancelled need instead of the measured size difference, and the trips on the timeline could
+change places.
 
 ## Not tested
 
