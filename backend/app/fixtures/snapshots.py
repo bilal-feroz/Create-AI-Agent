@@ -135,7 +135,7 @@ def _simple_demand(code: str, location: str, height: int = 18) -> DemandSnap:
 def contention_snapshot() -> Snapshot:
     """Two lots compete for vehicle X. Built to stress lookahead, not to look typical."""
     base = canonical_snapshot()
-    small, large = _simple_lot("L01", 20, 20), _simple_lot("L02", 80, 60)
+    small, large = _simple_lot("L01", 20, 20), _simple_lot("L02", 80, 70)
     large = replace(large, dims=replace(large.dims, height=36))
     x = replace(
         base.slots[0],
@@ -144,12 +144,10 @@ def contention_snapshot() -> Snapshot:
         vehicle="X",
         destinations=("Small site", "Large site"),
         max_weight_g=100_000,
-        quote_fils=0,
+        quote_fils=3_000,
     )
-    y = replace(x, id="slot-Y", code="Y", vehicle="Y", max_weight_g=30_000)
-    # Small->X AED 50, small->Y AED 60, large->X AED 100.
-    x, y = replace(x, quote_fils=3_000), replace(y, quote_fils=4_000)
-    large = replace(large, price_fils=7_000)
+    # Landed: small on X AED 50, small on Y AED 60, large on X AED 100. Large is too heavy for Y.
+    y = replace(x, id="slot-Y", code="Y", vehicle="Y", max_weight_g=30_000, quote_fils=4_000)
     return replace(
         base,
         operation_id="contention",
