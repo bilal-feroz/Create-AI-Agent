@@ -45,7 +45,8 @@ def start() -> None:
     if not (DATA / "PG_VERSION").exists():
         init()
     if not running():
-        options = f"-p {PORT} -c listen_addresses=127.0.0.1"
+        # Development data can be rebuilt from the seed, so skip waiting for disk flushes.
+        options = f"-p {PORT} -c listen_addresses=127.0.0.1 -c fsync=off -c full_page_writes=off"
         run(
             "pg_ctl", "-D", str(DATA), "-l", str(DATA / "server.log"), "-o", options, "-w", "start",
             stdout=subprocess.DEVNULL,
