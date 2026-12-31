@@ -16,6 +16,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     channel: process.env.E2E_CHANNEL,
     actionTimeout: 15_000,
+    navigationTimeout: 15_000,
     trace: "retain-on-failure",
     timezoneId: "Asia/Dubai",
   },
