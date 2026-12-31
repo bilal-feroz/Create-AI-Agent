@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { call, type Candidate, type Event, type Lot, type Offer, type Plan } from "@/lib/api";
 import { aed, kg, minutesBetween, span, word } from "@/lib/format";
@@ -8,7 +9,7 @@ import { EventList } from "./feed";
 import { EvidenceList } from "./handover";
 import { SourceText } from "./intake";
 import { useZoneClock } from "./screen";
-import { Button, Facts, State } from "./ui";
+import { Button, Facts, ICON, LotTag, State } from "./ui";
 
 /** Everything recorded about one lot: facts, the reason for its match, offers, handovers and plans. */
 export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[]; onClose: () => void }) {
@@ -28,18 +29,24 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
       aria-label={`Lot ${lot.code}`}
       onClose={onClose}
       onClick={(e) => e.target === box.current && box.current?.close()}
-      className="drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-2xl overflow-y-auto bg-card backdrop:bg-black/40"
+      className="drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-2xl overflow-y-auto bg-card text-ink backdrop:bg-black/50"
     >
-      <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-line bg-card px-5 py-4">
-        <div>
-          <h2 className="text-xl font-semibold">
-            Lot {lot.code}: {lot.title}
-          </h2>
-          <State code={lot.state} /> <span className="text-soft">{lot.next_step}</span>
+      <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-line bg-card px-5 py-4 sm:px-8">
+        <div className="flex min-w-0 gap-4">
+          <LotTag code={lot.code} off={["EXCLUDED", "WITHDRAWN", "UNPLACED_AT_CLOSE"].includes(lot.state)} />
+          <div className="min-w-0">
+            <h2 className="text-lg font-medium">{lot.title}</h2>
+            <p className="flex flex-wrap gap-x-2">
+              <State code={lot.state} /> <span className="text-soft">{lot.next_step}</span>
+            </p>
+          </div>
         </div>
-        <Button onClick={() => box.current?.close()}>Close</Button>
+        <Button onClick={() => box.current?.close()}>
+          <X {...ICON} />
+          Close
+        </Button>
       </div>
-      <div className="space-y-8 px-5 py-6">
+      <div className="@container space-y-10 px-5 py-6 sm:px-8">
         {latest && <Why lot={lot} offer={latest} offers={offers} plans={plans} />}
         <Part title="Confirmed facts">
           <Facts
@@ -60,7 +67,7 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
           />
           {lot.blocked_by.map((b) => (
             <p key={b.code} className="mt-3 text-bad">
-              {b.message} <span className="font-mono text-[13.5px]">{b.code}</span>
+              {b.message} <span className="font-mono text-xs">{b.code}</span>
             </p>
           ))}
           {lot.disposition && <p className="mt-3">Outcome: {lot.disposition}</p>}
@@ -72,12 +79,12 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
         </Part>
         <Rejected plans={plans} />
         <Part title="Offers">
-          {offers.length === 0 && <p className="text-soft">None so far.</p>}
-          <ul className="space-y-4">
+          {offers.length === 0 && <p className="text-soft">None so far</p>}
+          <ul className="divide-y divide-line">
             {[...offers].reverse().map((o) => (
-              <li key={o.id} className="border-b border-line pb-3">
+              <li key={o.id} className="py-4 first:pt-0">
                 <p className="flex flex-wrap justify-between gap-2">
-                  <strong>
+                  <strong className="font-medium">
                     {o.code} to {o.need}, {o.destination}
                   </strong>
                   <State code={o.state} />
@@ -89,7 +96,7 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
                   {o.approvals.map((a) => `${word(a.role)}: ${a.decision ? `${a.decision === "accept" ? "accepted" : "declined"} ${a.at ? time(a.at) : ""}` : "no answer"}`).join(". ")}
                 </p>
                 {o.close_reason && <p>Closed {o.closed_at && time(o.closed_at)}: {o.close_reason}</p>}
-                <p className="font-mono text-[13px] break-all text-soft">{o.terms_hash}</p>
+                <p className="font-mono text-xs break-all text-soft">{o.terms_hash}</p>
               </li>
             ))}
           </ul>
@@ -99,9 +106,9 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
             {shipments.map((s) => (
               <div key={s.id} className="mb-3">
                 <p className="flex flex-wrap justify-between gap-2">
-                  <strong>{s.offer}</strong> <State code={s.state} />
+                  <strong className="font-medium">{s.offer}</strong> <State code={s.state} />
                 </p>
-                {s.evidence.length ? <EvidenceList shipment={s} /> : <p className="text-soft">Nothing confirmed yet.</p>}
+                {s.evidence.length ? <EvidenceList shipment={s} /> : <p className="text-soft">Nothing confirmed yet</p>}
               </div>
             ))}
           </Part>
@@ -111,14 +118,14 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
         </Part>
         <Part title="Plans that looked at this lot">
           {plans === null ? (
-            <p className="text-soft">Loading.</p>
+            <p className="text-soft">Loading</p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="space-y-2">
               {[...plans].reverse().map(({ plan, rows }) => {
                 const pick = rows.find((r) => r.selected);
                 return (
                   <li key={plan.id}>
-                    <span className="num font-mono text-[13.5px]">{time(plan.planned_at)}</span> Plan {plan.number}: {pick ? `${lot.code} to ${pick.need} by ${pick.slot}` : "no trip for this lot"}.{" "}
+                    <span className="num text-sm text-soft">{time(plan.planned_at)}</span> Plan {plan.number}: {pick ? `${lot.code} to ${pick.need} by ${pick.slot}` : "no trip for this lot"}.{" "}
                     <span className="text-soft">
                       {plan.trigger}. {plan.solver}, {plan.runtime_ms.toFixed(1)} ms
                     </span>
@@ -136,7 +143,7 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-3 text-lg font-semibold">{title}</h3>
+      <h3 className="mb-3 text-lg font-medium">{title}</h3>
       {children}
     </section>
   );
@@ -187,7 +194,7 @@ function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Of
   if (before) points.push(`Everyone had to answer again. No answer to ${before.code} was reused.`);
   return (
     <Part title={`Why ${offer.need}?`}>
-      <ul className="list-disc space-y-1.5 pl-5">
+      <ul className="list-disc space-y-2 marker:text-muted pl-5">
         {points.map((p) => (
           <li key={p}>{p}</li>
         ))}
@@ -212,7 +219,7 @@ function Rejected({ plans }: { plans: Looked[] | null }) {
   if (!lines.size) return null;
   return (
     <Part title={`Other options in plan ${newest.plan.number}`}>
-      <ul className="list-disc space-y-1.5 pl-5">
+      <ul className="list-disc space-y-2 marker:text-muted pl-5">
         {[...lines.entries()].map(([key, text]) => (
           <li key={key}>{text}</li>
         ))}
