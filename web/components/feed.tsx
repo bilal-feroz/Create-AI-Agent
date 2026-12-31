@@ -1,11 +1,12 @@
 "use client";
 
+import { Timer, User, UserCheck, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { call, type Event } from "@/lib/api";
 import { word } from "@/lib/format";
 import { useOperation } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
-import { Empty, Section } from "./ui";
+import { Empty, ICON, LotTag, Section } from "./ui";
 
 /** Loads only what is new: the snapshot says how far the history goes. */
 export function useEvents(): Event[] {
@@ -38,46 +39,87 @@ export function useEvents(): Event[] {
   return events;
 }
 
-const TAG: Record<string, string> = {
-  agent: "bg-accent text-white",
-  system_timer: "bg-[#565e6b] text-white",
-  participant: "bg-wash text-ink",
-  human_review: "bg-ink text-white",
+const ACTOR: Record<string, LucideIcon> = {
+  agent: Waypoints,
+  system_timer: Timer,
+  participant: User,
+  human_review: UserCheck,
 };
 
+/** Fills the rest of its column on wide screens, so both columns end on one line. */
 export function Feed({ events, onOpen }: { events: Event[]; onOpen: (lotId: string) => void }) {
   return (
-    <Section title="What happened" note={`${events.length} recorded events, newest first`}>
-      {events.length === 0 ? <Empty>Nothing yet.</Empty> : <EventList events={events} onOpen={onOpen} />}
+    <Section
+      title="What happened"
+      note={`${events.length} recorded events, newest first`}
+      className="xl:flex xl:min-h-[400px] xl:flex-1 xl:flex-col"
+    >
+      {events.length === 0 ? (
+        <Empty>Nothing yet</Empty>
+      ) : (
+        <div className="xl:relative xl:flex-1">
+          <EventList events={events} onOpen={onOpen} className="max-h-[640px] xl:absolute xl:inset-0 xl:max-h-none" />
+        </div>
+      )}
     </Section>
   );
 }
 
-export function EventList({ events, onOpen }: { events: Event[]; onOpen?: (lotId: string) => void }) {
+export function EventList({
+  events,
+  onOpen,
+  className = "max-h-[480px]",
+}: {
+  events: Event[];
+  onOpen?: (lotId: string) => void;
+  className?: string;
+}) {
+  const { snap } = useOperation();
   const time = useZoneClock();
   return (
-    <ol reversed className="max-h-[44rem] divide-y divide-line overflow-y-auto rounded-box border border-line bg-card" tabIndex={0} aria-label="Events">
-      {[...events].reverse().map((e) => (
-        <li key={e.id} className="px-4 py-2.5">
-          <div className="flex flex-wrap items-baseline gap-x-3 text-[13.5px]">
-            <span className="num font-mono">{time(e.occurred_at)}</span>
-            <span className={`rounded-[3px] px-1.5 ${TAG[e.actor_kind]}`}>{word(e.actor_kind)}</span>
-            {e.actor && <span>{e.actor}</span>}
-            <span className="num ml-auto font-mono text-soft" title={`Request ${e.correlation_id}`}>
-              #{e.seq}
-            </span>
-          </div>
-          <p>{e.summary}</p>
-          <p className="flex flex-wrap gap-x-3 text-[13.5px] text-soft">
-            {e.reason && <span className="font-mono">{e.reason}</span>}
-            {onOpen && e.lot_id && (
-              <button type="button" className="text-accent underline" onClick={() => onOpen(e.lot_id!)}>
-                Open the lot
+    <ol
+      reversed
+      className={`divide-y divide-line overflow-y-auto rounded-card border border-line bg-card ${className}`}
+      tabIndex={0}
+      aria-label="Events"
+    >
+      {[...events].reverse().map((e) => {
+        const Icon = ACTOR[e.actor_kind] ?? User;
+        const lot = snap.lots.find((x) => x.id === e.lot_id);
+        return (
+          <li key={e.id} className="grid grid-cols-[40px_minmax(0,1fr)_auto] gap-x-3 px-5 py-3">
+            <span className="num text-sm text-soft">{time(e.occurred_at)}</span>
+            <div className="min-w-0">
+              <p>{e.summary}</p>
+              <p className="mt-1 flex gap-2 text-sm text-soft">
+                <Icon {...ICON} className="mt-0.5 shrink-0" />
+                <span>
+                  {word(e.actor_kind)}
+                  {e.actor && `, ${e.actor}`}
+                  {e.reason && (
+                    <>
+                      , <span title={e.reason}>{word(e.reason).toLowerCase()}</span>
+                    </>
+                  )}{" "}
+                  <span className="num text-muted" title={`Request ${e.correlation_id}`}>
+                    #{e.seq}
+                  </span>
+                </span>
+              </p>
+            </div>
+            {onOpen && lot && (
+              <button
+                type="button"
+                aria-label={`Show lot ${lot.code}`}
+                className="-m-2 self-start p-2 transition-opacity hover:opacity-70"
+                onClick={() => onOpen(lot.id)}
+              >
+                <LotTag code={lot.code} small />
               </button>
             )}
-          </p>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }
