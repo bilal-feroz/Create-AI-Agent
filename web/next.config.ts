@@ -4,6 +4,7 @@ const config: NextConfig = {
   // The Docker image sets this. Everywhere else `next start` is enough.
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  agentRules: false,
   async headers() {
     return [
       {
