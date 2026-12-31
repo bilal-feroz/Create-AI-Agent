@@ -5,7 +5,7 @@ import type { Shipment } from "@/lib/api";
 import { kg, minutesBetween, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
-import { Button, Card, Facts, Field, inputStyle, Problem, State } from "./ui";
+import { Button, Card, Facts, Field, inputStyle, LotTag, Problem, State } from "./ui";
 
 /** Pickup and delivery. Two people confirm each step separately, with a code that is handed over in person. */
 export function HandoverCard({ shipment }: { shipment: Shipment }) {
@@ -13,9 +13,10 @@ export function HandoverCard({ shipment }: { shipment: Shipment }) {
   return (
     <Card>
       <article aria-label={`Handover of lot ${shipment.lot}`}>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-semibold">
-            Lot {shipment.lot}: {shipment.quantity} × {shipment.item}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h3 className="flex items-center gap-3 font-medium">
+            <LotTag code={shipment.lot} />
+            {shipment.quantity} × {shipment.item}
           </h3>
           <State code={shipment.state} />
         </div>
@@ -39,9 +40,9 @@ export function HandoverCard({ shipment }: { shipment: Shipment }) {
 function HandoverCode({ label, code, who }: { label: string; code: string | null; who: string }) {
   if (!code) return null;
   return (
-    <p className="mt-4 rounded-box bg-wash px-4 py-3">
-      {label}: <strong className="font-mono text-xl tracking-wider">{code}</strong>
-      <span className="block text-soft">Tell it to {who} only when the items change hands.</span>
+    <p className="tag mt-4 h-auto w-full flex-col items-start justify-start gap-1 py-3 pr-4 pl-8 font-sans text-base font-normal">
+      {label} <strong className="font-mono text-2xl font-medium tracking-wider">{code}</strong>
+      <span className="text-sm">Tell it to {who} only when the items change hands</span>
     </p>
   );
 }
@@ -95,13 +96,13 @@ function NextStep({ shipment }: { shipment: Shipment }) {
 
   return (
     <form
-      className="mt-5 max-w-md space-y-3 border-t border-line pt-4"
+      className="mt-4 max-w-md space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <h4 className="font-semibold">{STEPS[step].title}</h4>
+      <h4 className="font-medium">{STEPS[step].title}</h4>
       {step === "installed" ? (
         <Field label="Where is it installed?" hint="Optional step. Without it the lot counts as received, not installed.">
           <input className={inputStyle} required maxLength={200} value={form.note} onChange={set("note")} />
@@ -111,7 +112,7 @@ function NextStep({ shipment }: { shipment: Shipment }) {
           {ownCode === null && (
             <Field
               label={step === "pickup" ? "Pickup code from the supplier" : "Delivery code from the recipient"}
-              hint="Ask for it in person. It is different for every booking."
+              hint="Ask for it in person, it is different for every booking"
             >
               <input
                 className={`${inputStyle} font-mono uppercase`}
@@ -155,7 +156,7 @@ function NextStep({ shipment }: { shipment: Shipment }) {
       <Button type="submit" look="primary" busy={busy} disabled={early !== null}>
         {STEPS[step].button}
       </Button>
-      {early && <p className="text-soft">Possible from {time(early)}, when the work is planned to be done.</p>}
+      {early && <p className="text-soft">Possible from {time(early)}, when the work is planned to be done</p>}
       <Problem error={error} />
     </form>
   );
@@ -165,14 +166,17 @@ export function EvidenceList({ shipment }: { shipment: Shipment }) {
   const time = useZoneClock();
   if (!shipment.evidence.length) return null;
   return (
-    <ul className="mt-4 space-y-1 border-t border-line pt-3">
+    <ul className="mt-4 space-y-2">
       {shipment.evidence.map((e) => (
-        <li key={`${e.step}-${e.role}`}>
-          <span className="num font-mono text-[13.5px]">{time(e.at)}</span> {e.by} confirmed {e.step}
+        <li key={`${e.step}-${e.role}`} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3">
+          <span className="num text-sm leading-[22px] text-soft">{time(e.at)}</span>
+          <span>
+          {e.by} confirmed {e.step}
           {e.step !== "installed" && `: ${e.quantity} counted`}
           {e.condition && `, ${word(e.condition).toLowerCase()} condition`}
           {e.intended_use && `, for ${e.intended_use}`}
           {e.note && `. ${e.note}`}
+          </span>
         </li>
       ))}
     </ul>
