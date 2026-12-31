@@ -57,6 +57,7 @@ def violations(snapshot: Snapshot, edges: Sequence[Edge]) -> list[str]:
                 out.append(f"gate {gate.code}: {together} vehicles at once, capacity {gate.capacity}")
 
     total = snapshot.exposure_fils + sum(e.landed_fils for e in edges)
-    if total > snapshot.policy.operation_budget_fils:
+    # A plan that adds nothing is fine even if the budget was later cut below what is committed.
+    if edges and total > snapshot.policy.operation_budget_fils:
         out.append(f"budget exceeded: {total} of {snapshot.policy.operation_budget_fils} fils")
     return out
