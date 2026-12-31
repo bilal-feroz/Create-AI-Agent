@@ -48,3 +48,5 @@ class PlanEdge(Base):
     landed_fils: Mapped[int | None]
     mass_g: Mapped[int | None]
     slack_minutes: Mapped[int | None]
+    # Why a feasible trip was not chosen.
+    note: Mapped[str | None]
