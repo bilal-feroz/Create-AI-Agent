@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AFTERSHOW",
-  description: "Finds a verified next use for exhibition material before clearance.",
+  description: "Finds a verified next use for exhibition material before clearance",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
