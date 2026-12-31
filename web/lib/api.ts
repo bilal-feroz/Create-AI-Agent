@@ -1,0 +1,86 @@
+import type { components } from "./api-types";
+
+type Schemas = components["schemas"];
+export type Snapshot = Schemas["Snapshot"];
+export type Lot = Schemas["LotView"];
+export type Demand = Schemas["DemandView"];
+export type Slot = Schemas["SlotView"];
+export type Offer = Schemas["OfferView"];
+export type Shipment = Schemas["ShipmentView"];
+export type Case = Schemas["CaseView"];
+export type Message = Schemas["MessageView"];
+export type Event = Schemas["EventView"];
+export type Plan = Schemas["PlanView"];
+export type Candidate = Schemas["CandidateView"];
+export type Submission = Schemas["SubmissionView"];
+export type Metrics = Schemas["Metrics"];
+export type Persona = Schemas["Persona"];
+export type Ack = Schemas["Ack"];
+
+export type Session = Schemas["SessionView"] & { operation_id: string };
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+/** One request. Writes carry a key, so sending the same one twice cannot act twice. */
+export async function call<T>(token: string | null, path: string, body?: unknown, key?: string): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["idempotency-key"] = key ?? crypto.randomUUID();
+  }
+  let answer: Response;
+  try {
+    answer = await fetch(`/api${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, "OFFLINE", "No connection to the server. Trying again.");
+  }
+  const data = await answer.json().catch(() => null);
+  if (!answer.ok) {
+    throw new ApiError(answer.status, data?.code ?? "ERROR", data?.message ?? "Something went wrong", data?.details);
+  }
+  return data as T;
+}
+
+export async function signIn(operationId: string, handle: string): Promise<Session> {
+  const session = await call<Schemas["SessionView"]>(null, "/auth/demo-login", { operation_id: operationId, handle });
+  return { ...session, operation_id: operationId };
+}
+
+/** Kept per browser tab, so each tab can be a different person. */
+const KEY = "aftershow.session";
+
+export const sessions = {
+  read(): Session | null {
+    const text = sessionStorage.getItem(KEY);
+    return text ? (JSON.parse(text) as Session) : null;
+  },
+  save(session: Session) {
+    sessionStorage.setItem(KEY, JSON.stringify(session));
+  },
+  clear() {
+    sessionStorage.removeItem(KEY);
+  },
+};
+
+export function homeOf(role: string, operationId: string): string {
+  return role === "coordinator" ? `/operations/${operationId}` : role === "reviewer" ? "/review" : `/${role}`;
+}
+
+export function enterLink(operationId: string, handle: string): string {
+  return `/enter?${new URLSearchParams({ op: operationId, as: handle })}`;
+}
