@@ -7,6 +7,8 @@ A lot counts as reused only after two people confirm the pickup and two confirm 
 
 It is not a chatbot. The agent keeps working towards the deadline while nobody is looking at it.
 
+![The control room after a recipient cancelled and the agent found another one](docs/control-room.png)
+
 > Everything in the demo is synthetic. No venue access, transport or partner is real.
 
 ## Run it
