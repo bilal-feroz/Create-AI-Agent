@@ -105,7 +105,7 @@ function Header({ snap }: { snap: Snapshot }) {
               {viewer.name}, {viewer.role} at {viewer.organization}
             </p>
           </div>
-          <dl className="num flex flex-wrap gap-x-8 gap-y-2">
+          <dl className="num grid w-full grid-cols-3 gap-x-4 sm:flex sm:w-auto sm:gap-x-8">
             <Figure label={op.clock_mode === "simulated" ? "Scenario time" : "Time now"} value={clock(op.now)} note={day(op.now)} />
             <Figure
               label="Clearance"
