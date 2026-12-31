@@ -5,21 +5,22 @@ import uuid
 from app.domain.context import Ctx
 from app.integrations.transport import transport
 from app.persistence.models import Message, Offer
+from app.planner.feasibility import aed
 
 TEMPLATES = {
     "offer_supplier": (
-        "Offer {code}: {quantity} x {item} (lot {lot}) for AED {lot_price}. Pickup {pickup} at {gate}. "
+        "Offer {code}: {quantity} × {item} (lot {lot}) for {lot_price}. Pickup {pickup} at {gate}. "
         "Please confirm the lot is still available and released. Answer by {expires}."
     ),
     "offer_recipient": (
-        "Offer {code}: {quantity} x {item} for {reference}. Landed cost AED {landed} "
+        "Offer {code}: {quantity} × {item} for {reference}. Landed cost {landed} "
         "(item {lot_price}, transport {quote}). Delivery {delivery} at {destination}. Answer by {expires}."
     ),
     "offer_carrier": (
         "Job {code}: move lot {lot}, {mass} kg, on slot {slot}. Load {pickup} at {gate}, "
-        "deliver {delivery} at {destination}. Quote AED {quote}. Answer by {expires}."
+        "deliver {delivery} at {destination}. Quote {quote}. Answer by {expires}."
     ),
-    "offer_review": "Offer {code} costs AED {landed}, above the automatic limit. Please approve or refuse it.",
+    "offer_review": "Offer {code} costs {landed}, above the automatic limit. Please approve or refuse it.",
     "reminder": "Offer {code} still needs your answer. It expires at {expires}.",
     "expired": "Offer {code} expired at {expires} before everyone answered. Nothing was booked.",
     "closed": "Offer {code} is closed: {reason}. Any earlier acceptance or code for it no longer works.",
@@ -39,9 +40,6 @@ TEMPLATES = {
 def facts(ctx: Ctx, offer: Offer) -> dict[str, object]:
     terms = offer.terms
 
-    def money(fils: int) -> str:
-        return f"{fils / 100:.2f}"
-
     return {
         "code": offer.code,
         "quantity": offer.quantity,
@@ -52,11 +50,11 @@ def facts(ctx: Ctx, offer: Offer) -> dict[str, object]:
         "destination": terms["destination"],
         "reference": terms["procurement_reference"],
         "mass": f"{offer.mass_g / 1000:g}",
-        "lot_price": money(offer.lot_price_fils),
-        "quote": money(offer.carrier_quote_fils),
-        "landed": money(offer.landed_cost_fils),
-        "pickup": f"{ctx.local(offer.pickup_start)}-{ctx.local(offer.pickup_end)}",
-        "delivery": f"{ctx.local(offer.delivery_start)}-{ctx.local(offer.delivery_end)}",
+        "lot_price": aed(offer.lot_price_fils),
+        "quote": aed(offer.carrier_quote_fils),
+        "landed": aed(offer.landed_cost_fils),
+        "pickup": f"{ctx.local(offer.pickup_start)} to {ctx.local(offer.pickup_end)}",
+        "delivery": f"{ctx.local(offer.delivery_start)} to {ctx.local(offer.delivery_end)}",
         "expires": ctx.local(offer.expires_at),
         "now": ctx.local(ctx.now),
     }
