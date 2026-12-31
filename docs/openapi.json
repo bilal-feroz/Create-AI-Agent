@@ -1,0 +1,6493 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AFTERSHOW",
+  "description": "Finds a verified next use for exhibition material before clearance.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Healthz",
+    "operationId": "healthz",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Alive"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/readyz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Readyz",
+    "description": "Database reachable and migrated, plus whether the worker is alive.",
+    "operationId": "readyz",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ready"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demo/operations": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "New Demo",
+    "description": "A fresh private copy of the synthetic scenario. Copies are deleted after a day.",
+    "operationId": "new_demo",
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoOperation"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demo/operations/{operation_id}/personas": {
+   "get": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Personas",
+    "operationId": "personas",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Persona"
+         },
+         "title": "Response Personas"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/demo-login": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Demo Login",
+    "description": "Sign in as one synthetic person. Only seeded people in a synthetic operation can be used.",
+    "operationId": "demo_login",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemoLogin"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionView"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demo/reset": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Reset",
+    "operationId": "reset",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemoOperation"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoOperation"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demo/clock/advance": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Advance",
+    "operationId": "advance",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClockAdvance"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "List Operations",
+    "operationId": "list_operations",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OperationSummary"
+         },
+         "title": "Response List Operations"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Create Operation",
+    "description": "Start a real or synthetic operation. The creator becomes its coordinator.",
+    "operationId": "create_operation",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OperationInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Get Operation",
+    "operationId": "get_operation",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OperationView"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/snapshot": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Snapshot",
+    "description": "Everything the viewer may see, read from the database at this moment.",
+    "operationId": "snapshot",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Snapshot"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/metrics": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Get Metrics",
+    "operationId": "get_metrics",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Metrics"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/events": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Events",
+    "operationId": "events",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EventView"
+         },
+         "title": "Response Events"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/activate": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Activate",
+    "operationId": "activate",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/pause": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Pause",
+    "operationId": "pause",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PauseInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/reconcile": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Reconcile",
+    "operationId": "reconcile",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/policy": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Change Policy",
+    "operationId": "change_policy",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PolicyChange"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/plan": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Request Plan",
+    "description": "Ask the agent to look again now. It also replans by itself whenever something changes.",
+    "operationId": "request_plan",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/plans": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Plans",
+    "operationId": "plans",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PlanView"
+         },
+         "title": "Response Plans"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/plans/{plan_id}/candidates": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Candidates",
+    "description": "Every trip the planner looked at, with the measured reason each refused one failed.",
+    "operationId": "candidates",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CandidateView"
+         },
+         "title": "Response Candidates"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/lots": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Submit Lot",
+    "operationId": "submit_lot",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewRecord"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/demands": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Submit Demand",
+    "operationId": "submit_demand",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewRecord"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/carrier-slots": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Submit Slot",
+    "operationId": "submit_slot",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SlotFacts"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/lots/{lot_id}/confirm": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Confirm Lot",
+    "operationId": "confirm_lot",
+    "parameters": [
+     {
+      "name": "lot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Lot Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmLot"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demands/{demand_id}/confirm": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Confirm Demand",
+    "operationId": "confirm_demand",
+    "parameters": [
+     {
+      "name": "demand_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Demand Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmDemand"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/carrier-slots/{slot_id}/confirm": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Confirm Slot",
+    "operationId": "confirm_slot",
+    "parameters": [
+     {
+      "name": "slot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Slot Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmSlot"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/submissions/{submission_id}": {
+   "get": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Get Submission",
+    "operationId": "get_submission",
+    "parameters": [
+     {
+      "name": "submission_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Submission Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubmissionView"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/offers": {
+   "get": {
+    "tags": [
+     "offers"
+    ],
+    "summary": "List Offers",
+    "operationId": "list_offers",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OfferView"
+         },
+         "title": "Response List Offers"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offers/{offer_id}": {
+   "get": {
+    "tags": [
+     "offers"
+    ],
+    "summary": "Get Offer",
+    "operationId": "get_offer",
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Offer Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfferView"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offers/{offer_id}/decision": {
+   "post": {
+    "tags": [
+     "offers"
+    ],
+    "summary": "Decide",
+    "description": "Accept or decline as the supplier, recipient or carrier of this offer.",
+    "operationId": "decide",
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Offer Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offers/{offer_id}/review": {
+   "post": {
+    "tags": [
+     "offers"
+    ],
+    "summary": "Review",
+    "description": "Approve or refuse a cost above the automatic limit. Hard limits still apply.",
+    "operationId": "review",
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Offer Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/offers/{offer_id}/cancel": {
+   "post": {
+    "tags": [
+     "offers"
+    ],
+    "summary": "Cancel",
+    "description": "Pull out before pickup. The agent then looks for another option by itself.",
+    "operationId": "cancel",
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Offer Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CancelInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/shipments": {
+   "get": {
+    "tags": [
+     "shipments"
+    ],
+    "summary": "List Shipments",
+    "operationId": "list_shipments",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ShipmentView"
+         },
+         "title": "Response List Shipments"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/shipments/{shipment_id}/pickup-attestation": {
+   "post": {
+    "tags": [
+     "shipments"
+    ],
+    "summary": "Pickup",
+    "description": "Supplier and carrier each confirm separately. Custody moves only when both have.",
+    "operationId": "pickup",
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Shipment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PickupInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/shipments/{shipment_id}/delivery-attestation": {
+   "post": {
+    "tags": [
+     "shipments"
+    ],
+    "summary": "Delivery",
+    "description": "Carrier and recipient each confirm separately. Reuse counts only when both agree.",
+    "operationId": "delivery",
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Shipment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeliveryInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/shipments/{shipment_id}/installed-attestation": {
+   "post": {
+    "tags": [
+     "shipments"
+    ],
+    "summary": "Installed",
+    "operationId": "installed",
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Shipment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InstalledInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/messages": {
+   "get": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Messages",
+    "operationId": "messages",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/MessageView"
+         },
+         "title": "Response Messages"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/messages/{message_id}/reply": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Reply",
+    "description": "Free text. It is stored and answered, and never counts as consent or cancellation.",
+    "operationId": "reply",
+    "parameters": [
+     {
+      "name": "message_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Message Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/operations/{operation_id}/exceptions": {
+   "get": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Exceptions",
+    "operationId": "exceptions",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CaseView"
+         },
+         "title": "Response Exceptions"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/exceptions/{case_id}/resolve": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Resolve",
+    "operationId": "resolve",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Case Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Ack": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "repeated": {
+      "type": "boolean",
+      "title": "Repeated",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "state"
+    ],
+    "title": "Ack",
+    "description": "A write that was stored. Screens reload the current state after it."
+   },
+   "Alive": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "Alive"
+   },
+   "ApprovalView": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role",
+     "decision",
+     "by",
+     "at",
+     "reason"
+    ],
+    "title": "ApprovalView"
+   },
+   "Branding": {
+    "type": "string",
+    "enum": [
+     "UNBRANDED",
+     "BRANDED"
+    ],
+    "title": "Branding"
+   },
+   "Bucket": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "mass_g": {
+      "type": "integer",
+      "title": "Mass G"
+     },
+     "lots": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Lots"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "mass_g",
+     "lots"
+    ],
+    "title": "Bucket"
+   },
+   "CancelInput": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "CancelInput"
+   },
+   "CandidateView": {
+    "properties": {
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "lot_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Lot Id"
+     },
+     "need": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Need"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "feasible": {
+      "type": "boolean",
+      "title": "Feasible"
+     },
+     "selected": {
+      "type": "boolean",
+      "title": "Selected"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingView"
+      },
+      "type": "array",
+      "title": "Findings"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "landed_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landed Fils"
+     },
+     "mass_g": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mass G"
+     },
+     "slack_minutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slack Minutes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lot",
+     "lot_id",
+     "need",
+     "slot",
+     "feasible",
+     "selected",
+     "findings",
+     "note",
+     "landed_fils",
+     "mass_g",
+     "slack_minutes"
+    ],
+    "title": "CandidateView"
+   },
+   "CaseView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "urgency": {
+      "type": "string",
+      "title": "Urgency"
+     },
+     "lot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot"
+     },
+     "offer_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offer Id"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "suggestion": {
+      "type": "string",
+      "title": "Suggestion"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "assigned_role": {
+      "type": "string",
+      "title": "Assigned Role"
+     },
+     "due_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Opened At"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "resolution": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution"
+     },
+     "needs_disposition": {
+      "type": "boolean",
+      "title": "Needs Disposition"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "urgency",
+     "lot",
+     "offer_id",
+     "summary",
+     "suggestion",
+     "reasons",
+     "assigned_role",
+     "due_at",
+     "state",
+     "opened_at",
+     "resolved_at",
+     "resolution",
+     "needs_disposition"
+    ],
+    "title": "CaseView"
+   },
+   "Category": {
+    "type": "string",
+    "enum": [
+     "DISPLAY_PANEL_NONSTRUCTURAL",
+     "FREESTANDING_FURNITURE",
+     "CARPET_TILE",
+     "DISPLAY_COUNTER",
+     "POWERED_SIGN",
+     "STRUCTURAL_COMPONENT"
+    ],
+    "title": "Category"
+   },
+   "ClockAdvance": {
+    "properties": {
+     "operation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Operation Id"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     },
+     "minutes": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 120.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes"
+     },
+     "to_next_due": {
+      "type": "boolean",
+      "title": "To Next Due",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "operation_id"
+    ],
+    "title": "ClockAdvance",
+    "description": "Give exactly one of these."
+   },
+   "Condition": {
+    "type": "string",
+    "enum": [
+     "GOOD",
+     "FAIR",
+     "DAMAGED"
+    ],
+    "title": "Condition"
+   },
+   "ConfirmDemand": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "facts": {
+      "$ref": "#/components/schemas/DemandFacts"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "version",
+     "facts"
+    ],
+    "title": "ConfirmDemand"
+   },
+   "ConfirmLot": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "facts": {
+      "$ref": "#/components/schemas/LotFacts"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "version",
+     "facts"
+    ],
+    "title": "ConfirmLot"
+   },
+   "ConfirmSlot": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "version"
+    ],
+    "title": "ConfirmSlot"
+   },
+   "Decision": {
+    "type": "string",
+    "enum": [
+     "accept",
+     "decline"
+    ],
+    "title": "Decision"
+   },
+   "DecisionInput": {
+    "properties": {
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "terms_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Terms Hash"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision",
+     "terms_hash"
+    ],
+    "title": "DecisionInput"
+   },
+   "DeliveryInput": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 4,
+      "title": "Code"
+     },
+     "lot_code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Lot Code"
+     },
+     "quantity": {
+      "type": "integer",
+      "maximum": 1000000.0,
+      "minimum": 0.0,
+      "title": "Quantity"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Condition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "procurement_reference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procurement Reference"
+     },
+     "intended_use": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intended Use"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "lot_code",
+     "quantity"
+    ],
+    "title": "DeliveryInput"
+   },
+   "DemandFacts": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "category": {
+      "$ref": "#/components/schemas/Category"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Materials"
+     },
+     "quantity": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Quantity"
+     },
+     "length_mm": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Length Mm"
+     },
+     "width_mm": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Width Mm"
+     },
+     "height_mm": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Height Mm"
+     },
+     "tol_length_mm": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Tol Length Mm"
+     },
+     "tol_width_mm": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Tol Width Mm"
+     },
+     "tol_height_mm": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Tol Height Mm"
+     },
+     "conditions": {
+      "items": {
+       "$ref": "#/components/schemas/Condition"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Conditions",
+      "default": [
+       "GOOD"
+      ]
+     },
+     "location": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Location"
+     },
+     "receive_from": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Receive From"
+     },
+     "receive_until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Receive Until"
+     },
+     "max_landed_cost_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Max Landed Cost Fils"
+     },
+     "procurement_reference": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Procurement Reference"
+     },
+     "handling_confirmed": {
+      "type": "boolean",
+      "title": "Handling Confirmed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title",
+     "category",
+     "materials",
+     "quantity",
+     "length_mm",
+     "width_mm",
+     "height_mm",
+     "tol_length_mm",
+     "tol_width_mm",
+     "tol_height_mm",
+     "location",
+     "receive_from",
+     "receive_until",
+     "max_landed_cost_fils",
+     "procurement_reference",
+     "handling_confirmed"
+    ],
+    "title": "DemandFacts"
+   },
+   "DemandView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "recipient": {
+      "type": "string",
+      "title": "Recipient"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "materials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Materials"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "reserved_quantity": {
+      "type": "integer",
+      "title": "Reserved Quantity"
+     },
+     "fulfilled_quantity": {
+      "type": "integer",
+      "title": "Fulfilled Quantity"
+     },
+     "length_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length Mm"
+     },
+     "width_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width Mm"
+     },
+     "height_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height Mm"
+     },
+     "tol_length_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tol Length Mm"
+     },
+     "tol_width_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tol Width Mm"
+     },
+     "tol_height_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tol Height Mm"
+     },
+     "conditions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Conditions"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "receive_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receive From"
+     },
+     "receive_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receive Until"
+     },
+     "max_landed_cost_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Landed Cost Fils"
+     },
+     "procurement_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procurement Reference"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "cancel_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel Reason"
+     },
+     "submission": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SubmissionView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "title",
+     "recipient",
+     "status",
+     "version",
+     "category",
+     "materials",
+     "quantity",
+     "reserved_quantity",
+     "fulfilled_quantity",
+     "length_mm",
+     "width_mm",
+     "height_mm",
+     "tol_length_mm",
+     "tol_width_mm",
+     "tol_height_mm",
+     "conditions",
+     "location",
+     "receive_from",
+     "receive_until",
+     "max_landed_cost_fils",
+     "procurement_reference",
+     "confirmed_at",
+     "cancel_reason",
+     "submission"
+    ],
+    "title": "DemandView"
+   },
+   "DemoLogin": {
+    "properties": {
+     "operation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Operation Id"
+     },
+     "handle": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Handle"
+     }
+    },
+    "type": "object",
+    "required": [
+     "operation_id",
+     "handle"
+    ],
+    "title": "DemoLogin"
+   },
+   "DemoOperation": {
+    "properties": {
+     "operation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Operation Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "operation_id"
+    ],
+    "title": "DemoOperation"
+   },
+   "DueView": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "label"
+    ],
+    "title": "DueView"
+   },
+   "ErrorBody": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "details": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Details",
+      "default": {}
+     },
+     "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Correlation Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "correlation_id"
+    ],
+    "title": "ErrorBody"
+   },
+   "EventView": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "actor_kind": {
+      "type": "string",
+      "title": "Actor Kind"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "entity_type": {
+      "type": "string",
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Entity Id"
+     },
+     "lot_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot Id"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     },
+     "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Correlation Id"
+     },
+     "causation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Causation Id"
+     },
+     "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Occurred At"
+     },
+     "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Recorded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "id",
+     "type",
+     "actor_kind",
+     "actor",
+     "entity_type",
+     "entity_id",
+     "lot_id",
+     "reason",
+     "summary",
+     "data",
+     "correlation_id",
+     "causation_id",
+     "occurred_at",
+     "recorded_at"
+    ],
+    "title": "EventView"
+   },
+   "EvidenceView": {
+    "properties": {
+     "step": {
+      "type": "string",
+      "title": "Step"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "by": {
+      "type": "string",
+      "title": "By"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "quantity": {
+      "type": "integer",
+      "title": "Quantity"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "intended_use": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intended Use"
+     },
+     "procurement_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procurement Reference"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "step",
+     "role",
+     "by",
+     "at",
+     "quantity",
+     "condition",
+     "intended_use",
+     "procurement_reference",
+     "note"
+    ],
+    "title": "EvidenceView"
+   },
+   "FieldReading": {
+    "properties": {
+     "value": {
+      "title": "Value"
+     },
+     "span": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Span"
+     },
+     "start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "span",
+     "start",
+     "end",
+     "status"
+    ],
+    "title": "FieldReading"
+   },
+   "FindingView": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "measured": {
+      "title": "Measured"
+     },
+     "limit": {
+      "title": "Limit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "FindingView"
+   },
+   "GateInput": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Code"
+     },
+     "opens_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Opens At"
+     },
+     "closes_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Closes At"
+     },
+     "capacity": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacity",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "opens_at",
+     "closes_at"
+    ],
+    "title": "GateInput"
+   },
+   "InstalledInput": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "title": "InstalledInput"
+   },
+   "Integrity": {
+    "properties": {
+     "lots_held_twice": {
+      "type": "integer",
+      "title": "Lots Held Twice"
+     },
+     "slots_held_twice": {
+      "type": "integer",
+      "title": "Slots Held Twice"
+     },
+     "needs_over_allocated": {
+      "type": "integer",
+      "title": "Needs Over Allocated"
+     },
+     "failed_tasks": {
+      "type": "integer",
+      "title": "Failed Tasks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lots_held_twice",
+     "slots_held_twice",
+     "needs_over_allocated",
+     "failed_tasks"
+    ],
+    "title": "Integrity",
+    "description": "All of these have to be zero."
+   },
+   "LotFacts": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Category"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "material": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Material"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "unit_mass_g": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit Mass G"
+     },
+     "length_mm": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length Mm"
+     },
+     "width_mm": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width Mm"
+     },
+     "height_mm": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height Mm"
+     },
+     "packed_volume_l": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packed Volume L"
+     },
+     "max_packed_length_mm": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Packed Length Mm"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Condition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gate_code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Gate Code",
+      "default": "G1"
+     },
+     "ready_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ready From"
+     },
+     "available_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Available Until"
+     },
+     "asking_price_fils": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asking Price Fils"
+     },
+     "branding": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Branding"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "powered": {
+      "type": "boolean",
+      "title": "Powered",
+      "default": false
+     },
+     "release_confirmed": {
+      "type": "boolean",
+      "title": "Release Confirmed",
+      "default": false
+     },
+     "nonstructural_attested": {
+      "type": "boolean",
+      "title": "Nonstructural Attested",
+      "default": false
+     },
+     "nonhazardous_attested": {
+      "type": "boolean",
+      "title": "Nonhazardous Attested",
+      "default": false
+     },
+     "brand_release_confirmed": {
+      "type": "boolean",
+      "title": "Brand Release Confirmed",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "LotFacts",
+    "description": "Unknown values stay null and block the lot. They are never filled in with a guess."
+   },
+   "LotView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "supplier": {
+      "type": "string",
+      "title": "Supplier"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "material": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Material"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "unit_mass_g": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit Mass G"
+     },
+     "mass_g": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mass G"
+     },
+     "length_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length Mm"
+     },
+     "width_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width Mm"
+     },
+     "height_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height Mm"
+     },
+     "packed_volume_l": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packed Volume L"
+     },
+     "max_packed_length_mm": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Packed Length Mm"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "gate_code": {
+      "type": "string",
+      "title": "Gate Code"
+     },
+     "ready_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ready From"
+     },
+     "available_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Available Until"
+     },
+     "asking_price_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asking Price Fils"
+     },
+     "branding": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Branding"
+     },
+     "powered": {
+      "type": "boolean",
+      "title": "Powered"
+     },
+     "release_confirmed": {
+      "type": "boolean",
+      "title": "Release Confirmed"
+     },
+     "nonstructural_attested": {
+      "type": "boolean",
+      "title": "Nonstructural Attested"
+     },
+     "nonhazardous_attested": {
+      "type": "boolean",
+      "title": "Nonhazardous Attested"
+     },
+     "brand_release_confirmed": {
+      "type": "boolean",
+      "title": "Brand Release Confirmed"
+     },
+     "confirmed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed By"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "offer_attempts": {
+      "type": "integer",
+      "title": "Offer Attempts"
+     },
+     "blocked_by": {
+      "items": {
+       "$ref": "#/components/schemas/FindingView"
+      },
+      "type": "array",
+      "title": "Blocked By"
+     },
+     "disposition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disposition"
+     },
+     "offer_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offer Id"
+     },
+     "next_step": {
+      "type": "string",
+      "title": "Next Step"
+     },
+     "submission": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SubmissionView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "title",
+     "supplier",
+     "state",
+     "version",
+     "category",
+     "material",
+     "quantity",
+     "unit_mass_g",
+     "mass_g",
+     "length_mm",
+     "width_mm",
+     "height_mm",
+     "packed_volume_l",
+     "max_packed_length_mm",
+     "condition",
+     "gate_code",
+     "ready_from",
+     "available_until",
+     "asking_price_fils",
+     "branding",
+     "powered",
+     "release_confirmed",
+     "nonstructural_attested",
+     "nonhazardous_attested",
+     "brand_release_confirmed",
+     "confirmed_by",
+     "confirmed_at",
+     "offer_attempts",
+     "blocked_by",
+     "disposition",
+     "offer_id",
+     "next_step",
+     "submission"
+    ],
+    "title": "LotView"
+   },
+   "Material": {
+    "type": "string",
+    "enum": [
+     "PLYWOOD",
+     "MDF",
+     "WOOD",
+     "METAL",
+     "PLASTIC",
+     "TEXTILE",
+     "MIXED"
+    ],
+    "title": "Material"
+   },
+   "MemberInput": {
+    "properties": {
+     "handle": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Handle"
+     },
+     "role": {
+      "$ref": "#/components/schemas/Role"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "handle",
+     "role"
+    ],
+    "title": "MemberInput"
+   },
+   "MessageView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "template": {
+      "type": "string",
+      "title": "Template"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     },
+     "sender": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sender"
+     },
+     "offer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offer"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "reply_to_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply To Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "mine": {
+      "type": "boolean",
+      "title": "Mine"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "template",
+     "body",
+     "to",
+     "sender",
+     "offer",
+     "status",
+     "classification",
+     "reply_to_id",
+     "created_at",
+     "mine"
+    ],
+    "title": "MessageView"
+   },
+   "Metrics": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date-time",
+      "title": "As Of"
+     },
+     "eligible_mass_g": {
+      "type": "integer",
+      "title": "Eligible Mass G"
+     },
+     "buckets": {
+      "items": {
+       "$ref": "#/components/schemas/Bucket"
+      },
+      "type": "array",
+      "title": "Buckets"
+     },
+     "excluded_mass_g": {
+      "type": "integer",
+      "title": "Excluded Mass G"
+     },
+     "excluded_lots": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Excluded Lots"
+     },
+     "installed_mass_g": {
+      "type": "integer",
+      "title": "Installed Mass G"
+     },
+     "verified_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified Share"
+     },
+     "held_cost_fils": {
+      "type": "integer",
+      "title": "Held Cost Fils"
+     },
+     "committed_cost_fils": {
+      "type": "integer",
+      "title": "Committed Cost Fils"
+     },
+     "completed_cost_fils": {
+      "type": "integer",
+      "title": "Completed Cost Fils"
+     },
+     "needs": {
+      "$ref": "#/components/schemas/NeedCounts"
+     },
+     "recoveries": {
+      "items": {
+       "$ref": "#/components/schemas/Recovery"
+      },
+      "type": "array",
+      "title": "Recoveries"
+     },
+     "integrity": {
+      "$ref": "#/components/schemas/Integrity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "eligible_mass_g",
+     "buckets",
+     "excluded_mass_g",
+     "excluded_lots",
+     "installed_mass_g",
+     "verified_share",
+     "held_cost_fils",
+     "committed_cost_fils",
+     "completed_cost_fils",
+     "needs",
+     "recoveries",
+     "integrity"
+    ],
+    "title": "Metrics"
+   },
+   "NeedCounts": {
+    "properties": {
+     "open": {
+      "type": "integer",
+      "title": "Open"
+     },
+     "reserved": {
+      "type": "integer",
+      "title": "Reserved"
+     },
+     "fulfilled": {
+      "type": "integer",
+      "title": "Fulfilled"
+     },
+     "cancelled": {
+      "type": "integer",
+      "title": "Cancelled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "open",
+     "reserved",
+     "fulfilled",
+     "cancelled"
+    ],
+    "title": "NeedCounts"
+   },
+   "NewRecord": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "NewRecord"
+   },
+   "OfferView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "attempt": {
+      "type": "integer",
+      "title": "Attempt"
+     },
+     "lot_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Lot Id"
+     },
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "need": {
+      "type": "string",
+      "title": "Need"
+     },
+     "destination": {
+      "type": "string",
+      "title": "Destination"
+     },
+     "slot": {
+      "type": "string",
+      "title": "Slot"
+     },
+     "vehicle": {
+      "type": "string",
+      "title": "Vehicle"
+     },
+     "gate": {
+      "type": "string",
+      "title": "Gate"
+     },
+     "quantity": {
+      "type": "integer",
+      "title": "Quantity"
+     },
+     "mass_g": {
+      "type": "integer",
+      "title": "Mass G"
+     },
+     "pickup_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Pickup Start"
+     },
+     "pickup_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Pickup End"
+     },
+     "delivery_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Delivery Start"
+     },
+     "delivery_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Delivery End"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "slack_minutes": {
+      "type": "integer",
+      "title": "Slack Minutes"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "committed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Committed At"
+     },
+     "closed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "close_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Close Reason"
+     },
+     "supersedes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supersedes"
+     },
+     "policy_version": {
+      "type": "integer",
+      "title": "Policy Version"
+     },
+     "terms_hash": {
+      "type": "string",
+      "title": "Terms Hash"
+     },
+     "needs_review": {
+      "type": "boolean",
+      "title": "Needs Review"
+     },
+     "procurement_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procurement Reference"
+     },
+     "lot_price_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot Price Fils"
+     },
+     "carrier_quote_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Carrier Quote Fils"
+     },
+     "landed_cost_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landed Cost Fils"
+     },
+     "approvals": {
+      "items": {
+       "$ref": "#/components/schemas/ApprovalView"
+      },
+      "type": "array",
+      "title": "Approvals"
+     },
+     "can_answer": {
+      "type": "boolean",
+      "title": "Can Answer"
+     },
+     "can_cancel": {
+      "type": "boolean",
+      "title": "Can Cancel"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "state",
+     "attempt",
+     "lot_id",
+     "lot",
+     "item",
+     "need",
+     "destination",
+     "slot",
+     "vehicle",
+     "gate",
+     "quantity",
+     "mass_g",
+     "pickup_start",
+     "pickup_end",
+     "delivery_start",
+     "delivery_end",
+     "expires_at",
+     "slack_minutes",
+     "created_at",
+     "committed_at",
+     "closed_at",
+     "close_reason",
+     "supersedes",
+     "policy_version",
+     "terms_hash",
+     "needs_review",
+     "procurement_reference",
+     "lot_price_fils",
+     "carrier_quote_fils",
+     "landed_cost_fils",
+     "approvals",
+     "can_answer",
+     "can_cancel"
+    ],
+    "title": "OfferView"
+   },
+   "OperationInput": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Label"
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Starts At"
+     },
+     "clearance_deadline": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Clearance Deadline"
+     },
+     "policy": {
+      "$ref": "#/components/schemas/PolicyInput"
+     },
+     "gates": {
+      "items": {
+       "$ref": "#/components/schemas/GateInput"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Gates"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/RouteInput"
+      },
+      "type": "array",
+      "title": "Routes",
+      "default": []
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/MemberInput"
+      },
+      "type": "array",
+      "title": "Members",
+      "default": []
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "label",
+     "starts_at",
+     "clearance_deadline",
+     "policy",
+     "gates"
+    ],
+    "title": "OperationInput"
+   },
+   "OperationSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "clearance_deadline": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Clearance Deadline"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "state",
+     "synthetic",
+     "clearance_deadline",
+     "role"
+    ],
+    "title": "OperationSummary"
+   },
+   "OperationView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Starts At"
+     },
+     "clearance_deadline": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Clearance Deadline"
+     },
+     "latest_egress": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Latest Egress"
+     },
+     "clock_mode": {
+      "type": "string",
+      "title": "Clock Mode"
+     },
+     "now": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Now"
+     },
+     "escalation_contact": {
+      "type": "string",
+      "title": "Escalation Contact"
+     },
+     "snapshot_version": {
+      "type": "integer",
+      "title": "Snapshot Version"
+     },
+     "event_seq": {
+      "type": "integer",
+      "title": "Event Seq"
+     },
+     "next_due": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DueView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "synthetic",
+     "timezone",
+     "state",
+     "starts_at",
+     "clearance_deadline",
+     "latest_egress",
+     "clock_mode",
+     "now",
+     "escalation_contact",
+     "snapshot_version",
+     "event_seq",
+     "next_due"
+    ],
+    "title": "OperationView"
+   },
+   "PauseInput": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "PauseInput"
+   },
+   "Persona": {
+    "properties": {
+     "handle": {
+      "type": "string",
+      "title": "Handle"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "organization": {
+      "type": "string",
+      "title": "Organization"
+     }
+    },
+    "type": "object",
+    "required": [
+     "handle",
+     "name",
+     "role",
+     "organization"
+    ],
+    "title": "Persona"
+   },
+   "PickupInput": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 4,
+      "title": "Code"
+     },
+     "lot_code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Lot Code"
+     },
+     "quantity": {
+      "type": "integer",
+      "maximum": 1000000.0,
+      "minimum": 0.0,
+      "title": "Quantity"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "lot_code",
+     "quantity"
+    ],
+    "title": "PickupInput"
+   },
+   "PlanView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "number": {
+      "type": "integer",
+      "title": "Number"
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Trigger"
+     },
+     "snapshot_version": {
+      "type": "integer",
+      "title": "Snapshot Version"
+     },
+     "snapshot_sha256": {
+      "type": "string",
+      "title": "Snapshot Sha256"
+     },
+     "solver": {
+      "type": "string",
+      "title": "Solver"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "objective": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Objective"
+     },
+     "reject_counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Reject Counts"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "runtime_ms": {
+      "type": "number",
+      "title": "Runtime Ms"
+     },
+     "planned_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Planned At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "number",
+     "trigger",
+     "snapshot_version",
+     "snapshot_sha256",
+     "solver",
+     "status",
+     "objective",
+     "reject_counts",
+     "warnings",
+     "runtime_ms",
+     "planned_at"
+    ],
+    "title": "PlanView"
+   },
+   "PolicyChange": {
+    "properties": {
+     "operation_budget_fils": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operation Budget Fils"
+     },
+     "auto_authority_fils": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Authority Fils"
+     },
+     "transaction_cap_fils": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transaction Cap Fils"
+     },
+     "offer_ttl_minutes": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offer Ttl Minutes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PolicyChange"
+   },
+   "PolicyInput": {
+    "properties": {
+     "allowed_categories": {
+      "items": {
+       "$ref": "#/components/schemas/Category"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Allowed Categories",
+      "default": [
+       "CARPET_TILE",
+       "DISPLAY_COUNTER",
+       "DISPLAY_PANEL_NONSTRUCTURAL",
+       "FREESTANDING_FURNITURE"
+      ]
+     },
+     "clearance_buffer_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Clearance Buffer Minutes",
+      "default": 15
+     },
+     "offer_ttl_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Offer Ttl Minutes",
+      "default": 15
+     },
+     "min_notice_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Min Notice Minutes",
+      "default": 10
+     },
+     "min_decision_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Min Decision Minutes",
+      "default": 3
+     },
+     "max_offer_attempts": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Max Offer Attempts",
+      "default": 2
+     },
+     "operation_budget_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Operation Budget Fils"
+     },
+     "auto_authority_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Auto Authority Fils"
+     },
+     "transaction_cap_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Transaction Cap Fils"
+     },
+     "cancellation_fee_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Cancellation Fee Fils",
+      "default": 0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "operation_budget_fils",
+     "auto_authority_fils",
+     "transaction_cap_fils"
+    ],
+    "title": "PolicyInput"
+   },
+   "PolicyView": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "clearance_buffer_minutes": {
+      "type": "integer",
+      "title": "Clearance Buffer Minutes"
+     },
+     "offer_ttl_minutes": {
+      "type": "integer",
+      "title": "Offer Ttl Minutes"
+     },
+     "min_notice_minutes": {
+      "type": "integer",
+      "title": "Min Notice Minutes"
+     },
+     "min_decision_minutes": {
+      "type": "integer",
+      "title": "Min Decision Minutes"
+     },
+     "max_offer_attempts": {
+      "type": "integer",
+      "title": "Max Offer Attempts"
+     },
+     "operation_budget_fils": {
+      "type": "integer",
+      "title": "Operation Budget Fils"
+     },
+     "auto_authority_fils": {
+      "type": "integer",
+      "title": "Auto Authority Fils"
+     },
+     "transaction_cap_fils": {
+      "type": "integer",
+      "title": "Transaction Cap Fils"
+     },
+     "cancellation_fee_fils": {
+      "type": "integer",
+      "title": "Cancellation Fee Fils"
+     },
+     "allowed_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Allowed Categories"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "clearance_buffer_minutes",
+     "offer_ttl_minutes",
+     "min_notice_minutes",
+     "min_decision_minutes",
+     "max_offer_attempts",
+     "operation_budget_fils",
+     "auto_authority_fils",
+     "transaction_cap_fils",
+     "cancellation_fee_fils",
+     "allowed_categories"
+    ],
+    "title": "PolicyView"
+   },
+   "Ready": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "migration": {
+      "type": "string",
+      "title": "Migration"
+     },
+     "system": {
+      "$ref": "#/components/schemas/SystemView"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "migration",
+     "system"
+    ],
+    "title": "Ready"
+   },
+   "Recovery": {
+    "properties": {
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "from_offer": {
+      "type": "string",
+      "title": "From Offer"
+     },
+     "to_offer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Offer"
+     },
+     "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Cancelled At"
+     },
+     "minutes_to_offer": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes To Offer"
+     },
+     "minutes_to_booking": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes To Booking"
+     },
+     "processing_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Processing Ms"
+     },
+     "cost_change_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Change Fils"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lot",
+     "from_offer",
+     "to_offer",
+     "cancelled_at",
+     "minutes_to_offer",
+     "minutes_to_booking",
+     "processing_ms",
+     "cost_change_fils"
+    ],
+    "title": "Recovery",
+    "description": "One cancelled booking or offer and what replaced it."
+   },
+   "ReplyInput": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "ReplyInput"
+   },
+   "ResolveInput": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Note"
+     },
+     "disposition": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "RETURNED_TO_SUPPLIER",
+         "STORED",
+         "SENT_TO_RECYCLING",
+         "DISPOSED",
+         "OTHER"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disposition"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "title": "ResolveInput"
+   },
+   "Role": {
+    "type": "string",
+    "enum": [
+     "coordinator",
+     "reviewer",
+     "supplier",
+     "recipient",
+     "carrier"
+    ],
+    "title": "Role"
+   },
+   "RouteInput": {
+    "properties": {
+     "gate_code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Gate Code"
+     },
+     "destination": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Destination"
+     },
+     "travel_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Travel Minutes"
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "gate_code",
+     "destination",
+     "travel_minutes",
+     "source"
+    ],
+    "title": "RouteInput"
+   },
+   "SessionView": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token"
+     },
+     "expires_at": {
+      "type": "integer",
+      "title": "Expires At"
+     },
+     "persona": {
+      "$ref": "#/components/schemas/Persona"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "expires_at",
+     "persona"
+    ],
+    "title": "SessionView"
+   },
+   "ShipmentView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "offer_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Offer Id"
+     },
+     "offer": {
+      "type": "string",
+      "title": "Offer"
+     },
+     "lot_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Lot Id"
+     },
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "quantity": {
+      "type": "integer",
+      "title": "Quantity"
+     },
+     "mass_g": {
+      "type": "integer",
+      "title": "Mass G"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "gate": {
+      "type": "string",
+      "title": "Gate"
+     },
+     "destination": {
+      "type": "string",
+      "title": "Destination"
+     },
+     "vehicle": {
+      "type": "string",
+      "title": "Vehicle"
+     },
+     "pickup_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Pickup End"
+     },
+     "latest_pickup": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Latest Pickup"
+     },
+     "delivery_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Delivery End"
+     },
+     "picked_up_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picked Up At"
+     },
+     "delivered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivered At"
+     },
+     "received_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Received At"
+     },
+     "installed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Installed At"
+     },
+     "procurement_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procurement Reference"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceView"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "pickup_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickup Code"
+     },
+     "delivery_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery Code"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "next_step_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step From"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "offer_id",
+     "offer",
+     "lot_id",
+     "lot",
+     "item",
+     "quantity",
+     "mass_g",
+     "state",
+     "gate",
+     "destination",
+     "vehicle",
+     "pickup_end",
+     "latest_pickup",
+     "delivery_end",
+     "picked_up_at",
+     "delivered_at",
+     "received_at",
+     "installed_at",
+     "procurement_reference",
+     "evidence",
+     "pickup_code",
+     "delivery_code",
+     "next_step",
+     "next_step_from"
+    ],
+    "title": "ShipmentView"
+   },
+   "SlotFacts": {
+    "properties": {
+     "vehicle": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Vehicle"
+     },
+     "block_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Block Start"
+     },
+     "block_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Block End"
+     },
+     "gate_code": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Gate Code",
+      "default": "G1"
+     },
+     "destinations": {
+      "items": {
+       "type": "string",
+       "maxLength": 200,
+       "minLength": 1
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Destinations"
+     },
+     "loading_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Loading Start"
+     },
+     "loading_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Loading Minutes"
+     },
+     "unloading_minutes": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Unloading Minutes"
+     },
+     "max_weight_g": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Max Weight G"
+     },
+     "max_volume_l": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Max Volume L"
+     },
+     "max_length_mm": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Max Length Mm"
+     },
+     "quote_fils": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "minimum": 0.0,
+      "title": "Quote Fils"
+     },
+     "quote_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Quote Expires At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "vehicle",
+     "block_start",
+     "block_end",
+     "destinations",
+     "loading_start",
+     "loading_minutes",
+     "unloading_minutes",
+     "max_weight_g",
+     "max_volume_l",
+     "max_length_mm",
+     "quote_fils",
+     "quote_expires_at"
+    ],
+    "title": "SlotFacts"
+   },
+   "SlotView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "vehicle": {
+      "type": "string",
+      "title": "Vehicle"
+     },
+     "carrier": {
+      "type": "string",
+      "title": "Carrier"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "block_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Block Start"
+     },
+     "block_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Block End"
+     },
+     "gate_code": {
+      "type": "string",
+      "title": "Gate Code"
+     },
+     "destinations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Destinations"
+     },
+     "loading_start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Loading Start"
+     },
+     "loading_minutes": {
+      "type": "integer",
+      "title": "Loading Minutes"
+     },
+     "unloading_minutes": {
+      "type": "integer",
+      "title": "Unloading Minutes"
+     },
+     "max_weight_g": {
+      "type": "integer",
+      "title": "Max Weight G"
+     },
+     "max_volume_l": {
+      "type": "integer",
+      "title": "Max Volume L"
+     },
+     "max_length_mm": {
+      "type": "integer",
+      "title": "Max Length Mm"
+     },
+     "quote_fils": {
+      "type": "integer",
+      "title": "Quote Fils"
+     },
+     "quote_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Quote Expires At"
+     },
+     "held_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held By"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "vehicle",
+     "carrier",
+     "state",
+     "version",
+     "block_start",
+     "block_end",
+     "gate_code",
+     "destinations",
+     "loading_start",
+     "loading_minutes",
+     "unloading_minutes",
+     "max_weight_g",
+     "max_volume_l",
+     "max_length_mm",
+     "quote_fils",
+     "quote_expires_at",
+     "held_by"
+    ],
+    "title": "SlotView"
+   },
+   "Snapshot": {
+    "properties": {
+     "viewer": {
+      "$ref": "#/components/schemas/ViewerView"
+     },
+     "operation": {
+      "$ref": "#/components/schemas/OperationView"
+     },
+     "system": {
+      "$ref": "#/components/schemas/SystemView"
+     },
+     "policy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PolicyView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lots": {
+      "items": {
+       "$ref": "#/components/schemas/LotView"
+      },
+      "type": "array",
+      "title": "Lots"
+     },
+     "demands": {
+      "items": {
+       "$ref": "#/components/schemas/DemandView"
+      },
+      "type": "array",
+      "title": "Demands"
+     },
+     "slots": {
+      "items": {
+       "$ref": "#/components/schemas/SlotView"
+      },
+      "type": "array",
+      "title": "Slots"
+     },
+     "offers": {
+      "items": {
+       "$ref": "#/components/schemas/OfferView"
+      },
+      "type": "array",
+      "title": "Offers"
+     },
+     "shipments": {
+      "items": {
+       "$ref": "#/components/schemas/ShipmentView"
+      },
+      "type": "array",
+      "title": "Shipments"
+     },
+     "cases": {
+      "items": {
+       "$ref": "#/components/schemas/CaseView"
+      },
+      "type": "array",
+      "title": "Cases"
+     },
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/MessageView"
+      },
+      "type": "array",
+      "title": "Messages"
+     },
+     "metrics": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Metrics"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "viewer",
+     "operation",
+     "system",
+     "policy",
+     "lots",
+     "demands",
+     "slots",
+     "offers",
+     "shipments",
+     "cases",
+     "messages",
+     "metrics"
+    ],
+    "title": "Snapshot"
+   },
+   "SubmissionView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "parser": {
+      "type": "string",
+      "title": "Parser"
+     },
+     "parse_status": {
+      "type": "string",
+      "title": "Parse Status"
+     },
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldReading"
+      },
+      "type": "object",
+      "title": "Fields"
+     },
+     "questions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Questions"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "language",
+     "text",
+     "parser",
+     "parse_status",
+     "fields",
+     "questions",
+     "created_at"
+    ],
+    "title": "SubmissionView"
+   },
+   "SystemView": {
+    "properties": {
+     "app_mode": {
+      "type": "string",
+      "title": "App Mode"
+     },
+     "llm_mode": {
+      "type": "string",
+      "title": "Llm Mode"
+     },
+     "llm_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Llm Model"
+     },
+     "worker_alive": {
+      "type": "boolean",
+      "title": "Worker Alive"
+     },
+     "worker_seen_seconds_ago": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worker Seen Seconds Ago"
+     },
+     "tasks_waiting": {
+      "type": "integer",
+      "title": "Tasks Waiting"
+     },
+     "tasks_failed": {
+      "type": "integer",
+      "title": "Tasks Failed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "app_mode",
+     "llm_mode",
+     "llm_model",
+     "worker_alive",
+     "worker_seen_seconds_ago",
+     "tasks_waiting",
+     "tasks_failed"
+    ],
+    "title": "SystemView",
+    "description": "Real health of the agent process, not of the scenario."
+   },
+   "ViewerView": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "handle": {
+      "type": "string",
+      "title": "Handle"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "organization": {
+      "type": "string",
+      "title": "Organization"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "handle",
+     "role",
+     "organization"
+    ],
+    "title": "ViewerView"
+   }
+  }
+ }
+}
