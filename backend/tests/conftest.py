@@ -27,6 +27,8 @@ def database():
     with psycopg.connect(admin, autocommit=True) as conn:
         conn.execute(f'drop database if exists "{NAME}" with (force)')
         conn.execute(f'create database "{NAME}"')
+        # Skips waiting for the disk on commit. Locking and isolation are unchanged.
+        conn.execute(f'alter database "{NAME}" set synchronous_commit = off')
     command.upgrade(Config("alembic.ini"), "head")
     yield
     get_engine().dispose()

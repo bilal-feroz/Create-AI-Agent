@@ -11,6 +11,7 @@ from app.persistence.db import unit_of_work
 from app.persistence.models import (
     Demand,
     DomainEvent,
+    ExceptionCase,
     Hold,
     MaterialLot,
     Membership,
@@ -20,7 +21,7 @@ from app.persistence.models import (
     User,
 )
 from app.worker.runner import Worker
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 
 class Driver:
@@ -161,6 +162,15 @@ class Driver:
                     .order_by(DomainEvent.seq)
                 )
             )
+
+    def sql(self, statement: str, **values) -> None:
+        """Break something on purpose. Only for tests of how the system reacts."""
+        with unit_of_work() as s:
+            s.execute(text(statement), {"op": self.op_id, **values})
+
+    def open_cases(self, type_: str | None = None) -> list[ExceptionCase]:
+        found = self.rows(ExceptionCase, ExceptionCase.state == "OPEN")
+        return [c for c in found if type_ is None or c.type == type_]
 
     def operation(self) -> Operation:
         with unit_of_work() as s:
