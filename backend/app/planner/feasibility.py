@@ -7,6 +7,8 @@ from app.domain.reasons import Reason
 from app.planner.types import DemandSnap, Edge, Finding, GateSnap, LotSnap, PolicySnap, SlotSnap, Snapshot
 
 REQUIRED_FACTS = (
+    ("category", "item type"),
+    ("quantity", "quantity"),
     ("material", "material"),
     ("unit_mass_g", "unit mass"),
     ("dims", "dimensions"),
@@ -35,7 +37,9 @@ def aed(fils: int) -> str:
 def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
     """Safety, ownership and completeness. Failing any of these excludes the lot entirely."""
     out: list[Finding] = []
-    if lot.category not in SAFE_CATEGORIES or lot.category not in policy.allowed_categories:
+    if lot.category is not None and (
+        lot.category not in SAFE_CATEGORIES or lot.category not in policy.allowed_categories
+    ):
         out.append(
             Finding(Reason.UNSAFE_CATEGORY, f"{lot.category} is not on the low-risk list", lot.category)
         )

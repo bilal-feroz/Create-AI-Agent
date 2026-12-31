@@ -21,9 +21,9 @@ class LotSnap:
     id: str
     code: str
     supplier_org_id: str
-    category: str
+    category: str | None
     material: str | None
-    quantity: int
+    quantity: int | None
     unit_mass_g: int | None
     dims: Dims | None
     packed_volume_l: int | None
@@ -44,7 +44,7 @@ class LotSnap:
 
     @property
     def mass_g(self) -> int:
-        return self.quantity * (self.unit_mass_g or 0)
+        return (self.quantity or 0) * (self.unit_mass_g or 0)
 
 
 @dataclass(frozen=True, slots=True)
