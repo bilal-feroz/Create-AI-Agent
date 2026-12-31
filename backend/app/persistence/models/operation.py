@@ -31,6 +31,7 @@ class Operation(Versioned, Base):
     snapshot_version: Mapped[int] = mapped_column(default=1)
     event_seq: Mapped[int] = mapped_column(default=0)
     escalation_contact: Mapped[str] = mapped_column(default="coordinator")
+    created_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
 
 
 class OperationPolicy(InOperation, Base):

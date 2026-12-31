@@ -9,6 +9,7 @@ Only synthetic operations can be reset.
 import argparse
 import sys
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
@@ -28,9 +29,13 @@ from app.persistence.db import unit_of_work
 NAMESPACE = uuid.UUID("6f1b0a52-6d0f-4c55-9a53-0f5a3e1f2027")
 
 
-def fixed_id(*parts: str) -> uuid.UUID:
+KEEP_FOR = timedelta(hours=24)
+MAX_COPIES = 200
+
+
+def fixed_id(*parts: str, within: uuid.UUID = NAMESPACE) -> uuid.UUID:
     """The same record gets the same id on every reset."""
-    return uuid.uuid5(NAMESPACE, ":".join(parts))
+    return uuid.uuid5(within, ":".join(parts))
 
 
 OPERATION_ID = fixed_id("operation", "canonical")
@@ -38,7 +43,7 @@ OPERATION_ID = fixed_id("operation", "canonical")
 # Children first, so foreign keys never block a reset.
 OWNED = (
     m.Evidence, m.Shipment, m.Acceptance, m.Hold, m.Message, m.ExceptionCase, m.Offer, m.PlanEdge,
-    m.PlanRun, m.OutboxTask, m.DomainEvent, m.MaterialLot, m.Demand, m.CarrierSlot, m.Vehicle,
+    m.PlanRun, m.OutboxTask, m.IdempotencyRecord, m.DomainEvent, m.MaterialLot, m.Demand, m.CarrierSlot, m.Vehicle,
     m.RawSubmission, m.RouteAssumption, m.Gate, m.OperationPolicy, m.Membership,
 )  # fmt: skip
 
@@ -52,9 +57,6 @@ def clear(session: Session, operation_id: uuid.UUID) -> None:
     session.execute(text("set local aftershow.demo_reset = 'on'"))
     offers = select(m.Offer.id).where(m.Offer.operation_id == operation_id)
     runs = select(m.PlanRun.id).where(m.PlanRun.operation_id == operation_id)
-    members = select(m.Membership.user_id).where(m.Membership.operation_id == operation_id)
-    # Old idempotency keys would otherwise answer for actions the new run has not taken.
-    session.execute(delete(m.IdempotencyRecord).where(m.IdempotencyRecord.actor_id.in_(members)))
     session.execute(text("update message set reply_to_id = null where operation_id = :id"), {"id": operation_id})
     session.execute(text("update offer set supersedes_id = null where operation_id = :id"), {"id": operation_id})
     for model in OWNED:
@@ -88,11 +90,13 @@ def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
     return actors
 
 
-def seed_canonical(session: Session, *, confirmed: bool = True) -> uuid.UUID:
-    clear(session, OPERATION_ID)
+def seed_canonical(
+    session: Session, operation_id: uuid.UUID = OPERATION_ID, *, confirmed: bool = True
+) -> uuid.UUID:
+    clear(session, operation_id)
     session.add(
         m.Operation(
-            id=OPERATION_ID,
+            id=operation_id,
             label=fx.LABEL,
             synthetic=True,
             timezone="Asia/Dubai",
@@ -105,24 +109,28 @@ def seed_canonical(session: Session, *, confirmed: bool = True) -> uuid.UUID:
         )
     )
     session.flush()
-    people = _people(session, OPERATION_ID)
-    session.add(m.OperationPolicy(id=uuid.uuid4(), operation_id=OPERATION_ID, version=1, **fx.POLICY))
-    session.add_all(m.Gate(id=uuid.uuid4(), operation_id=OPERATION_ID, **g) for g in fx.GATES)
+    people = _people(session, operation_id)
+    session.add(m.OperationPolicy(id=uuid.uuid4(), operation_id=operation_id, version=1, **fx.POLICY))
+    session.add_all(m.Gate(id=uuid.uuid4(), operation_id=operation_id, **g) for g in fx.GATES)
     session.add_all(
-        m.RouteAssumption(id=uuid.uuid4(), operation_id=OPERATION_ID, source=fx.SOURCE, **r) for r in fx.ROUTES
+        m.RouteAssumption(id=uuid.uuid4(), operation_id=operation_id, source=fx.SOURCE, **r) for r in fx.ROUTES
     )
     session.flush()
     day = Day(fx.START.date(), "Asia/Dubai")
 
     def act(handle: str):
-        return lock_operation(session, OPERATION_ID, kind=ActorKind.PARTICIPANT, actor=people[handle])
+        return lock_operation(session, operation_id, kind=ActorKind.PARTICIPANT, actor=people[handle])
 
     skip = {"code", "owner", "text", "dims", "tolerance"}
     for row in fx.LOTS:
         ctx = act(row["owner"])
         submission = intake.record_submission(ctx, "lot", row["text"], bounded.read("lot", row["text"], day))
         lot = intake.create_lot(
-            ctx, row["title"], code=row["code"], submission_id=submission.id, fixed_id=fixed_id("lot", row["code"])
+            ctx,
+            row["title"],
+            code=row["code"],
+            submission_id=submission.id,
+            fixed_id=fixed_id("lot", row["code"], within=operation_id),
         )
         if confirmed:
             sides = dict(zip(("length_mm", "width_mm", "height_mm"), row["dims"] or (None,) * 3, strict=True))
@@ -133,7 +141,7 @@ def seed_canonical(session: Session, *, confirmed: bool = True) -> uuid.UUID:
         submission = intake.record_submission(ctx, "demand", row["text"], bounded.read("demand", row["text"], day))
         demand = intake.create_demand(
             ctx, row["title"], code=row["code"], submission_id=submission.id,
-            fixed_id=fixed_id("demand", row["code"]),
+            fixed_id=fixed_id("demand", row["code"], within=operation_id),
         )  # fmt: skip
         if confirmed:
             sides = dict(zip(("length_mm", "width_mm", "height_mm"), row["dims"], strict=True))
@@ -143,10 +151,26 @@ def seed_canonical(session: Session, *, confirmed: bool = True) -> uuid.UUID:
     for row in fx.SLOTS:
         ctx = act("dispatcher")
         facts = SlotFacts(**{k: v for k, v in row.items() if k != "code"})
-        slot = intake.create_slot(ctx, facts, code=row["code"], fixed_id=fixed_id("slot", row["code"]))
+        slot = intake.create_slot(
+            ctx, facts, code=row["code"], fixed_id=fixed_id("slot", row["code"], within=operation_id)
+        )
         if confirmed:
             intake.confirm_slot(ctx, slot)
-    return OPERATION_ID
+    return operation_id
+
+
+def new_copy(session: Session) -> uuid.UUID:
+    """A private copy of the demo, so two visitors never disturb each other. Old copies are removed."""
+    copies = session.execute(
+        select(m.Operation.id, m.Operation.created_at)
+        .where(m.Operation.synthetic, m.Operation.label == fx.LABEL, m.Operation.id != OPERATION_ID)
+        .order_by(m.Operation.created_at.desc())
+    ).all()
+    cutoff = datetime.now(UTC) - KEEP_FOR
+    stale = [row.id for n, row in enumerate(copies) if n >= MAX_COPIES or row.created_at < cutoff]
+    for operation_id in stale[-5:]:
+        clear(session, operation_id)
+    return seed_canonical(session, uuid.uuid4())
 
 
 def main() -> None:
