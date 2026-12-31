@@ -41,7 +41,11 @@ def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
         lot.category not in SAFE_CATEGORIES or lot.category not in policy.allowed_categories
     ):
         out.append(
-            Finding(Reason.UNSAFE_CATEGORY, f"{lot.category} is not on the low-risk list", lot.category)
+            Finding(
+                Reason.UNSAFE_CATEGORY,
+                f"{lot.category.capitalize().replace('_', ' ')} is not on the low-risk list",
+                lot.category,
+            )
         )
     elif lot.powered:
         out.append(Finding(Reason.UNSAFE_CATEGORY, "Powered items are not handled"))
@@ -76,9 +80,7 @@ def check_match(lot: LotSnap, demand: DemandSnap) -> list[Finding]:
         )
     if lot.condition not in demand.conditions:
         out.append(
-            Finding(
-                Reason.CONDITION_MISMATCH, "Condition not accepted", lot.condition, list(demand.conditions)
-            )
+            Finding(Reason.CONDITION_MISMATCH, "Condition not accepted", lot.condition, list(demand.conditions))
         )
     for axis in ("length", "width", "height"):
         measured = getattr(lot.dims, axis)
