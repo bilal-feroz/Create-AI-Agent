@@ -28,9 +28,7 @@ from app.persistence.models import Evidence, Offer, Shipment
 
 
 def evidence_for(ctx: Ctx, shipment: Shipment, step: EvidenceStep) -> dict[str, Evidence]:
-    rows = ctx.session.scalars(
-        select(Evidence).where(Evidence.shipment_id == shipment.id, Evidence.step == step)
-    )
+    rows = ctx.session.scalars(select(Evidence).where(Evidence.shipment_id == shipment.id, Evidence.step == step))
     return {e.role: e for e in rows}
 
 
@@ -89,9 +87,7 @@ def attest_pickup(
     latest = latest_pickup(ctx, offer)
     if ctx.now > latest:
         pickup_missed(ctx, shipment, offer)
-        raise Conflict(
-            Reason.PICKUP_WINDOW, f"Too late: the load had to leave by {ctx.local(latest)}", keep=True
-        )
+        raise Conflict(Reason.PICKUP_WINDOW, f"Too late: the load had to leave by {ctx.local(latest)}", keep=True)
     if quantity != shipment.quantity:
         cases.open_case(
             ctx, CaseType.CUSTODY_CONFLICT, shipment, lot_id=shipment.lot_id,
@@ -149,9 +145,7 @@ def attest_delivery(
         raise Conflict("ALREADY_ATTESTED", "You already confirmed this delivery")
     _check_identity(ctx, shipment, offer, "delivery", code, lot_code)
     if ctx.now < offer.delivery_end:
-        raise Conflict(
-            "TOO_EARLY", f"Confirm once unloading is finished, from {ctx.local(offer.delivery_end)}"
-        )
+        raise Conflict("TOO_EARLY", f"Confirm once unloading is finished, from {ctx.local(offer.delivery_end)}")
     _, demand, _, _ = parts(ctx, offer)
     if role == Role.RECIPIENT:
         if condition is None or not (intended_use or "").strip():

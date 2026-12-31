@@ -56,9 +56,7 @@ def open_case(
         opened_at=ctx.now,
     )
     ctx.session.add(case)
-    ctx.emit(
-        "CASE_OPENED", case, summary, lot_id=lot_id, reason=reasons[0] if reasons else None, case_type=type_
-    )
+    ctx.emit("CASE_OPENED", case, summary, lot_id=lot_id, reason=reasons[0] if reasons else None, case_type=type_)
     return case
 
 

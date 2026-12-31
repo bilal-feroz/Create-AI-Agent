@@ -198,8 +198,7 @@ def build_snapshot(
             for r in sorted(rows(RouteAssumption), key=lambda r: (r.gate_code, r.destination))
         ),
         lots=tuple(
-            lot_snap(x, local, confirmed=x.confirmed_at is not None)
-            for x in sorted(lots, key=lambda x: x.code)
+            lot_snap(x, local, confirmed=x.confirmed_at is not None) for x in sorted(lots, key=lambda x: x.code)
         ),
         demands=tuple(
             _demand_snap(d, local, given_back(d))

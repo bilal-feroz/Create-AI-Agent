@@ -326,9 +326,7 @@ def commit(ctx: Ctx, offer: Offer) -> bool:
         return False
     signed = acceptances(ctx, offer)
     valid = all(
-        role in signed
-        and signed[role].decision == Decision.ACCEPT
-        and signed[role].terms_hash == offer.terms_hash
+        role in signed and signed[role].decision == Decision.ACCEPT and signed[role].terms_hash == offer.terms_hash
         for role in required_roles(offer)
     )
     blockers = commit_blockers(ctx, offer) if valid else [Reason.APPROVAL_REQUIRED]

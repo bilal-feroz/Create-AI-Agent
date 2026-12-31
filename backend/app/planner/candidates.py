@@ -43,9 +43,7 @@ def generate(snapshot: Snapshot) -> list[Candidate]:
 
         for demand in sorted(snapshot.demands, key=lambda x: x.code):
             if (lot.id, demand.id) in snapshot.blocked_pairs:
-                refuse(
-                    [Finding(Reason.COUNTERPARTY_CANCELLED, "This recipient already turned it down")], demand
-                )
+                refuse([Finding(Reason.COUNTERPARTY_CANCELLED, "This recipient already turned it down")], demand)
                 continue
             mismatch = check_match(lot, demand)
             if mismatch:
@@ -59,9 +57,7 @@ def generate(snapshot: Snapshot) -> list[Candidate]:
                 if edge is None:
                     refuse(findings, demand, slot)
                 else:
-                    out.append(
-                        Candidate(lot.id, lot.code, demand.id, demand.code, slot.id, slot.code, (), edge)
-                    )
+                    out.append(Candidate(lot.id, lot.code, demand.id, demand.code, slot.id, slot.code, (), edge))
     return out
 
 

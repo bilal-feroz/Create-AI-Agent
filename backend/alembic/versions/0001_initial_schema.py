@@ -124,9 +124,7 @@ def upgrade() -> None:
         sa.Column("recorded_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("operation_id", sa.Uuid(), nullable=False),
         sa.CheckConstraint("travel_minutes > 0", name=op.f("ck_route_assumption_travel_positive")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_route_assumption_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_route_assumption_operation_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_route_assumption")),
         sa.UniqueConstraint(
             "operation_id",
@@ -135,9 +133,7 @@ def upgrade() -> None:
             name=op.f("uq_route_assumption_operation_id_gate_code_destination"),
         ),
     )
-    op.create_index(
-        op.f("ix_route_assumption_operation_id"), "route_assumption", ["operation_id"], unique=False
-    )
+    op.create_index(op.f("ix_route_assumption_operation_id"), "route_assumption", ["operation_id"], unique=False)
     op.create_table(
         "vehicle",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -145,9 +141,7 @@ def upgrade() -> None:
         sa.Column("carrier_org_id", sa.Uuid(), nullable=False),
         sa.Column("resource_no", sa.Integer(), sa.Identity(always=False), nullable=False),
         sa.Column("operation_id", sa.Uuid(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["carrier_org_id"], ["organization.id"], name=op.f("fk_vehicle_carrier_org_id")
-        ),
+        sa.ForeignKeyConstraint(["carrier_org_id"], ["organization.id"], name=op.f("fk_vehicle_carrier_org_id")),
         sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_vehicle_operation_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_vehicle")),
         sa.UniqueConstraint("operation_id", "code", name=op.f("uq_vehicle_operation_id_code")),
@@ -196,9 +190,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["confirmed_by"], ["app_user.id"], name=op.f("fk_carrier_slot_confirmed_by")),
         sa.ForeignKeyConstraint(["created_by"], ["app_user.id"], name=op.f("fk_carrier_slot_created_by")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_carrier_slot_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_carrier_slot_operation_id")),
         sa.ForeignKeyConstraint(["vehicle_id"], ["vehicle.id"], name=op.f("fk_carrier_slot_vehicle_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_carrier_slot")),
         sa.UniqueConstraint("operation_id", "code", name=op.f("uq_carrier_slot_operation_id_code")),
@@ -227,9 +219,7 @@ def upgrade() -> None:
             name=op.f("ck_domain_event_actor_kind_known"),
         ),
         sa.ForeignKeyConstraint(["actor_id"], ["app_user.id"], name=op.f("fk_domain_event_actor_id")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_domain_event_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_domain_event_operation_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_domain_event")),
         sa.UniqueConstraint("operation_id", "seq", name=op.f("uq_domain_event_operation_id_seq")),
     )
@@ -245,9 +235,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["actor_id"], ["app_user.id"], name=op.f("fk_idempotency_record_actor_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_idempotency_record")),
-        sa.UniqueConstraint(
-            "actor_id", "route", "key", name=op.f("uq_idempotency_record_actor_id_route_key")
-        ),
+        sa.UniqueConstraint("actor_id", "route", "key", name=op.f("uq_idempotency_record_actor_id_route_key")),
     )
     op.create_table(
         "membership",
@@ -287,15 +275,11 @@ def upgrade() -> None:
             name=op.f("ck_operation_policy_money_not_negative"),
         ),
         sa.ForeignKeyConstraint(["created_by"], ["app_user.id"], name=op.f("fk_operation_policy_created_by")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_operation_policy_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_operation_policy_operation_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_operation_policy")),
         sa.UniqueConstraint("operation_id", "version", name=op.f("uq_operation_policy_operation_id_version")),
     )
-    op.create_index(
-        op.f("ix_operation_policy_operation_id"), "operation_policy", ["operation_id"], unique=False
-    )
+    op.create_index(op.f("ix_operation_policy_operation_id"), "operation_policy", ["operation_id"], unique=False)
     op.create_index(
         "uq_policy_active",
         "operation_policy",
@@ -319,9 +303,7 @@ def upgrade() -> None:
         sa.Column("operation_id", sa.Uuid(), nullable=False),
         sa.CheckConstraint("kind in ('lot', 'demand')", name=op.f("ck_raw_submission_kind_known")),
         sa.ForeignKeyConstraint(["actor_id"], ["app_user.id"], name=op.f("fk_raw_submission_actor_id")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_raw_submission_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_raw_submission_operation_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_raw_submission")),
     )
     op.create_index(op.f("ix_raw_submission_operation_id"), "raw_submission", ["operation_id"], unique=False)
@@ -358,9 +340,7 @@ def upgrade() -> None:
         sa.Column("operation_id", sa.Uuid(), nullable=False),
         sa.Column("version", sa.Integer(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.CheckConstraint(
-            "state in ('DRAFT', 'VERIFIED_OPEN', 'CANCELLED')", name=op.f("ck_demand_state_known")
-        ),
+        sa.CheckConstraint("state in ('DRAFT', 'VERIFIED_OPEN', 'CANCELLED')", name=op.f("ck_demand_state_known")),
         sa.CheckConstraint("max_landed_cost_fils >= 0", name=op.f("ck_demand_cap_not_negative")),
         sa.CheckConstraint("quantity > 0", name=op.f("ck_demand_quantity_positive")),
         sa.CheckConstraint("receive_until > receive_from", name=op.f("ck_demand_window_ordered")),
@@ -376,9 +356,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["recipient_org_id"], ["organization.id"], name=op.f("fk_demand_recipient_org_id")
         ),
-        sa.ForeignKeyConstraint(
-            ["submission_id"], ["raw_submission.id"], name=op.f("fk_demand_submission_id")
-        ),
+        sa.ForeignKeyConstraint(["submission_id"], ["raw_submission.id"], name=op.f("fk_demand_submission_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_demand")),
         sa.UniqueConstraint("operation_id", "code", name=op.f("uq_demand_operation_id_code")),
     )
@@ -437,9 +415,7 @@ def upgrade() -> None:
         sa.CheckConstraint("unit_mass_g > 0", name=op.f("ck_material_lot_mass_positive")),
         sa.ForeignKeyConstraint(["confirmed_by"], ["app_user.id"], name=op.f("fk_material_lot_confirmed_by")),
         sa.ForeignKeyConstraint(["created_by"], ["app_user.id"], name=op.f("fk_material_lot_created_by")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_material_lot_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_material_lot_operation_id")),
         sa.ForeignKeyConstraint(
             ["submission_id"], ["raw_submission.id"], name=op.f("fk_material_lot_submission_id")
         ),
@@ -501,9 +477,7 @@ def upgrade() -> None:
             name=op.f("ck_exception_case_type_known"),
         ),
         sa.ForeignKeyConstraint(["lot_id"], ["material_lot.id"], name=op.f("fk_exception_case_lot_id")),
-        sa.ForeignKeyConstraint(
-            ["operation_id"], ["operation.id"], name=op.f("fk_exception_case_operation_id")
-        ),
+        sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_exception_case_operation_id")),
         sa.ForeignKeyConstraint(["resolved_by"], ["app_user.id"], name=op.f("fk_exception_case_resolved_by")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_exception_case")),
     )
@@ -689,9 +663,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_message_operation_id")),
         sa.ForeignKeyConstraint(["reply_to_id"], ["message.id"], name=op.f("fk_message_reply_to_id")),
         sa.ForeignKeyConstraint(["sender_id"], ["app_user.id"], name=op.f("fk_message_sender_id")),
-        sa.ForeignKeyConstraint(
-            ["target_org_id"], ["organization.id"], name=op.f("fk_message_target_org_id")
-        ),
+        sa.ForeignKeyConstraint(["target_org_id"], ["organization.id"], name=op.f("fk_message_target_org_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_message")),
     )
     op.create_index(op.f("ix_message_operation_id"), "message", ["operation_id"], unique=False)
@@ -750,9 +722,7 @@ def upgrade() -> None:
             "role in ('coordinator', 'reviewer', 'supplier', 'recipient', 'carrier')",
             name=op.f("ck_evidence_role_known"),
         ),
-        sa.CheckConstraint(
-            "step in ('pickup', 'delivery', 'installed')", name=op.f("ck_evidence_step_known")
-        ),
+        sa.CheckConstraint("step in ('pickup', 'delivery', 'installed')", name=op.f("ck_evidence_step_known")),
         sa.CheckConstraint("quantity >= 0", name=op.f("ck_evidence_quantity_not_negative")),
         sa.ForeignKeyConstraint(["actor_id"], ["app_user.id"], name=op.f("fk_evidence_actor_id")),
         sa.ForeignKeyConstraint(["operation_id"], ["operation.id"], name=op.f("fk_evidence_operation_id")),

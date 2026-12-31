@@ -30,9 +30,7 @@ class CarrierSlot(InOperation, Versioned, Base):
         one_of("state", SlotState),
         CheckConstraint("block_end > block_start", name="block_ordered"),
         CheckConstraint("loading_minutes > 0 and unloading_minutes > 0", name="durations_positive"),
-        CheckConstraint(
-            "max_weight_g > 0 and max_volume_l > 0 and max_length_mm > 0", name="capacity_positive"
-        ),
+        CheckConstraint("max_weight_g > 0 and max_volume_l > 0 and max_length_mm > 0", name="capacity_positive"),
         CheckConstraint("quote_fils >= 0", name="quote_not_negative"),
     )
 
