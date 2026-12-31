@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.agent.snapshot import lot_snap, policy_snap
 from app.domain.context import Ctx
-from app.domain.enums import DemandState, LotState, Role, SlotState
+from app.domain.enums import Condition, DemandState, LotState, Role, SlotState
 from app.domain.errors import Conflict, Forbidden, NotFound
 from app.domain.facts import DemandFacts, LotFacts, SlotFacts
 from app.domain.reasons import Reason
@@ -97,16 +97,13 @@ def confirm_lot(
         lot.confirmed_by, lot.confirmed_at = actor.user_id, ctx.now
         ctx.emit("LOT_CONFIRMED", lot, f"Lot {lot.code} confirmed by {actor.name}", lot_id=lot.id)
     else:
-        unsafe = Reason.UNSAFE_CATEGORY in codes and (facts.category is not None or facts.powered)
-        # A missing attestation can still be supplied. A banned item type cannot be fixed.
-        banned = unsafe and any(
-            f.measured or f.message.startswith("Powered")
-            for f in findings
-            if f.code == Reason.UNSAFE_CATEGORY
+        # Missing facts can still be supplied. A banned item type or damage cannot be fixed.
+        banned = (
+            facts.powered
+            or facts.condition == Condition.DAMAGED
+            or (facts.category is not None and facts.category not in ctx.policy.allowed_categories)
         )
-        target = (
-            LotState.EXCLUDED if banned or Reason.CONDITION_MISMATCH in codes else LotState.REVIEW_REQUIRED
-        )
+        target = LotState.EXCLUDED if banned else LotState.REVIEW_REQUIRED
         if lot.state != target:
             move(lot, target)
         lot.confirmed_by = lot.confirmed_at = None
