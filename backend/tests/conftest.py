@@ -21,6 +21,7 @@ def database():
     """A freshly migrated database, so the tests also prove the migrations."""
     from alembic import command
     from alembic.config import Config
+
     from app.persistence.db import get_engine
 
     admin = BASE.set(drivername="postgresql").render_as_string(hide_password=False)

@@ -1,4 +1,5 @@
 from alembic import context
+
 from app.persistence.db import get_engine
 from app.persistence.models import Base
 

@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+from sqlalchemy import func, select, text
+
 from app.domain import custody, offers, operations
 from app.domain.codes import handover_code
 from app.domain.context import Actor, Ctx, lock_operation
@@ -21,7 +23,6 @@ from app.persistence.models import (
     User,
 )
 from app.worker.runner import Worker
-from sqlalchemy import func, select, text
 
 
 class Driver:

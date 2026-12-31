@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
+
 from app.domain.reasons import Reason
 from app.fixtures.canonical import at
 from app.fixtures.snapshots import canonical_snapshot

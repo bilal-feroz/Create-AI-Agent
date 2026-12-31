@@ -4,13 +4,14 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import DBAPIError, IntegrityError
+
 from app.domain import offers
 from app.domain.errors import DomainError
 from app.persistence.db import unit_of_work
 from app.persistence.models import Acceptance, DomainEvent, Hold, Offer, OutboxTask, PlanRun, Shipment
 from app.worker.runner import Worker
-from sqlalchemy import func, select
-from sqlalchemy.exc import DBAPIError, IntegrityError
 
 
 def together(*jobs):

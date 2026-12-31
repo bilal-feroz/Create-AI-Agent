@@ -1,6 +1,7 @@
 """AT08, AT09, AT11 and AT19: recovering from cancellations without touching anything else."""
 
 import pytest
+
 from app.domain import offers, operations
 from app.domain.codes import handover_code
 from app.domain.enums import Decision, LotState, OfferState

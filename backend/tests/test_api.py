@@ -4,13 +4,14 @@ import re
 import uuid
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.api import tokens
 from app.config import get_settings
 from app.fixtures import canonical as fx
 from app.fixtures import seed
 from app.persistence.db import unit_of_work
 from app.persistence.models import MaterialLot, Offer
-from fastapi.testclient import TestClient
 
 PUBLIC = {
     "/healthz",

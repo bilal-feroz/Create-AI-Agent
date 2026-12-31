@@ -1,11 +1,11 @@
 """AT03, AT08 and AT15: the whole demo story, driven by people and the real worker."""
 
+from sqlalchemy import select
+
 from app.domain.enums import LotState, OfferState
 from app.fixtures.canonical import at
 from app.persistence.db import unit_of_work
 from app.persistence.models import DomainEvent, Hold, Offer, PlanRun, Shipment
-from sqlalchemy import select
-
 from tests.driver import active_mass
 
 

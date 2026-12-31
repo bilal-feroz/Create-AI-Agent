@@ -1,6 +1,7 @@
 """AT05, AT06 and AT07: holds, exact approvals and the last check before booking."""
 
 import pytest
+
 from app.domain import operations
 from app.domain.enums import Decision, LotState, OfferState
 from app.domain.errors import Conflict, DomainError, Forbidden, NotFound

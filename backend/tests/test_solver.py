@@ -4,6 +4,7 @@ from dataclasses import replace
 from itertools import product
 
 import pytest
+
 from app.fixtures.snapshots import contention_snapshot, random_snapshot
 from app.planner.candidates import feasible_edges, generate
 from app.planner.greedy import solve_greedy

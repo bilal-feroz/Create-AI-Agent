@@ -1,6 +1,7 @@
 """AT10, AT12, AT14 and AT15: nothing counts as moved or reused until two people say so."""
 
 import pytest
+
 from app.domain import custody, offers, operations, resolution
 from app.domain.enums import LotState, OfferState, ShipmentState
 from app.domain.errors import Conflict, Forbidden, Invalid, NotFound

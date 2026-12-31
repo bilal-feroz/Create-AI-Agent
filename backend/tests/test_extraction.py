@@ -3,12 +3,13 @@
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
+
 from app.agent.extraction import bounded, live
 from app.agent.extraction.draft import Day
 from app.agent.extraction.live import ModelFact, ModelReading, ProviderError
 from app.agent.replies import classify
 from app.fixtures import canonical as fx
-from pydantic import ValidationError
 
 DAY = Day(date(2027, 1, 20), "Asia/Dubai")
 ARABIC = (
