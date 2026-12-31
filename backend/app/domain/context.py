@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.enums import ActorKind, OperationState, Role, TaskType
 from app.domain.errors import Conflict, Forbidden, NotFound
+from app.observability import current_correlation_id
 from app.persistence.models import DomainEvent, Membership, Operation, OperationPolicy, OutboxTask, User
 
 
@@ -35,7 +36,7 @@ class Ctx:
     now: datetime
     kind: ActorKind
     actor: Actor | None = None
-    correlation_id: uuid.UUID = field(default_factory=uuid.uuid4)
+    correlation_id: uuid.UUID = field(default_factory=current_correlation_id)
     causation_id: uuid.UUID | None = None
 
     def local(self, value: datetime) -> str:
