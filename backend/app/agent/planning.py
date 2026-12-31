@@ -131,7 +131,7 @@ def _escalate(ctx: Ctx, planned: Planned) -> None:
     for lot in lots:
         mine = [c for c in planned.candidates if c.lot_code == lot.code]
         near = [c for c in mine if all(f.code != Reason.TYPE_MISMATCH for f in c.findings)]
-        closest = min(near, key=lambda c: len(c.findings), default=None)
+        closest = min(near, key=_distance, default=None)
         if closest is None:
             why, codes = "nobody here needs this item type", [Reason.TYPE_MISMATCH]
         elif closest.feasible:
@@ -146,6 +146,12 @@ def _escalate(ctx: Ctx, planned: Planned) -> None:
             suggestion="Add a matching need or vehicle, or plan another outcome before the deadline",
             reasons=[str(x) for x in codes], due_at=ctx.op.clearance_deadline, urgency="medium",
         )  # fmt: skip
+
+
+def _distance(candidate: Candidate) -> tuple[bool, int]:
+    """An open need that does not fit tells a person more than one that no longer exists."""
+    closed = any(f.code == Reason.NO_VERIFIED_DEMAND for f in candidate.findings)
+    return closed, len(candidate.findings)
 
 
 def _coalesce(ctx: Ctx) -> None:

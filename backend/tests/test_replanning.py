@@ -39,6 +39,13 @@ def test_the_new_plan_explains_why_the_old_buyer_is_out(booked):
     assert plan.warnings == []
 
 
+def test_a_cancelled_need_does_not_hide_the_measured_reason(booked):
+    booked.cancel("recipient-a", "P")
+    (case,) = [c for c in booked.open_cases("NO_FEASIBLE_ALTERNATIVE") if "lot C" in c.summary]
+    assert "1500" in case.summary
+    assert "DIMENSION_OUT_OF_TOLERANCE" in case.reasons
+
+
 def test_cancelling_twice_is_harmless(booked):
     booked.cancel("recipient-a", "P")
     made = booked.count(Offer)
