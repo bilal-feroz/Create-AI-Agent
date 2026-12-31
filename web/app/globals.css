@@ -2,31 +2,64 @@
 @import "@fontsource-variable/ibm-plex-sans";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
 
+/* The look comes from a hall at closing time: concrete, black hanging signs, yellow floor tape, freight tags. */
 @theme {
   --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sign: "Barlow Condensed", "IBM Plex Sans Variable", sans-serif;
 
-  --color-paper: #f3f4f5;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 18px;
+  --text-lg--line-height: 24px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 32px;
+
+  --color-paper: #f2f3f3;
   --color-card: #ffffff;
-  --color-ink: #15181d;
-  --color-soft: #4d5562;
-  --color-line: #d3d7dd;
-  --color-wash: #e9ebee;
+  --color-wash: #ebecec;
+  --color-ink: #17181a;
+  --color-soft: #4e5154;
+  --color-muted: #686b6f;
+  --color-line: rgb(23 24 26 / 0.1);
+  --color-edge: #85888c;
 
-  /* One accent. The four steps show how far a lot has travelled. */
-  --color-accent: #1b64be;
-  --color-stage-1: #84b9f3;
-  --color-stage-2: #338ced;
-  --color-stage-3: #1b64be;
-  --color-stage-4: #0e3d7e;
+  --color-sign: #17181a;
+  --color-sign-raised: #26282b;
+  --color-sign-soft: #c6c8cb;
+
+  /* The one accent, for time and movement. Never text on a light surface. */
+  --color-tape: #f5c518;
+  --color-kraft: #dfc097;
+
+  /* Darker means further along. */
+  --color-step-1: #d0d2d5;
+  --color-step-2: #a6aaaf;
+  --color-step-3: #7a7e84;
+  --color-step-4: #505459;
+  --color-step-5: #2b2e31;
 
   /* Status colours always come with a word and a shape. */
-  --color-good: #0b6b2e;
+  --color-good: #17733b;
   --color-warn: #8a5300;
   --color-bad: #b3261e;
+  --color-good-on-sign: #4cc38a;
+  --color-bad-on-sign: #ff8f87;
 
-  --radius-box: 6px;
+  --radius-tag: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: var(--ease-out);
+  --default-transition-duration: 150ms;
 }
 
 :root {
@@ -36,27 +69,80 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+.on-sign :focus-visible {
+  outline-color: var(--color-tape);
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-/* Marks a cancelled or unplaced share without relying on colour. */
-.hatch {
-  background-image: repeating-linear-gradient(135deg, #8c939e 0 2px, #dfe2e6 2px 7px);
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@layer components {
+  /* A freight tag with a punched hole. Every lot carries one, on every screen. */
+  .tag {
+    --paper: var(--color-kraft);
+    --ring: #b08a58;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    min-width: 44px;
+    padding: 0 8px 0 20px;
+    font: 600 20px / 1 var(--font-sign);
+    color: var(--color-ink);
+    background: radial-gradient(circle at 12px 50%, transparent 2.5px, var(--ring) 3px 4.5px, var(--paper) 5px);
+    clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  }
+
+  .tag-small {
+    height: 20px;
+    min-width: 32px;
+    padding: 0 8px 0 16px;
+    font-size: 15px;
+    background: radial-gradient(circle at 8px 50%, transparent 1.5px, var(--ring) 2px 3px, var(--paper) 3.5px);
+    clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  }
+
+  .tag-off {
+    --paper: #dcdee0;
+    --ring: #a6aaaf;
+    color: var(--color-soft);
+  }
+
+  /* Cancelled or unplaced, without relying on colour. */
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, #8d9196 0 2px, #e2e4e5 2px 7px);
+  }
+
+  /* The last minutes before clearance, marked like the edge of a loading bay. */
+  .hazard {
+    background-image: repeating-linear-gradient(135deg, var(--color-tape) 0 6px, var(--color-ink) 6px 12px);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .drawer {
-    animation: drawer 160ms ease-out;
+    animation: drawer 320ms var(--ease-out);
+  }
+  .enter {
+    animation: enter 420ms var(--ease-out) both;
+  }
+  .changed {
+    animation: changed 1600ms var(--ease-out) both;
   }
   @keyframes drawer {
     from {
@@ -64,4 +150,20 @@ body {
       opacity: 0;
     }
   }
+  @keyframes enter {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+  @keyframes changed {
+    from {
+      opacity: 0.45;
+    }
+  }
+}
+
+/* Fades out once after a row has changed. Without motion it never shows. */
+.changed {
+  opacity: 0;
 }
