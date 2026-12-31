@@ -1,19 +1,20 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { Slot } from "@/lib/api";
 import { aed, fromInput, kg, toInput, untilText } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
-import { Button, Card, Empty, Facts, Field, inputStyle, Problem, Section, State } from "./ui";
+import { Button, Card, Empty, Facts, Field, ICON, inputStyle, Problem, Section, State } from "./ui";
 
 export function Slots() {
   const { snap } = useOperation();
   return (
-    <Section title="Your vehicle times" note="A confirmed time is only an availability. It becomes a booking when an offer is accepted by everyone.">
+    <Section title="Your vehicle times" note="A confirmed time becomes a booking only when everyone accepts an offer">
       <NewSlot />
       {snap.slots.length === 0 ? (
-        <Empty>No vehicle times yet.</Empty>
+        <Empty>No vehicle times yet</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {snap.slots.map((s) => (
@@ -31,8 +32,8 @@ function SlotCard({ slot }: { slot: Slot }) {
   const time = useZoneClock();
   return (
     <Card>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-medium">
           {slot.vehicle}, time {slot.code}
         </h3>
         <State code={slot.held_by ? "HELD" : slot.state} label={slot.held_by ? `Held for ${slot.held_by}` : undefined} />
@@ -69,7 +70,10 @@ function NewSlot() {
   if (!open) {
     return (
       <div className="mb-4">
-        <Button onClick={() => setOpen(true)}>Add a vehicle time</Button>
+        <Button onClick={() => setOpen(true)}>
+          <Plus {...ICON} />
+          Add a vehicle time
+        </Button>
       </div>
     );
   }
