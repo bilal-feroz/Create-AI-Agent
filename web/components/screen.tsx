@@ -54,11 +54,13 @@ export function Screen({ role, operationId, children }: { role: string; operatio
     <OperationContext value={{ session, snap, stale: error, refresh }}>
       <Header snap={snap} />
       {error && (
-        <p role="status" className="border-b border-warn bg-[#fdf3e0] px-4 py-2 text-warn">
-          Showing the state from {clock(snap.operation.now)}. {error.message}
+        <p role="status" className="border-b border-line bg-card py-3 text-warn">
+          <span className={`${WIDTH} block`}>
+            Showing the state from {clock(snap.operation.now)}. {error.message}
+          </span>
         </p>
       )}
-      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
+      <main className={`${WIDTH} py-8`}>{children}</main>
     </OperationContext>
   );
 }
@@ -73,13 +75,16 @@ function Home({ persona, operationId }: { persona: Persona; operationId: string 
 
 export function Message({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
   return (
-    <main className="mx-auto max-w-lg px-4 py-20" aria-live="polite">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+    <main className="mx-auto max-w-lg px-4 py-24" aria-live="polite">
+      <h1 className="font-sign text-[36px] leading-10 font-medium text-balance">{title}</h1>
       {children && <p className="mt-2 text-soft">{children}</p>}
       {action && <div className="mt-6">{action}</div>}
     </main>
   );
 }
+
+/** One page width for the sign and the content below it. */
+const WIDTH = "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8";
 
 const AGENT: Record<string, string> = {
   DRAFT: "Agent ready, not started",
@@ -93,31 +98,30 @@ function Header({ snap }: { snap: Snapshot }) {
   const { operation: op, system, viewer } = snap;
   const left = minutesBetween(op.now, op.clearance_deadline);
   const closed = op.state === "CLEARANCE_CLOSED" || left <= 0;
+  const [brand, ...rest] = op.label.split(" / ");
   return (
-    <header className="bg-ink text-white">
-      <div className="mx-auto max-w-[1400px] px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-lg font-semibold">
-              <Link href="/">{op.label}</Link>
-            </h1>
-            <p className="text-[#d5d9df]">
-              {viewer.name}, {viewer.role} at {viewer.organization}
-            </p>
-          </div>
-          <dl className="num grid w-full grid-cols-3 gap-x-4 sm:flex sm:w-auto sm:gap-x-8">
-            <Figure label={op.clock_mode === "simulated" ? "Scenario time" : "Time now"} value={clock(op.now)} note={day(op.now)} />
-            <Figure
-              label="Clearance"
-              value={clock(op.clearance_deadline)}
-              note={closed ? "Closed" : `${span(left)} left`}
-            />
-            <Figure label="Last safe exit" value={clock(op.latest_egress)} note="Loads must be out" />
-          </dl>
+    <header className="on-sign bg-sign text-white">
+      <div className={`${WIDTH} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-4`}>
+        <div className="min-w-0">
+          <h1>
+            <Link href="/" className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-sign text-2xl font-semibold">{brand}</span>
+              {rest.length > 0 && <span>{rest.join(" / ")}</span>}
+            </Link>
+          </h1>
+          <p className="text-sm text-sign-soft">
+            {viewer.name}, {viewer.role} at {viewer.organization}
+          </p>
         </div>
+        <dl className="num grid w-full grid-cols-3 gap-x-4 sm:flex sm:w-auto sm:gap-x-10">
+          <Figure label={op.clock_mode === "simulated" ? "Scenario time" : "Time now"} value={clock(op.now)} note={day(op.now)} />
+          <Figure label="Clearance" value={clock(op.clearance_deadline)} note={closed ? "Closed" : `${span(left)} left`} strong />
+          <Figure label="Last safe exit" value={clock(op.latest_egress)} note="Loads must be out" />
+        </dl>
       </div>
-      <div className="bg-[#2c323b]">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap gap-x-6 gap-y-1 px-4 py-1.5 text-[13.5px]">
+      <Tape left={closed ? 0 : left / minutesBetween(op.starts_at, op.clearance_deadline)} />
+      <div className="bg-sign-raised text-sm text-sign-soft">
+        <div className={`${WIDTH} flex flex-wrap gap-x-6 gap-y-1 py-2`}>
           <span>
             {op.synthetic
               ? "Synthetic scenario: no actual venue access or logistics booked"
@@ -126,9 +130,12 @@ function Header({ snap }: { snap: Snapshot }) {
           <span>
             {system.llm_mode === "live" ? `Text read by ${system.llm_model}` : "Text read by fixed rules, no model"}
           </span>
-                    <span role="status">
-            {system.worker_alive ? AGENT[op.state] : "Agent process down: nothing will be planned or booked"}
-            {system.tasks_failed > 0 && `, ${system.tasks_failed} failed tasks`}
+          <span role="status" className="flex items-center gap-2 text-white lg:ml-auto">
+            <span aria-hidden className={`size-2 rounded-full ${!system.worker_alive ? "bg-bad-on-sign" : op.state === "ACTIVE" ? "bg-good-on-sign" : "bg-sign-soft"}`} />
+            <span>
+              {system.worker_alive ? AGENT[op.state] : "Agent process down: nothing will be planned or booked"}
+              {system.tasks_failed > 0 && `, ${system.tasks_failed} failed tasks`}
+            </span>
           </span>
         </div>
       </div>
@@ -136,12 +143,24 @@ function Header({ snap }: { snap: Snapshot }) {
   );
 }
 
-function Figure({ label, value, note }: { label: string; value: string; note: string }) {
+/** Floor tape under the sign. It gets shorter as clearance comes closer; the figure above says the same in words. */
+function Tape({ left }: { left: number }) {
+  return (
+    <div aria-hidden className="h-1 bg-step-4">
+      <div
+        className="h-full origin-left bg-tape transition-transform duration-500"
+        style={{ transform: `scaleX(${Math.min(1, Math.max(0, left))})` }}
+      />
+    </div>
+  );
+}
+
+function Figure({ label, value, note, strong }: { label: string; value: string; note: string; strong?: boolean }) {
   return (
     <div>
-      <dt className="text-[13.5px] text-[#d5d9df]">{label}</dt>
-      <dd className="text-2xl leading-tight font-semibold">{value}</dd>
-      <dd className="text-[13.5px] text-[#d5d9df]">{note}</dd>
+      <dt className="text-sm text-sign-soft">{label}</dt>
+      <dd className="font-sign text-[36px] leading-9 font-medium">{value}</dd>
+      <dd className={`text-sm ${strong ? "text-tape" : "text-sign-soft"}`}>{note}</dd>
     </div>
   );
 }
