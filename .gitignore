@@ -22,3 +22,6 @@ playwright-report/
 benchmark-output/
 *.log
 .DS_Store
+
+# local PostgreSQL data
+.localdb/
