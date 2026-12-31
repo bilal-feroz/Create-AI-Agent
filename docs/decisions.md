@@ -1,0 +1,56 @@
+# Design decisions
+
+## How the agent works
+
+**The agent is a loop, not a prompt.** Every change that matters writes a task in the same database transaction. A
+worker picks tasks up, plans, sends offers, books, expires and escalates. If the worker dies, its lease runs out and
+another one takes the task over. Every handler can run twice without acting twice.
+
+**The language model has no authority.** It turns a message into a draft and has to quote the words behind each value.
+A value whose quote is not in the text is dropped. It cannot confirm, plan, approve or change a state. The planner
+works the same with no model at all.
+
+**Free text never changes a booking.** Accepting, declining and cancelling are buttons. If a reply sounds like a
+cancellation, the agent says that nothing changed and opens a case for the coordinator.
+
+**One writer per operation.** Each write locks the operation's row first. This is simple and correct, and one evening
+at one venue does not need more. The database also refuses double use by itself: one active hold per lot, one per
+slot, and no overlapping times for the same vehicle.
+
+**Plans can go stale.** A plan is computed without a lock, against a numbered version of the facts. If anything
+changed meanwhile, the plan is thrown away and computed again.
+
+**Approvals belong to exact terms.** Each offer has a hash of its terms. An approval carries that hash, so nobody can
+approve something other than what was on their screen. A replacement offer starts with no approvals.
+
+**Custody needs two people.** The supplier and the recipient hold a code, and the driver has to get it from them in
+person. The codes are derived for each booking, so an old one stops working when a booking is cancelled.
+
+**Received is not installed.** A confirmed receipt with a stated use counts as "received for reuse". "Installed" is a
+separate confirmation, and stays at zero without one.
+
+## The planner
+
+The solver tries every combination and cuts branches that cannot win. It starts from the greedy plan, so a timeout can
+never return something worse, and such a plan is marked as not proven optimal. A separate validator checks every plan
+again before anything is held. The goals, in order: most mass, most needs fully met, lowest cost, most spare time,
+then a fixed order so that the same input always gives the same plan.
+
+## Where this differs from the specification
+
+| Specification | Here | Why |
+|---|---|---|
+| Reason codes | Two added: `ATTEMPTS_EXHAUSTED`, `PICKUP_WINDOW` | A lot that was offered twice, and a lot that is not ready at loading time, had no exact code |
+| Need states include reserved and fulfilled | Only draft, open and cancelled are stored | The other two follow from the counters, so they cannot disagree |
+| QR codes at handover | Typed codes only | The codes are the actual check. A QR code would only save typing |
+| Separate event tables | One append-only event table | The history has one order, and the database refuses edits |
+| One shared demo | A private copy for each visitor | Two people opening the link at once would disturb each other |
+| A `WEB_BASE_URL` setting | Left out | The web app works on any address, so nothing would read it |
+| Sign-in for real users | Not built. Pilot mode refuses the demo sign-in | It depends on the venue's own identity system |
+
+## Known limits
+
+- Travel times are entered by hand for each gate and destination. There is no live traffic or map.
+- One lot goes to one recipient on one trip. Lots are not split.
+- Messages stay inside the app. No email, SMS or WhatsApp is sent, and nothing claims to be.
+- The operation clock is simulated in the demo. In pilot mode it is the real clock and cannot be moved.
