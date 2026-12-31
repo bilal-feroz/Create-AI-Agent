@@ -53,11 +53,11 @@ def start() -> None:
     url = f"postgresql://{USER}:{PASSWORD}@127.0.0.1:{PORT}/postgres"
     for name in DATABASES:
         found = run(
-            "psql", url, "-tAc", f"select 1 from pg_database where datname='{name}'",
+            "psql", "-d", url, "-tAc", f"select 1 from pg_database where datname='{name}'",
             capture_output=True, text=True,
         )  # fmt: skip
         if found.stdout.strip() != "1":
-            run("psql", url, "-qc", f"create database {name}")
+            run("psql", "-d", url, "-qc", f"create database {name}")
     print(f"PostgreSQL ready on 127.0.0.1:{PORT} ({', '.join(DATABASES)})")
 
 
