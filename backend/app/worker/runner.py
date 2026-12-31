@@ -20,6 +20,7 @@ from app.domain import cases
 from app.domain.context import lock_operation
 from app.domain.enums import ActorKind, CaseType, TaskState, TaskType
 from app.domain.errors import NotFound
+from app.observability import configure_logging, correlation_id
 from app.persistence.db import unit_of_work
 from app.persistence.models import Operation, OutboxTask, WorkerHeartbeat
 
@@ -131,17 +132,21 @@ class Worker:
         claim = self.claim()
         if claim is None:
             return False
+        correlation_id.set(uuid.uuid4())
         started = time.perf_counter()
         try:
             self.execute(claim)
             self.done += 1
             status = "ok"
         except Exception as error:
-            log.exception("task failed", extra={"task": str(claim.task_id)})
+            log.exception("task failed", extra={"task": claim.task_id, "type": claim.type})
             self.give_up(claim, error)
             status = "error"
         took = (time.perf_counter() - started) * 1000
-        log.info("task=%s type=%s status=%s ms=%.1f", claim.task_id, claim.type, status, took)
+        log.info(
+            "task finished",
+            extra={"task": claim.task_id, "type": claim.type, "status": status, "ms": round(took, 1)},
+        )
         return True
 
     def run_until_idle(self, limit: int = 500) -> int:
@@ -179,7 +184,7 @@ class Worker:
 
 
 def main() -> None:
-    logging.basicConfig(level=get_settings().log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    configure_logging(get_settings().log_level)
     worker = Worker()
     signal.signal(signal.SIGTERM, worker.stop)
     signal.signal(signal.SIGINT, worker.stop)
