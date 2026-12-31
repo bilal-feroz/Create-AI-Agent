@@ -9,6 +9,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.domain import offers
 from app.domain.errors import DomainError
+from app.fixtures import seed
 from app.persistence.db import unit_of_work
 from app.persistence.models import Acceptance, DomainEvent, Hold, Offer, OutboxTask, PlanRun, Shipment
 from app.worker.runner import Worker
@@ -115,3 +116,16 @@ def test_event_numbers_stay_unique_under_load(demo):
     demo.work()
     seqs = sorted(e.seq for e in demo.rows(DomainEvent))
     assert seqs == list(range(1, len(seqs) + 1))
+
+
+def test_first_visitors_can_all_open_a_demo_at_once(demo):
+    """The people in the demo are shared, so the first copies on an empty database race to create them."""
+    demo.sql("truncate operation, app_user, organization cascade")
+    with ThreadPoolExecutor(6) as pool:
+        copies = list(pool.map(lambda _: _new_copy(), range(6)))
+    assert len(set(copies)) == 6
+
+
+def _new_copy():
+    with unit_of_work() as s:
+        return seed.new_copy(s)

@@ -12,6 +12,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.agent.extraction import bounded
@@ -74,16 +75,22 @@ def clear(session: Session, operation_id: uuid.UUID) -> None:
 
 def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
     actors = {}
+    # The people are shared by all copies, and two first visitors may create them at the same moment.
+    orgs = [{"id": fixed_id("org", name), "name": name} for name in sorted({p[2] for p in fx.PEOPLE})]
+    session.execute(insert(m.Organization).on_conflict_do_nothing(), orgs)
+    users = [
+        {
+            "id": fixed_id("user", handle),
+            "handle": handle,
+            "display_name": name,
+            "organization_id": fixed_id("org", org_name),
+            "synthetic": True,
+        }
+        for handle, name, org_name, _ in fx.PEOPLE
+    ]
+    session.execute(insert(m.User).on_conflict_do_nothing(), users)
     for handle, name, org_name, role in fx.PEOPLE:
         org_id, user_id = fixed_id("org", org_name), fixed_id("user", handle)
-        if session.get(m.Organization, org_id) is None:
-            session.add(m.Organization(id=org_id, name=org_name))
-            session.flush()
-        if session.get(m.User, user_id) is None:
-            session.add(
-                m.User(id=user_id, handle=handle, display_name=name, organization_id=org_id, synthetic=True)
-            )
-            session.flush()
         session.add(m.Membership(id=uuid.uuid4(), operation_id=operation_id, user_id=user_id, role=role))
         actors[handle] = Actor(user_id, org_id, Role(role), name)
     session.flush()
