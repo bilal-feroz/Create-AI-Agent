@@ -115,9 +115,11 @@ class ExceptionCase(InOperation, Versioned, Base):
     resolution: Mapped[str | None]
 
 
-class IdempotencyRecord(Base):
+class IdempotencyRecord(InOperation, Base):
+    """The stored answer to a write, returned again when the same request is repeated."""
+
     __tablename__ = "idempotency_record"
-    __table_args__ = (UniqueConstraint("actor_id", "route", "key"),)
+    __table_args__ = (UniqueConstraint("operation_id", "actor_id", "route", "key"),)
 
     id: Mapped[uuid_pk]
     actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
