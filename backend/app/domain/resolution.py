@@ -11,7 +11,9 @@ from app.domain.enums import (
     CaseType,
     EvidenceStep,
     HoldState,
+    LotState,
     OfferState,
+    OperationState,
     Role,
     ShipmentState,
 )
@@ -49,6 +51,8 @@ def resolve(ctx: Ctx, case: ExceptionCase, note: str, disposition: str | None) -
         _settle_dispute(ctx, case.entity_id, f"{DISPOSITIONS[disposition]}: {note}")
     elif case.type == CaseType.PICKUP_MISSED:
         _free_missed_pickup(ctx, case.entity_id)
+    elif case.type == CaseType.CUSTODY_CONFLICT:
+        _settle_half_pickup(ctx, case.entity_id, disposition, note)
     cases.close_case(ctx, case, note)
     return case
 
@@ -73,10 +77,23 @@ def _free_missed_pickup(ctx: Ctx, shipment_id: uuid.UUID) -> None:
         .limit(1)
     )
     if started:
-        raise Conflict(
-            "HANDOVER_STARTED", "One side already confirmed pickup. Check where the items are first."
-        )
+        raise Conflict("HANDOVER_STARTED", "One side already confirmed pickup. Check where the items are first.")
     offer = ctx.session.get(Offer, shipment.offer_id)
     release(ctx, offer, OfferState.CANCELLED_PRE_PICKUP, HoldState.RELEASED_PRE_PICKUP, "pickup missed")
     move(shipment, ShipmentState.CANCELLED_PRE_PICKUP)
     ctx.request_replan(f"Pickup of {offer.code} was missed", urgent=True)
+
+
+def _settle_half_pickup(ctx: Ctx, shipment_id: uuid.UUID, disposition: str | None, note: str) -> None:
+    """After close, a pickup only one side confirmed can no longer complete. Record where the lot is."""
+    shipment = ctx.session.get(Shipment, shipment_id)
+    if shipment.state != ShipmentState.READY_FOR_PICKUP or ctx.op.state != OperationState.CLEARANCE_CLOSED:
+        return
+    if disposition is None:
+        raise Invalid("DISPOSITION_REQUIRED", "Say where the lot is now")
+    offer = ctx.session.get(Offer, shipment.offer_id)
+    release(ctx, offer, OfferState.CANCELLED_PRE_PICKUP, HoldState.RELEASED_PRE_PICKUP, "pickup never completed")
+    move(shipment, ShipmentState.CANCELLED_PRE_PICKUP)
+    lot = parts(ctx, offer)[0]
+    move(lot, LotState.UNPLACED_AT_CLOSE)
+    lot.disposition = f"{DISPOSITIONS[disposition]}: {note}"

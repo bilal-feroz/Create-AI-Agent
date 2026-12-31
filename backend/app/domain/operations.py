@@ -22,7 +22,7 @@ from app.domain.errors import Conflict, Forbidden, Invalid
 from app.domain.offers import OPEN, release
 from app.domain.reasons import Reason
 from app.domain.transitions import move
-from app.persistence.models import ExceptionCase, MaterialLot, Offer, OperationPolicy, Shipment
+from app.persistence.models import Evidence, ExceptionCase, MaterialLot, Offer, OperationPolicy, Shipment
 
 MAX_ADVANCE = timedelta(minutes=120)
 
@@ -92,7 +92,16 @@ def close_clearance(ctx: Ctx) -> bool:
             release(ctx, offer, OfferState.SUPERSEDED, HoldState.RELEASED_PRE_PICKUP, "clearance closed")
             continue
         shipment = ctx.session.scalars(select(Shipment).where(Shipment.offer_id == offer.id)).one()
-        if shipment.state == ShipmentState.READY_FOR_PICKUP:
+        if shipment.state != ShipmentState.READY_FOR_PICKUP:
+            continue
+        if ctx.session.scalar(select(Evidence.id).where(Evidence.shipment_id == shipment.id).limit(1)):
+            cases.open_case(
+                ctx, CaseType.CUSTODY_CONFLICT, shipment, lot_id=offer.lot_id,
+                summary=f"Only one side confirmed pickup of {offer.code} before clearance closed",
+                suggestion="Find out where the items are and record it",
+                reasons=[Reason.DEADLINE_BUFFER],
+            )  # fmt: skip
+        else:
             release(ctx, offer, OfferState.CANCELLED_PRE_PICKUP, HoldState.RELEASED_PRE_PICKUP,
                     "not picked up before clearance closed")  # fmt: skip
             move(shipment, ShipmentState.CANCELLED_PRE_PICKUP)
@@ -154,4 +163,5 @@ def advance_clock(ctx: Ctx, target: datetime) -> None:
         raise Invalid("CLOCK_JUMP_TOO_LARGE", "Move the clock by two hours or less at a time")
     before = ctx.now
     ctx.op.simulated_now = ctx.now = target
+    ctx.bump()
     ctx.emit("CLOCK_ADVANCED", ctx.op, f"Demo clock moved from {ctx.local(before)} to {ctx.local(target)}")
