@@ -214,7 +214,7 @@ export function SourceText({ draft }: { draft: Submission }) {
   return (
     <div className="mb-5 rounded-box bg-wash p-4">
       <p className="mb-1 text-[13.5px] text-soft">
-        Original message, read by {draft.parser}. Nothing here counts until a person confirms it.
+        Original message, read by {draft.parser === "fixture" ? "fixed rules" : draft.parser}. Nothing here counts until a person confirms it.
       </p>
       <p dir="auto" lang={draft.language} className="break-words whitespace-pre-line">
         {parts}

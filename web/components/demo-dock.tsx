@@ -33,16 +33,16 @@ export function DemoDock() {
         ) : (
           <>
             <p className="mb-2 text-soft">Open someone&apos;s page and do it yourself, or let the script do it with their account.</p>
-            <ul className="divide-y divide-line">
+            {steps.length > 1 && (
+              <Button className="mb-1 w-full" busy={busy} onClick={() => void run(steps)}>
+                Do all {steps.length} as those people
+              </Button>
+            )}
+            <ul className="max-h-80 divide-y divide-line overflow-y-auto">
               {steps.map((s) => (
                 <StepRow key={s.id} step={s} operationId={snap.operation.id} busy={busy} onRun={() => void run([s])} label="Do it" />
               ))}
             </ul>
-            {steps.length > 1 && (
-              <Button className="mt-3 w-full" busy={busy} onClick={() => void run(steps)}>
-                Do all {steps.length} as those people
-              </Button>
-            )}
           </>
         )}
         {cancels.length > 0 && (

@@ -24,16 +24,18 @@ export function Timeline({ onOpen }: { onOpen: (lotId: string) => void }) {
   const last = [op.clearance_deadline, ...offers.map((o) => o.delivery_end)].sort().at(-1) as string;
   const length = minutesBetween(from, last) + 20;
   const x = (iso: string) => Math.min(100, Math.max(0, (minutesBetween(from, iso) / length) * 100));
-  const hours = Array.from({ length: Math.floor(length / 60) + 1 }, (_, i) => new Date(Date.parse(from) + i * 3_600_000).toISOString());
+  const hour = 3_600_000;
+  const first = Math.ceil(Date.parse(from) / hour) * hour;
+  const hours = Array.from({ length: 48 }, (_, i) => new Date(first + i * hour).toISOString()).filter((h) => minutesBetween(from, h) < length);
 
   return (
     <Section title="Timeline" note="Bars are the plan. Diamonds are what people confirmed.">
       <div className="overflow-x-auto rounded-box border border-line bg-card">
-        <div className="grid min-w-[760px] grid-cols-[220px_1fr]">
+        <div className="grid min-w-[640px] grid-cols-[170px_1fr] overflow-hidden">
           <div />
           <div className="num relative h-12 border-b border-line text-[13.5px] text-soft">
             {hours.map((h) => (
-              <span key={h} className="absolute bottom-1 -translate-x-1/2 first:translate-x-1" style={{ left: `${x(h)}%` }}>
+              <span key={h} className="absolute bottom-1 -translate-x-1/2" style={{ left: `${x(h)}%` }}>
                 {time(h)}
               </span>
             ))}

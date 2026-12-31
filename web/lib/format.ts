@@ -23,6 +23,10 @@ export function kg(grams: number): string {
   return `${(grams / 1000).toLocaleString("en", { maximumFractionDigits: 1 })} kg`;
 }
 
+export function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 export function span(minutes: number): string {
   const total = Math.max(0, Math.round(minutes));
   const hours = Math.floor(total / 60);

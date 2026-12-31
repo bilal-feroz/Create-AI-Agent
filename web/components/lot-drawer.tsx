@@ -203,7 +203,7 @@ function Rejected({ plans }: { plans: Looked[] | null }) {
   const lines = new Map<string, string>();
   for (const r of newest.rows) {
     if (r.selected) continue;
-    if (r.feasible && r.note) lines.set(`${r.need}-${r.slot}-note`, `${r.need} by ${r.slot}: possible. ${r.note}`);
+    if (r.feasible && r.note) lines.set(`${r.need}-${r.slot}-note`, `Need ${r.need} by ${r.slot}: ${r.note}`);
     for (const f of r.findings) {
       const key = `${r.need}-${f.code}`;
       if (!lines.has(key)) lines.set(key, `${r.need ? `Need ${r.need}` : "All needs"}${r.slot ? ` by ${r.slot}` : ""}: ${f.message}`);

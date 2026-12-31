@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Demand, Lot, Offer } from "@/lib/api";
-import { aed, kg } from "@/lib/format";
+import { aed, count, kg } from "@/lib/format";
 import { useOperation } from "@/lib/use-operation";
 import { HandoverCard } from "./handover";
 import { FactsForm, NewRecord } from "./intake";
@@ -82,7 +82,7 @@ export function MyLots() {
               record={lot}
               name={`Lot ${lot.code}: ${lot.title}`}
               state={<State code={lot.state} />}
-              line={[lot.quantity && `${lot.quantity} pieces`, lot.mass_g && kg(lot.mass_g), lot.asking_price_fils !== null && aed(lot.asking_price_fils)]}
+              line={[lot.quantity && count(lot.quantity, "piece"), lot.mass_g && kg(lot.mass_g), lot.asking_price_fils !== null && aed(lot.asking_price_fils)]}
               next={lot.blocked_by.length ? lot.blocked_by.map((b) => b.message).join(". ") : lot.next_step}
               editable={LOT_EDITABLE.includes(lot.state)}
               locked="Booked or offered lots cannot be edited. Cancel the offer first."
@@ -109,7 +109,7 @@ export function MyNeeds() {
               record={d}
               name={`Need ${d.code}: ${d.title}`}
               state={<State code={d.status} />}
-              line={[d.quantity && `${d.quantity} pieces`, d.location, d.max_landed_cost_fils !== null && `up to ${aed(d.max_landed_cost_fils)} delivered`]}
+              line={[d.quantity && count(d.quantity, "piece"), d.location, d.max_landed_cost_fils !== null && `up to ${aed(d.max_landed_cost_fils)} delivered`]}
               next={d.cancel_reason ?? (d.status === "DRAFT" ? "Check and confirm the facts" : null)}
               editable={d.status === "DRAFT" || d.status === "OPEN"}
               locked="A need with reserved items cannot be edited. Cancel the offer first."

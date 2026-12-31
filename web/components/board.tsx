@@ -1,7 +1,7 @@
 "use client";
 
 import type { Lot, Offer, Shipment } from "@/lib/api";
-import { aed, kg, minutesBetween, span } from "@/lib/format";
+import { aed, count, kg, minutesBetween, span } from "@/lib/format";
 import { useOperation } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
 import { Empty, Section, State } from "./ui";
@@ -43,7 +43,7 @@ function Row({ lot, offer, shipment, onOpen }: { lot: Lot; offer?: Offer; shipme
           <span className="min-w-0">
             <span className="block font-medium">{lot.title}</span>
             <span className="num block text-soft">
-              {lot.quantity ?? "?"} pieces, {lot.mass_g ? kg(lot.mass_g) : "weight unknown"}, {lot.supplier}
+              {lot.quantity === null ? "Count unknown" : count(lot.quantity, "piece")}, {lot.mass_g ? kg(lot.mass_g) : "weight unknown"}, {lot.supplier}
             </span>
           </span>
         </span>

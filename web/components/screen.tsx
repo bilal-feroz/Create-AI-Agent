@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { homeOf, type Persona, type Snapshot } from "@/lib/api";
-import { aed, clock, day, minutesBetween, span, word } from "@/lib/format";
+import { aed, clock, day, minutesBetween, span } from "@/lib/format";
 import { OperationContext, useOperation, usePolledOperation, useSession } from "@/lib/use-operation";
 import { Button, LinkButton } from "./ui";
 
@@ -81,6 +81,14 @@ export function Message({ title, action, children }: { title: string; action?: R
   );
 }
 
+const AGENT: Record<string, string> = {
+  DRAFT: "Agent ready, not started",
+  ACTIVE: "Agent running",
+  PAUSED: "Agent paused",
+  CLEARANCE_CLOSED: "Clearance closed, agent finished",
+  RECONCILED: "Finished and settled",
+};
+
 function Header({ snap }: { snap: Snapshot }) {
   const { operation: op, system, viewer } = snap;
   const left = minutesBetween(op.now, op.clearance_deadline);
@@ -90,10 +98,9 @@ function Header({ snap }: { snap: Snapshot }) {
       <div className="mx-auto max-w-[1400px] px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
           <div className="min-w-0">
-            <p className="font-semibold">
-              <Link href="/">AFTERSHOW</Link>
-            </p>
-            <h1 className="text-[#d5d9df]">{op.label}</h1>
+            <h1 className="text-lg font-semibold">
+              <Link href="/">{op.label}</Link>
+            </h1>
             <p className="text-[#d5d9df]">
               {viewer.name}, {viewer.role} at {viewer.organization}
             </p>
@@ -119,9 +126,8 @@ function Header({ snap }: { snap: Snapshot }) {
           <span>
             {system.llm_mode === "live" ? `Text read by ${system.llm_model}` : "Text read by fixed rules, no model"}
           </span>
-          <span>{word(op.state)}</span>
-          <span role="status">
-            {system.worker_alive ? "Agent running" : "Agent stopped: nothing will be planned or booked"}
+                    <span role="status">
+            {system.worker_alive ? AGENT[op.state] : "Agent process down: nothing will be planned or booked"}
             {system.tasks_failed > 0 && `, ${system.tasks_failed} failed tasks`}
           </span>
         </div>
