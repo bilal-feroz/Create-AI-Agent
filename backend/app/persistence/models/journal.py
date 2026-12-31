@@ -68,9 +68,7 @@ class Message(InOperation, Base):
 
     __tablename__ = "message"
     __table_args__ = (
-        CheckConstraint(
-            "status in ('SENT_IN_APP', 'ACKNOWLEDGED', 'FAILED', 'UNKNOWN')", name="status_known"
-        ),
+        CheckConstraint("status in ('SENT_IN_APP', 'ACKNOWLEDGED', 'FAILED', 'UNKNOWN')", name="status_known"),
     )
 
     id: Mapped[uuid_pk]
