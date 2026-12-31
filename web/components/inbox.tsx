@@ -1,19 +1,20 @@
 "use client";
 
+import { Reply } from "lucide-react";
 import { useState } from "react";
 import type { Message } from "@/lib/api";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
-import { Button, Empty, inputStyle, Problem, Section } from "./ui";
+import { Button, Empty, ICON, inputStyle, linkStyle, Problem, Section } from "./ui";
 
 export function Inbox() {
   const { snap } = useOperation();
   return (
     <Section title="Messages" note="Writing here never accepts or cancels anything. Use the buttons for that.">
       {snap.messages.length === 0 ? (
-        <Empty>No messages yet.</Empty>
+        <Empty>No messages yet</Empty>
       ) : (
-        <ul className="max-h-[32rem] divide-y divide-line overflow-y-auto rounded-box border border-line bg-card">
+        <ul className="max-h-[640px] divide-y divide-line overflow-y-auto rounded-card border border-line bg-card">
           {snap.messages.map((m) => (
             <Row key={m.id} message={m} />
           ))}
@@ -31,16 +32,17 @@ function Row({ message }: { message: Message }) {
   const time = useZoneClock();
   const received = message.to === snap.viewer.organization;
   return (
-    <li className="px-4 py-3">
-      <p className="text-[13.5px] text-soft">
-        <span className="num font-mono">{time(message.created_at)}</span> {message.sender ?? "AFTERSHOW agent"}
+    <li className="px-5 py-3">
+      <p className="text-sm text-soft">
+        <span className="num">{time(message.created_at)}</span>, {message.sender ?? "AFTERSHOW agent"}
         {message.to && ` to ${message.to}`}
       </p>
       <p dir="auto" className="break-words whitespace-pre-line">
         {message.body}
       </p>
       {received && message.template !== "reply_info" && !open && (
-        <button type="button" className="mt-1 min-h-11 font-medium text-accent underline" onClick={() => setOpen(true)}>
+        <button type="button" className={`${linkStyle} mt-1 inline-flex min-h-11 items-center gap-2 md:min-h-8`} onClick={() => setOpen(true)}>
+          <Reply {...ICON} />
           Reply
         </button>
       )}
