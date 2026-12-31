@@ -36,7 +36,9 @@ def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
     """Safety, ownership and completeness. Failing any of these excludes the lot entirely."""
     out: list[Finding] = []
     if lot.category not in SAFE_CATEGORIES or lot.category not in policy.allowed_categories:
-        out.append(Finding(Reason.UNSAFE_CATEGORY, f"{lot.category} is not on the low-risk list", lot.category))
+        out.append(
+            Finding(Reason.UNSAFE_CATEGORY, f"{lot.category} is not on the low-risk list", lot.category)
+        )
     elif lot.powered:
         out.append(Finding(Reason.UNSAFE_CATEGORY, "Powered items are not handled"))
     if not lot.nonstructural:
@@ -70,7 +72,9 @@ def check_match(lot: LotSnap, demand: DemandSnap) -> list[Finding]:
         )
     if lot.condition not in demand.conditions:
         out.append(
-            Finding(Reason.CONDITION_MISMATCH, "Condition not accepted", lot.condition, list(demand.conditions))
+            Finding(
+                Reason.CONDITION_MISMATCH, "Condition not accepted", lot.condition, list(demand.conditions)
+            )
         )
     for axis in ("length", "width", "height"):
         measured = getattr(lot.dims, axis)
@@ -106,9 +110,7 @@ def find_gate(snapshot: Snapshot, code: str) -> GateSnap | None:
 
 
 def travel_minutes(snapshot: Snapshot, gate: str, destination: str) -> int | None:
-    return next(
-        (r.minutes for r in snapshot.routes if r.gate == gate and r.destination == destination), None
-    )
+    return next((r.minutes for r in snapshot.routes if r.gate == gate and r.destination == destination), None)
 
 
 def _check_capacity(lot: LotSnap, slot: SlotSnap) -> list[Finding]:
@@ -142,7 +144,10 @@ def check_trip(
     if slot.quote_expires_at <= now:
         out.append(
             Finding(
-                Reason.QUOTE_EXPIRED, f"Quote expired at {clock(slot.quote_expires_at)}", slot.quote_expires_at, now
+                Reason.QUOTE_EXPIRED,
+                f"Quote expired at {clock(slot.quote_expires_at)}",
+                slot.quote_expires_at,
+                now,
             )
         )
     if gate is None or travel is None:
@@ -222,9 +227,7 @@ def check_trip(
     landed = lot.price_fils + slot.quote_fils
     limit = min(demand.max_landed_fils, policy.transaction_cap_fils)
     if landed > limit:
-        out.append(
-            Finding(Reason.COST_CAP, f"Landed cost {aed(landed)} is over {aed(limit)}", landed, limit)
-        )
+        out.append(Finding(Reason.COST_CAP, f"Landed cost {aed(landed)} is over {aed(limit)}", landed, limit))
     if out:
         return out, None
 

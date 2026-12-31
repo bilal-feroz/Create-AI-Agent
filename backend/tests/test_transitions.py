@@ -1,7 +1,6 @@
 from types import SimpleNamespace
 
 import pytest
-
 from app.domain.enums import HoldState, LotState, OfferState, ShipmentState
 from app.domain.errors import Conflict
 from app.domain.transitions import TABLES, allowed, move
