@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy.engine import make_url
 
 BASE = make_url(
-    os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://aftershow:aftershow@localhost:5433/aftershow_test")
+    os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://aftershow:aftershow@127.0.0.1:5433/aftershow_test")
 )
 NAME = f"{BASE.database}_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
 os.environ["DATABASE_URL"] = BASE.set(database=NAME).render_as_string(hide_password=False)
@@ -30,8 +30,6 @@ def database():
     command.upgrade(Config("alembic.ini"), "head")
     yield
     get_engine().dispose()
-    with psycopg.connect(admin, autocommit=True) as conn:
-        conn.execute(f'drop database if exists "{NAME}" with (force)')
 
 
 @pytest.fixture

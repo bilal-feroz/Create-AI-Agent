@@ -12,7 +12,7 @@ DEV_SECRET = "dev-only-secret-change-me"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://aftershow:aftershow@localhost:5433/aftershow"
+    database_url: str = "postgresql+psycopg://aftershow:aftershow@127.0.0.1:5433/aftershow"
     app_mode: Literal["demo", "pilot"] = "demo"
     clock_mode: Literal["simulated", "real"] = "simulated"
 
