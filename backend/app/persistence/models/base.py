@@ -13,6 +13,7 @@ code = Annotated[str, mapped_column(String(40))]
 
 
 class Base(DeclarativeBase):
+    type_annotation_map = {datetime: DateTime(timezone=True)}
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(table_name)s_%(column_0_N_name)s",
