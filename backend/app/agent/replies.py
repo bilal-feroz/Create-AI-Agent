@@ -10,7 +10,8 @@ RULES = [
     ),
     (
         "counteroffer",
-        r"\b(?:unless|only if|instead|cheaper|discount|counter|how about|but (?:only|not|if))\b|\baed\s*\d|بشرط|خصم",
+        r"\b(?:unless|only if|instead|cheaper|discount|counter|how about|but (?:only|not|if))\b"
+        r"|\baed\s*\d|بشرط|خصم",
     ),
     ("question", r"[?؟]|\b(?:when|where|what|which|who|how)\b|متى|أين|كم"),
     ("acknowledgement", r"\b(?:ok(?:ay)?|yes|thanks?|noted|sure|fine|agreed)\b|نعم|شكرا|موافق|تمام"),

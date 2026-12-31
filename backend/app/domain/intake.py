@@ -1,9 +1,11 @@
 """Lots, demands and carrier slots: created as drafts, usable only after their owner confirms."""
 
+import hashlib
 import uuid
 
 from sqlalchemy import func, select
 
+from app.agent.extraction.draft import Draft
 from app.agent.snapshot import lot_snap, policy_snap
 from app.domain.context import Ctx
 from app.domain.enums import Condition, DemandState, LotState, Role, SlotState
@@ -11,7 +13,7 @@ from app.domain.errors import Conflict, Forbidden, NotFound
 from app.domain.facts import DemandFacts, LotFacts, SlotFacts
 from app.domain.reasons import Reason
 from app.domain.transitions import move
-from app.persistence.models import CarrierSlot, Demand, Gate, MaterialLot, RouteAssumption, Vehicle
+from app.persistence.models import CarrierSlot, Demand, Gate, MaterialLot, RawSubmission, RouteAssumption, Vehicle
 from app.planner.feasibility import check_lot
 
 EDITABLE_LOT = (LotState.DRAFT, LotState.REVIEW_REQUIRED, LotState.ELIGIBLE_AVAILABLE)
@@ -55,11 +57,34 @@ def _known_gate(ctx: Ctx, code: str) -> None:
         raise Conflict(Reason.GATE_NOT_AUTHORIZED, f"Gate {code} is not part of this operation")
 
 
-def create_lot(ctx: Ctx, title: str, *, code: str | None = None, submission_id=None) -> MaterialLot:
+def record_submission(ctx: Ctx, kind: str, text: str, draft: Draft) -> RawSubmission:
+    """Keep the exact words, and what was read from them, before anyone confirms anything."""
+    submission = RawSubmission(
+        id=uuid.uuid4(),
+        operation_id=ctx.op.id,
+        actor_id=ctx.actor.user_id,
+        kind=kind,
+        language=draft.language,
+        text=text,
+        sha256=hashlib.sha256(text.encode()).hexdigest(),
+        parser=draft.parser,
+        parse_status=draft.status,
+        fields=draft.fields,
+        questions=draft.questions,
+        created_at=ctx.now,
+    )
+    ctx.session.add(submission)
+    ctx.session.flush()
+    return submission
+
+
+def create_lot(
+    ctx: Ctx, title: str, *, code: str | None = None, submission_id=None, fixed_id: uuid.UUID | None = None
+) -> MaterialLot:
     actor = ctx.require_role(Role.SUPPLIER)
     _accepting(ctx)
     lot = MaterialLot(
-        id=uuid.uuid4(),
+        id=fixed_id or uuid.uuid4(),
         operation_id=ctx.op.id,
         code=code or _next_code(ctx, MaterialLot, "L"),
         title=title,
@@ -74,9 +99,7 @@ def create_lot(ctx: Ctx, title: str, *, code: str | None = None, submission_id=N
     return lot
 
 
-def confirm_lot(
-    ctx: Ctx, lot: MaterialLot, facts: LotFacts, expected_version: int | None = None
-) -> MaterialLot:
+def confirm_lot(ctx: Ctx, lot: MaterialLot, facts: LotFacts, expected_version: int | None = None) -> MaterialLot:
     """The supplier vouches for the facts. Unsafe lots are excluded, incomplete ones wait."""
     actor = ctx.require_role(Role.SUPPLIER)
     owned(ctx, lot, "supplier_org_id", "lot")
@@ -116,11 +139,13 @@ def confirm_lot(
     return lot
 
 
-def create_demand(ctx: Ctx, title: str, *, code: str | None = None, submission_id=None) -> Demand:
+def create_demand(
+    ctx: Ctx, title: str, *, code: str | None = None, submission_id=None, fixed_id: uuid.UUID | None = None
+) -> Demand:
     actor = ctx.require_role(Role.RECIPIENT)
     _accepting(ctx)
     demand = Demand(
-        id=uuid.uuid4(),
+        id=fixed_id or uuid.uuid4(),
         operation_id=ctx.op.id,
         code=code or _next_code(ctx, Demand, "N"),
         title=title,
@@ -135,9 +160,7 @@ def create_demand(ctx: Ctx, title: str, *, code: str | None = None, submission_i
     return demand
 
 
-def confirm_demand(
-    ctx: Ctx, demand: Demand, facts: DemandFacts, expected_version: int | None = None
-) -> Demand:
+def confirm_demand(ctx: Ctx, demand: Demand, facts: DemandFacts, expected_version: int | None = None) -> Demand:
     actor = ctx.require_role(Role.RECIPIENT)
     owned(ctx, demand, "recipient_org_id", "need")
     _accepting(ctx)
@@ -154,7 +177,9 @@ def confirm_demand(
     return demand
 
 
-def create_slot(ctx: Ctx, facts: SlotFacts, *, code: str | None = None) -> CarrierSlot:
+def create_slot(
+    ctx: Ctx, facts: SlotFacts, *, code: str | None = None, fixed_id: uuid.UUID | None = None
+) -> CarrierSlot:
     actor = ctx.require_role(Role.CARRIER)
     _accepting(ctx)
     _known_gate(ctx, facts.gate_code)
@@ -172,15 +197,13 @@ def create_slot(ctx: Ctx, facts: SlotFacts, *, code: str | None = None) -> Carri
         select(Vehicle).where(Vehicle.operation_id == ctx.op.id, Vehicle.code == facts.vehicle)
     ).one_or_none()
     if vehicle is None:
-        vehicle = Vehicle(
-            id=uuid.uuid4(), operation_id=ctx.op.id, code=facts.vehicle, carrier_org_id=actor.org_id
-        )
+        vehicle = Vehicle(id=uuid.uuid4(), operation_id=ctx.op.id, code=facts.vehicle, carrier_org_id=actor.org_id)
         ctx.session.add(vehicle)
         ctx.session.flush()
     elif vehicle.carrier_org_id != actor.org_id:
         raise Forbidden("NOT_YOURS", "This vehicle belongs to another carrier")
     slot = CarrierSlot(
-        id=uuid.uuid4(),
+        id=fixed_id or uuid.uuid4(),
         operation_id=ctx.op.id,
         code=code or _next_code(ctx, CarrierSlot, "T"),
         vehicle=vehicle,
