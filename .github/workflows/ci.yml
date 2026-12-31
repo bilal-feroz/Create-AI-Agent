@@ -92,6 +92,15 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: The commands in the README and runbook work
+        run: |
+          docker compose exec -T api python -m app.fixtures.seed --scenario canonical --demo-only
+          docker compose exec -T api pytest -q tests/test_canonical_flow.py tests/test_planner_canonical.py
+          docker compose exec -T api python -m app.planner.benchmark --scenario all --seed 42
+          docker compose exec -T db pg_dump -U aftershow -Fc -f /tmp/aftershow.dump aftershow
+          docker compose stop api worker
+          docker compose exec -T db pg_restore -U aftershow -d aftershow --clean --if-exists /tmp/aftershow.dump
+          docker compose up -d --wait
       - name: Logs
         if: failure()
         run: docker compose logs --no-color --tail 200
