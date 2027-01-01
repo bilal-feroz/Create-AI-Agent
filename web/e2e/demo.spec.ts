@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
-import { clockTo, doAll, expectFigure, expectLot, log, lot, openDemo, openTab, startAgent, studio, test } from "./people";
+import { clockTo, closeStudio, doAll, expectFigure, expectLot, log, lot, openDemo, openTab, signInOnPhone, startAgent, studio, test } from "./people";
 
 test("the studio leads from the start to the recovery", async ({ browser }) => {
   const { boss } = await openDemo(browser);
   await expect(log(boss)).toContainText("Nothing yet");
   const drawer = await studio(boss);
   await expect(drawer).toContainText("Start the agent");
-  await drawer.getByRole("button", { name: "Close the studio" }).click();
+  await drawer.getByRole("button", { name: "Close this panel" }).click();
 
   await startAgent(boss);
   await doAll(boss, 9);
@@ -41,7 +41,6 @@ test("the cancellation is not offered when it is too late to recover", async ({ 
 
 const OTHERS = [
   { venue: "Waterfront stage", lot: "B", answers: 12, trouble: "The truck for the bar counters breaks down", again: 3 },
-  { venue: "Hotel ballroom", lot: "R", answers: 12, trouble: "The buyer of the tables can only receive later", again: 3 },
   { venue: "Desert majlis", lot: "W", answers: 12, trouble: "The buyer of the screens cancels, the next one is far away", again: 4 },
 ] as const;
 
@@ -58,6 +57,41 @@ for (const { venue, lot: code, answers, trouble, again } of OTHERS) {
   });
 }
 
+test("Hotel ballroom: nothing fits, so the agent asks one person for a small change", async ({ browser }) => {
+  const { boss, op } = await openDemo(browser, { venue: "Hotel ballroom" });
+  await startAgent(boss);
+  await doAll(boss, 12);
+  const supplier = await signInOnPhone(browser, op, "banquet-rental");
+  await (await studio(boss)).getByRole("button", { name: "The buyer of the tables can only receive later", exact: true }).click();
+  await closeStudio(boss);
+
+  const decided = boss.getByRole("region", { name: "What the agent decided" });
+  await expect(decided).toContainText("0possible");
+  await expect(decided).toContainText("The agent asks Banquet Rental Team");
+  await expect(boss.getByRole("region", { name: "In focus" })).toContainText("AED 110 instead of AED 120");
+
+  const question = supplier.getByRole("article", { name: "Question Q-1" });
+  await expect(question).toContainText("AED 110");
+  await question.getByRole("button", { name: /^Yes/ }).click();
+  await expect(question).toHaveCount(0);
+  await expectLot(boss, "R", /waiting for answers.*did not go ahead/);
+  await expect(decided).toContainText("Banquet Rental Team agreed to AED 110");
+  await doAll(boss, 3);
+  await expectLot(boss, "R", /booked.*did not go ahead/);
+});
+
+test("the film stops where only a person may decide", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { boss } = await openDemo(browser, { venue: "Desert majlis" });
+  await boss.getByRole("button", { name: "Watch the agent work" }).click();
+  const yours = boss.getByRole("region", { name: "Your decision" });
+  await expect(yours).toContainText("This one is yours to decide", { timeout: 60_000 });
+  await expect(boss.getByRole("button", { name: "Stop playing" })).toBeVisible();
+  await yours.getByRole("button", { name: /^Approve AED/ }).click();
+  await expect(yours).toHaveCount(0);
+  await expect(boss.getByText("Approved by a person")).toBeVisible();
+});
+
 test("the whole scenario plays by itself until the venue is closed", async ({ browser }) => {
   test.setTimeout(180_000);
   const { boss } = await openDemo(browser);
@@ -66,7 +100,7 @@ test("the whole scenario plays by itself until the venue is closed", async ({ br
   await expect(lot(boss, "P")).toHaveAccessibleName(/lot P to Workshop B, booked/, { timeout: 60_000 });
   await expect(boss.getByRole("region", { name: "In focus" })).toContainText("Received for reuse", { timeout: 150_000 });
   await expectFigure(boss, "Received", "156 kg");
-  await expect(boss.getByRole("button", { name: "Synthetic demo" })).toBeVisible();
+  await expect(boss.getByRole("button", { name: "Play a person" })).toBeVisible();
 });
 
 test("playing waits for the people when the line is slow and loses a request", async ({ browser }) => {

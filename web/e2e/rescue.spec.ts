@@ -141,7 +141,6 @@ test("a cancelled booking is recovered and only confirmed receipts count", async
     await expect(result).toContainText("156 kg");
     await expect(result).toContainText("AED 455");
 
-    await boss.getByText("1 thing needs a person").click();
     await boss.getByRole("button", { name: "Settle this" }).click();
     await boss.getByLabel("What happened to lot C?").selectOption("RETURNED_TO_SUPPLIER");
     await boss.getByLabel("Note for the record").fill("Collected by Supplier B");

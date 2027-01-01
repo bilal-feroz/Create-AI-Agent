@@ -73,13 +73,13 @@ export const openTab = (boss: Page, name: string) => boss.getByRole("navigation"
 
 /** Opens the drawer with everything that exists only because this is a demo. */
 export async function studio(boss: Page) {
-  const button = boss.getByRole("button", { name: "Synthetic demo", exact: true });
+  const button = boss.getByRole("button", { name: "Play a person", exact: true });
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
-  return boss.getByRole("complementary", { name: "Simulation Studio" });
+  return boss.getByRole("complementary", { name: "Play a person" });
 }
 
 export async function closeStudio(boss: Page) {
-  await (await studio(boss)).getByRole("button", { name: "Close the studio" }).click();
+  await (await studio(boss)).getByRole("button", { name: "Close this panel" }).click();
 }
 
 /** Lets the demo act for everybody who has to do something now. */

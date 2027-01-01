@@ -81,7 +81,6 @@ test("declining asks why, and a paused agent books nothing until it resumes", as
   await expect(log(boss)).toContainText("Wrong colour");
   await expectLot(boss, "S", /^(?!.*lot S to Workshop C)/);
 
-  await boss.getByRole("button", { name: "Settings" }).click();
   await boss.getByRole("button", { name: "Pause the agent" }).click();
   await expect(boss.getByRole("button", { name: "Resume the agent" })).toBeVisible();
 
