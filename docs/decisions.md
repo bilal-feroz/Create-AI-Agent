@@ -25,6 +25,26 @@ which fact changes. The planner then tries that change on a copy, and the agent 
 this fits no trip, or this needs one more detail. Only the tap of that person changes anything, and it goes through
 the same checks as the buttons. If the facts changed in between, the suggestion is void.
 
+**When nothing fits, the agent asks one person for one small change.** Before it gives a lot up, it looks for the one
+change that would make a trip work: a price up to 10% different, or a time up to 30 minutes different. If several
+people could close the gap, it asks the supplier before the carrier and the carrier before the recipient. It never
+asks about size, material or safety. Only the person asked and the control room see the question. A yes changes only
+that person's own fact, and then everyone still gets a full offer. A no or no answer is final, and after three
+questions a lot goes to a person.
+
+**Every booked trip has a way out before it breaks.** For each booking the agent works out now what it would do if the
+buyer, the supplier or the vehicle dropped out, and until when that still works. The control room shows it. It is only
+a forecast: when something really breaks, the agent plans again with the facts of that moment.
+
+**A carrier who pulls out takes the vehicle along.** The other free times of the same vehicle are closed too. A truck
+with engine trouble does not come back an hour later because it had another slot.
+
+**The venue can change its closing time.** Before the coordinator confirms, the page says which bookings would be lost.
+Trips that no longer fit are cancelled, and the agent looks for others.
+
+**The agent answers in the language of the message.** Somebody who writes in Arabic gets the answer in Arabic. These
+sentences are fixed and not written by the model, so they always say what the system really did.
+
 **A photo shows what is there, not what it weighs.** From a photo the model may only name the type, count, condition,
 branding and, when it is visible, the material. Sizes, weights, prices and times have to come from the supplier's own
 note, word for word. If the note and the photo disagree, it becomes a question. The browser makes the photo smaller
@@ -59,10 +79,18 @@ separate confirmation, and stays at zero without one.
 
 ## The planner
 
-The solver tries every combination and cuts branches that cannot win. It starts from the greedy plan, so a timeout can
+The solver goes from lot to lot, heaviest first, and leaves a branch as soon as it cannot win: when even free use of
+every vehicle and need would not catch up, or when the same vehicles and needs were left before at no higher price. So
+a full hall with 10 lots, 12 buyers and 5 vans is planned in time. It starts from the greedy plan, so a timeout can
 never return something worse, and such a plan is marked as not proven optimal. A separate validator checks every plan
 again before anything is held. The goals, in order: most mass, most needs fully met, lowest cost, most spare time,
 then a fixed order so that the same input always gives the same plan.
+
+**Many evenings.** To see what planning again is worth, the same evening runs four ways with the same people dropping
+out: plan once, always take the cheapest trip first, this agent, and a planner who knows in advance who drops out. The
+last one is the ceiling. How often people drop out is our assumption, because we found no measured rate for events.
+Everyone who has not dropped out says yes, and nobody is asked for a small change, so this tests the planning and
+nothing else.
 
 ## The look
 
@@ -94,9 +122,13 @@ same labels, and the settings menu has a switch for it.
 
 - Travel times are entered by hand for each gate and destination. There is no live traffic or map.
 - One lot goes to one recipient on one trip. Lots are not split.
-- The agent understands Arabic but answers in English.
-- A vehicle time has a fixed destination, so a recipient who moves their window often gets "no trip fits", and the
-  lot goes to somebody else.
+- The agent answers in Arabic, but its pages and the notes for the control room are in English. Many people who load
+  and drive in Dubai speak Urdu, Hindi or Bengali, and it has no fixed answers in these languages.
+- A vehicle time has a fixed destination, so a recipient who moves their window by more than half an hour often gets
+  "no trip fits", and the lot goes to somebody else.
+- For loads as small as in the demo the trips cost more than the material. The report says so.
+- The printed report leaves out what the recipients were ready to pay, because suppliers may read it.
+- The report claims no CO₂ saving, because nobody knows yet whether a recipient would have bought new.
 - A supplier can learn roughly what a buyer would pay by trying several prices. Each try stays in the history.
 - The limits for each visitor are counted in the memory of one API process. They start again when it restarts.
 - Messages stay inside the app. No email, SMS or WhatsApp is sent, and nothing claims to be.
