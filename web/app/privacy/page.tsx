@@ -9,7 +9,7 @@ const CONTACT = "https://github.com/bilal-feroz/Create-AI-Agent/issues";
 export default function Page() {
   return (
     <main className="mx-auto w-full max-w-[720px] px-4 py-12 sm:px-6 lg:py-16">
-      <h1 className="font-sign text-[44px] leading-[46px] font-medium text-balance">What this demo stores</h1>
+      <h1 className="font-sign text-[44px] leading-[46px] font-bold text-balance">What this demo stores</h1>
       <p className="mt-4 text-lg leading-7">
         AFTERSHOW is a demo with made-up companies and people. There is no account to create. Please do not type real
         names, phone numbers or anything private into it.
@@ -24,7 +24,7 @@ export default function Page() {
 
       <Part title="When a language model reads your message">
         <p>
-          The dark bar at the top of every demo page says who reads messages. If it names a Claude model, these are
+          Every page of the demo says near the top who reads messages. In the control room it is in the settings menu. If it names a Claude model, these are
           sent to Anthropic, the company that runs the model: messages you add for a lot or a need, photos with their
           note, and what you write about an offer, together with the facts of that offer. Anthropic{" "}
           <a

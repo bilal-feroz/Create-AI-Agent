@@ -21,7 +21,7 @@ export function Welcome() {
       <div className="flex-1">
         <h2 className="font-sign text-2xl font-medium">You are now {snap.viewer.name}</h2>
         <p className="mt-1">{PART[snap.viewer.role]}</p>
-        <p className="mt-2 text-sm text-sign-soft">A made-up person in a made-up evening. What you do shows on the big screen at once.</p>
+        <p className="mt-2 text-sm text-sign-soft">A made-up person in a made-up scenario. What you do shows on the big screen at once.</p>
       </div>
       <button type="button" aria-label="Close this" className="on-sign -m-2 p-3" onClick={() => setOpen(false)}>
         <X {...ICON} />
