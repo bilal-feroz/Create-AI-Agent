@@ -8,6 +8,7 @@ from app.persistence.models.journal import (
     ExceptionCase,
     IdempotencyRecord,
     Message,
+    ModelCall,
     OutboxTask,
     WorkerHeartbeat,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "MaterialLot",
     "Membership",
     "Message",
+    "ModelCall",
     "Offer",
     "Operation",
     "OperationPolicy",

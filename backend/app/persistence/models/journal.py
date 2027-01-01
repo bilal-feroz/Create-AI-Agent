@@ -130,6 +130,22 @@ class IdempotencyRecord(InOperation, Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class ModelCall(Base):
+    """One paid reading. It holds no text and no person, so it stays when a demo copy is deleted."""
+
+    __tablename__ = "model_call"
+    __table_args__ = (CheckConstraint("outcome in ('STARTED', 'READ', 'FAILED')", name="outcome_known"),)
+
+    id: Mapped[uuid_pk]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    kind: Mapped[str]
+    model: Mapped[str]
+    outcome: Mapped[str]
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+    duration_ms: Mapped[int] = mapped_column(default=0)
+
+
 class WorkerHeartbeat(Base):
     __tablename__ = "worker_heartbeat"
 
