@@ -20,6 +20,14 @@ const STEPS = [
   ["Try to break it", "Open “Stress test”. Ten attacks run against a real copy, and sixty evenings go wrong on purpose."],
 ] as const;
 
+/** What each venue is good for, so nobody has to play all four to see one thing. */
+const SHOWS: Record<string, string> = {
+  hall: "The agent finds another buyer",
+  stage: "The agent finds another truck",
+  ballroom: "The agent asks for a small change",
+  majlis: "You approve the cost",
+};
+
 /** Published prices next to our own guess, so nobody takes one for the other. Read on 1 and 2 January 2027. */
 const MONEY = [
   {
@@ -126,7 +134,8 @@ export default function Page() {
                       {clock(e.starts_at, ZONE)} to {clock(e.clearance_deadline, ZONE)}
                     </span>
                   </span>
-                  {e.trouble && <span className="line-clamp-2 block text-sm text-soft">{e.trouble.summary}</span>}
+                  {e.trouble && <span className="block text-sm text-soft">{e.trouble.summary}</span>}
+                  <span className="block text-sm font-medium">{SHOWS[e.key]}</span>
                 </span>
               </label>
             ))}
