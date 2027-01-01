@@ -34,15 +34,15 @@ To stop: `docker compose down`. Add `-v` to delete the data too.
 |---|---|---|
 | Exhibition hall | The buyer of the plywood cancels | Offers the same panels to another buyer, inside their limit |
 | Waterfront stage | The truck for the bar counters breaks down | Keeps the buyer and finds another vehicle |
-| Hotel ballroom | The buyer of the tables can only receive later | Keeps the buyer and moves the trip |
+| Hotel ballroom | The buyer of the tables can only receive later, and the later trip is too dear | Asks the supplier for AED 110 instead of AED 120, then moves the trip |
 | Desert majlis | The buyer of the screens cancels, the next one is far away | Finds the costly trip and asks a person to approve it |
 
 Nothing in the 3D view is a recording. The trucks, routes and lots show what the records say at that moment.
 
 ## Try the main story
 
-Choose the exhibition hall and press **Run it myself**. *Synthetic demo* in the top bar opens the Simulation Studio,
-which always names the next step.
+Choose the exhibition hall and press **Run it myself**. *Play a person* in the top bar opens a panel that always names
+the next step.
 
 1. **Start the agent.** It plans three trips and sends the offers: panels to A, stools to C, carpet to D. The
    counters fit nobody, and the powered sign is not allowed.
@@ -61,6 +61,10 @@ Then try what no script does for you:
 - **Take a photo of what is left.** With a model key, open Supplier B's page and use the example picture. Let
   Supplier A cancel first, and the agent offers the panels from the photo to the recipient who lost theirs.
 - **Describe a lot in a message.** Supplier B's page has examples. Each fact shows the words it came from.
+- **Try to break it.** *Stress test* sends ten real attacks to a private copy, from a hidden command in Arabic to a
+  forged sign-in, and compares the records before and after each one. Next to it, sixty simulated evenings go wrong at
+  random and show how much planning again is worth.
+- **Print the closing report.** *Costs* leads to one page with what left, who signed, who decided and what it cost.
 
 At 22:00 the records say: 156 of 236 kg received for reuse, 80 kg unplaced, 18 kg excluded, 0 kg proven installed,
 AED 455 booked. The code computes these numbers from the stored records.
