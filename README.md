@@ -5,8 +5,9 @@ finds it a next use before the clearance deadline: it matches lots to real needs
 supplier, the recipient and the carrier to accept, books the trip, and plans again by itself when someone cancels.
 A lot counts as reused only after two people confirm the pickup and two confirm the delivery.
 
-It is not a chatbot. The agent is a separate program that works through the scenario by itself: it does not wait for
-somebody to type. People answer it the way they answer anyone, in English or Arabic: "we need 100 for the lot, not
+**Try it: <https://aftershow-dun.vercel.app>**. No account is needed. Choose a venue and press *Watch the agent work*.
+
+It is not a chatbot. The agent works through the scenario by itself: it does not wait for somebody to type. People answer it the way they answer anyone, in English or Arabic: "we need 100 for the lot, not
 80". The agent works out what that means for the plan and asks for one tap before anything changes. In the demo the
 clock stands still until you move it, so you can look at each step.
 

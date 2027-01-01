@@ -114,8 +114,8 @@ Take a backup before an update that adds a migration. To undo one: `docker compo
 ### On Vercel, for free
 
 [vercel.json](../vercel.json) puts the web app and the API on one address, in Frankfurt, close to the database. There
-is no worker: [vercel.py](../backend/app/vercel.py) lets the agent work inside the requests. It was run with Vercel's
-own tool on one computer, but it is not deployed yet.
+is no worker: [vercel.py](../backend/app/vercel.py) lets the agent work inside the requests. It is online since
+1 January 2027 at <https://aftershow-dun.vercel.app>.
 
 What the free plans allowed on 1 January 2027, and what one visitor uses who watches a whole evening:
 
@@ -124,9 +124,9 @@ What the free plans allowed on 1 January 2027, and what one visitor uses who wat
 | Neon: 5 GB out of the database | 4 MB | 1,250 evenings |
 | Vercel: 4 hours of processor time | 8 s | 1,800 |
 | Vercel: 1,000,000 requests | 200 | 5,000 |
-| Vercel: 100 GB to the visitors | 4 MB | 25,000 |
+| Vercel: 100 GB to the visitors | 7 MB | 14,000 |
 
-The evening was measured on a laptop, so look at *Usage* on both sites after the first day. Over a limit the site stops
+The traffic was measured on the public site, the rest on a laptop, so look at *Usage* on both sites after the first day. Over a limit the site stops
 until the next month. Reading with the model is paid to Anthropic on top.
 
 Sign in to Vercel with GitHub. Then, in this folder:
@@ -135,9 +135,8 @@ Sign in to Vercel with GitHub. Then, in this folder:
 npm install -g vercel
 vercel login
 vercel link
-vercel integration add neon --environment production --no-env-pull    # choose the free plan and Frankfurt
-python -c "import secrets; print(secrets.token_urlsafe(48))" | vercel env add SESSION_SECRET production
-vercel git connect
+vercel integration add neon --billing-plan free_v3 --meta region=fra1 --meta auth=false -e production --no-env-pull
+python -c "import secrets; print(secrets.token_urlsafe(48))" | vercel env add SESSION_SECRET --environment production
 vercel deploy --prod
 ```
 
@@ -146,7 +145,8 @@ vercel deploy --prod
 2. Open the address with `/api/readyz` at the end. It should say `ok`, and `agent_runs` should be `requests`.
 3. Play the main story once. With a key, also answer an offer in your own words and see that the model's name is on it.
 
-Each deployment brings the database up to date before it goes live. A push to `main` deploys by itself.
+Each deployment brings the database up to date before it goes live. A push to GitHub does not deploy. Run the last
+command again for that, or connect the repository in the project's settings on Vercel.
 
 ### On Railway, with a worker
 
