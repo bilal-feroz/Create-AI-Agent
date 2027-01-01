@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import type { Case } from "@/lib/api";
+import type { Case, Snapshot } from "@/lib/api";
 import { untilText, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
@@ -24,7 +24,7 @@ export function Queue() {
   return (
     <Section title="Needs a person" note={open.length ? "The agent stopped here on purpose" : undefined}>
       {open.length === 0 ? (
-        <Empty>Nothing needs you. The agent is handling the rest.</Empty>
+        <Empty>{quiet(snap)}</Empty>
       ) : (
         <div className="space-y-4">
           {open.map((c) => (
@@ -46,6 +46,13 @@ export function Queue() {
       )}
     </Section>
   );
+}
+
+function quiet({ operation: op, system }: Snapshot): string {
+  if (op.state === "DRAFT") return "Nothing yet. The agent has not started.";
+  if (!system.worker_alive) return "Nothing is waiting for you, but the agent process is down.";
+  if (op.state === "ACTIVE") return "Nothing needs you. The agent is handling the rest.";
+  return "Nothing needs you.";
 }
 
 function CaseCard({ item }: { item: Case }) {
