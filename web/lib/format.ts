@@ -1,5 +1,10 @@
 export const ZONE = "Asia/Dubai";
 
+/** "claude-sonnet-5-6" as people write it. */
+export function modelName(id: string | null | undefined): string {
+  return id?.replace(/^claude-(\w)(\w*)-(\d+)-(\d+)$/, (_, a: string, rest: string, x, y) => `Claude ${a.toUpperCase()}${rest} ${x}.${y}`) ?? "the model";
+}
+
 export function clock(iso: string, zone = ZONE): string {
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(new Date(iso));
 }

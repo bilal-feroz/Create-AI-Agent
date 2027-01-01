@@ -2,15 +2,24 @@
 
 import { useState } from "react";
 import type { Message, Offer } from "@/lib/api";
+import { clock, modelName } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { Button, Field, inputStyle, linkStyle, Problem } from "./ui";
 
-/** Things people really write. In the demo only, so nobody has to think of one. */
-const TRY: Record<string, string[]> = {
-  supplier: ["We need 100 dirhams for the lot, not 80", "نحتاج 100 درهم للكمية كلها", "We have to cancel, the crew already threw them away"],
-  recipient: ["The hall is locked, we can only receive after 20:00", "ألغينا الفعالية، لا نحتاجها", "What does it cost with transport?"],
-  carrier: ["Stuck in traffic, 5 minutes late", "السائق سيتأخر 5 دقائق", "Which gate do we load at?"],
-};
+/** Things people really write, with the numbers of this offer. In the demo only, so nobody has to think of one. */
+function samples(role: string, offer: Offer): string[] {
+  if (role === "supplier") {
+    const now = (offer.lot_price_fils ?? 0) / 100;
+    const wanted = Math.max(10, Math.ceil((now * 1.25) / 10) * 10);
+    return [`We need ${wanted} dirhams for the lot, not ${now}`, `نحتاج ${wanted} درهم للكمية كلها`, "We have to cancel, the crew already threw them away"];
+  }
+  if (role === "recipient") {
+    const quarter = 15 * 60_000;
+    const later = new Date((Math.floor(Date.parse(offer.delivery_start) / quarter) + 1) * quarter).toISOString();
+    return [`The hall is locked, we can only receive after ${clock(later)}`, "ألغينا الفعالية، لا نحتاجها", "What does it cost with transport?"];
+  }
+  return ["Stuck in traffic, 5 minutes late", "السائق سيتأخر 5 دقائق", "Which gate do we load at?"];
+}
 
 const YES: Record<string, string> = {
   ACCEPT: "Yes, accept it",
@@ -19,7 +28,10 @@ const YES: Record<string, string> = {
   CHANGE: "Yes, change it",
 };
 
-export const readerName = (parser: string) => parser.match(/^live:([^:]+)/)?.[1] ?? "fixed rules";
+function readerName(parser: string): string {
+  const model = parser.match(/^live:([^:]+)/)?.[1];
+  return model ? modelName(model) : "fixed rules";
+}
 
 /** Newest first, as the server sends them. */
 function exchange(messages: Message[], offer: Offer, organization: string) {
@@ -40,10 +52,10 @@ export function Talk({ offer }: { offer: Offer }) {
     <div className="mt-5 border-t border-line pt-4">
       <div aria-live="polite" className="not-empty:mb-4">
         {busy ? (
-          <p>
-            <span className="text-soft">You wrote</span> <span dir="auto">“{text}”</span>
-            <span className="mt-1 block text-soft">{live ? `${snap.system.llm_model} is reading it` : "The agent is reading it"}…</span>
-          </p>
+          <>
+            <Written text={text} />
+            <p className="text-soft">{live ? `${modelName(snap.system.llm_model)} is reading it` : "The agent is reading it"}…</p>
+          </>
         ) : (
           answer && mine && <Answer key={answer.id} mine={mine} answer={answer} />
         )}
@@ -71,10 +83,10 @@ export function Talk({ offer }: { offer: Offer }) {
             </Button>
           </span>
         </Field>
-        {snap.system.app_mode === "demo" && (
+        {snap.system.app_mode === "demo" && !busy && !answer?.proposal?.can_confirm && (
           <p className="mt-2 flex flex-wrap items-baseline gap-x-4 text-sm">
             <span className="text-soft">Try</span>
-            {TRY[snap.viewer.role]?.map((t) => (
+            {samples(snap.viewer.role, offer).map((t) => (
               <button key={t} type="button" dir="auto" className={`${linkStyle} min-h-11 text-start md:min-h-7`} onClick={() => setText(t)}>
                 {t}
               </button>
@@ -87,15 +99,24 @@ export function Talk({ offer }: { offer: Offer }) {
   );
 }
 
+function Written({ text }: { text: string }) {
+  return (
+    <p className="mb-2 border-s-2 border-tape ps-3">
+      <span className="block text-sm text-soft">You wrote</span>
+      <span dir="auto" className="block break-words">
+        {text}
+      </span>
+    </p>
+  );
+}
+
 function Answer({ mine, answer }: { mine: Message; answer: Message }) {
   const { send, busy, error } = useWrite();
   const suggestion = answer.proposal;
   return (
     <div>
-      <p>
-        <span className="text-soft">You wrote</span> <span dir="auto">“{mine.body}”</span>
-      </p>
-      <p className="mt-1">{answer.body}</p>
+      <Written text={mine.body} />
+      <p>{answer.body}</p>
       {suggestion?.can_confirm && (
         <div className="mt-3 flex flex-wrap gap-3">
           <Button look="primary" busy={busy} onClick={() => void send(`/proposals/${suggestion.id}/confirm`)}>
