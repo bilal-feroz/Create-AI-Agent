@@ -41,6 +41,7 @@ class Worker:
         self.name = name or f"{socket.gethostname()}:{os.getpid()}"
         self.done = self.failed = 0
         self._beat_at = 0.0
+        self._tidy_at = -600.0
         self._stop = threading.Event()
 
     def claim(self) -> Claim | None:
@@ -167,6 +168,18 @@ class Worker:
                 .on_conflict_do_update(index_elements=["worker"], set_=values)
             )
 
+    def tidy(self) -> None:
+        """Every ten minutes, delete demo copies that are older than a day."""
+        if get_settings().app_mode != "demo" or time.monotonic() - self._tidy_at < 600:
+            return
+        self._tidy_at = time.monotonic()
+        from app.fixtures import seed
+
+        with unit_of_work() as s:
+            removed = seed.remove_old_copies(s)
+        if removed:
+            log.info("removed %d old demo copies", removed)
+
     def stop(self, *_: object) -> None:
         self._stop.set()
 
@@ -177,6 +190,7 @@ class Worker:
                 self.beat()
                 if self.run_one():
                     continue
+                self.tidy()
             except Exception:
                 log.exception("worker loop error")
             self._stop.wait(get_settings().worker_poll_seconds)
