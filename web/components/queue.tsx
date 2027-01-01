@@ -1,8 +1,8 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, Waypoints } from "lucide-react";
 import { useState } from "react";
-import type { Case, Snapshot } from "@/lib/api";
+import type { Case, Event, Snapshot } from "@/lib/api";
 import { untilText, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
@@ -120,7 +120,7 @@ function CaseCard({ item }: { item: Case }) {
 }
 
 /** Pause, resume and ask for a new plan. */
-export function Controls() {
+export function Controls({ latest }: { latest?: Event }) {
   const { session, snap } = useOperation();
   const { send, busy, error } = useWrite();
   const [pausing, setPausing] = useState(false);
@@ -145,11 +145,17 @@ export function Controls() {
         )}
         <p className="text-soft">
           {state === "DRAFT" && "It looks for matches, sends offers and books them once everyone accepts"}
-          {state === "ACTIVE" && "The agent replans by itself whenever something changes"}
+          {state === "ACTIVE" && !latest && "The agent replans by itself whenever something changes"}
           {state === "PAUSED" && "No new offers or bookings. Handovers already booked can still be confirmed."}
           {state === "CLEARANCE_CLOSED" && `${word(state)}. No new offers or bookings.`}
         </p>
       </div>
+      {state === "ACTIVE" && latest && (
+        <p key={latest.id} role="status" aria-label="Latest from the agent" className="enter mt-4 flex gap-3 rounded-control bg-sign px-4 py-3 text-white">
+          <Waypoints {...ICON} className="mt-[3px] shrink-0 text-tape" />
+          <span className="min-w-0">{latest.summary}</span>
+        </p>
+      )}
       {pausing && (
         <form
           className="mt-4 flex max-w-lg flex-wrap items-end gap-3"

@@ -32,7 +32,7 @@ function ControlRoom() {
   const lot = snap.lots.find((x) => x.id === lotId);
   return (
     <>
-      <Controls />
+      <Controls latest={events.findLast((e) => e.actor_kind === "agent")} />
       <Columns
         side={
           <>
