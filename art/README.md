@@ -11,5 +11,6 @@ Every 3D file of the page is modelled by these scripts. Nothing is downloaded an
 | `studio.py` | light, rendering and the glTF writer |
 | `kit.py`, `build.py` | export the moving things and bake the venues |
 
+`build.py -- <venue> light` bakes only the light of one venue again, in about 15 seconds.
 `./bake_all.sh` writes everything to `web/public/venues` in about ten minutes on a laptop GPU. The light of a venue is
 baked into its vertex colours and floor pictures, so the page only lights what moves.

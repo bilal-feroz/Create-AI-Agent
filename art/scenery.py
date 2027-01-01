@@ -85,7 +85,7 @@ class Look:
         self.set(n.inputs[0], fac)
         while len(n.color_ramp.elements) < len(stops):
             n.color_ramp.elements.new(0.5)
-        for e, (at, color) in zip(n.color_ramp.elements, stops):
+        for e, (at, color) in zip(n.color_ramp.elements, stops, strict=True):
             e.position = at
             e.color = (*Paint(color).rgb, 1)
         return n.outputs[0]

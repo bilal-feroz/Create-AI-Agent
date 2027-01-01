@@ -255,7 +255,8 @@ class Corners:
         ob = bpy.data.objects.new("bake", mesh)
         scene = bpy.context.scene
         scene.collection.objects.link(ob)
-        for flag in ("camera", "diffuse", "glossy", "transmission", "volume_scatter", "shadow"):
+        # It must not light or shade anything. Cycles drops an object that no ray can see, so the camera still may.
+        for flag in ("diffuse", "glossy", "transmission", "volume_scatter", "shadow"):
             setattr(ob, f"visible_{flag}", False)
         for other in scene.objects:
             other.select_set(False)
@@ -269,7 +270,10 @@ class Corners:
         ob.data.color_attributes["light"].data.foreach_get("color", values)
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(mesh)
-        return values.reshape(-1, 4)[:, :3]
+        light = values.reshape(-1, 4)[:, :3]
+        if light.mean() < 0.01:
+            raise SystemExit("The bake came out black")
+        return light
 
 
 CLASSES = ("matte", "metal", "gloss", "glow")
@@ -300,7 +304,7 @@ def write_glb(path: Path, corners: Corners, lit: bool) -> dict:
 
     at = 0
     total = 0
-    for name, (_, _, count) in zip(corners.names, corners.counts):
+    for name, (_, _, count) in zip(corners.names, corners.counts, strict=True):
         tris, owner = corners.tris[at : at + count], corners.owner[at : at + count]
         at += count
         primitives = []

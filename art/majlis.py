@@ -211,7 +211,7 @@ def build(v: Venue) -> None:
             lantern(s, size, 8)
         lights.append((x, y, 0.5))
     rope = Paint("#d9c7a0", 0.9)
-    for x0, y0, x1, y1 in ((LEFT + 0.1, FRONT + 0.1, LEFT + 0.1, BACK - 0.1),):
+    for x0, y0, _, y1 in ((LEFT + 0.1, FRONT + 0.1, LEFT + 0.1, BACK - 0.1),):
         n = 6
         for k in range(n + 1):
             s.rod((x0, y0 + (y1 - y0) * k / n, 0), (x0, y0 + (y1 - y0) * k / n, 0.8), 0.04, DARK, 7)
@@ -228,7 +228,7 @@ def build(v: Venue) -> None:
     gx, gy = np.meshgrid(xs, ys)
     gz = dune_height(gx, gy)
     sand = Paint("#dfae78", 0.95)
-    points = [(float(x), float(y), float(GROUND + z - 0.03)) for x, y, z in zip(gx.ravel(), gy.ravel(), gz.ravel())]
+    points = [(float(x), float(y), float(GROUND + z - 0.03)) for x, y, z in zip(gx.ravel(), gy.ravel(), gz.ravel(), strict=True)]
     faces = []
     for j in range(ny):
         for i in range(nx):

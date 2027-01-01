@@ -138,7 +138,7 @@ def export() -> None:
     corners = st.Corners(done)
     shade = np.ones((len(corners.co), 3), np.float32)
     start = 0
-    for ob, (n, _, _) in zip(done, corners.counts):
+    for ob, (n, _, _) in zip(done, corners.counts, strict=True):
         ob.hide_render = False
         one = st.Corners([ob])
         shade[start : start + n] = one.bake("AO", 64)

@@ -1,6 +1,7 @@
-"""blender -b --factory-startup --python-exit-code 1 -P build.py -- <venue> [look|bake]
+"""blender -b --factory-startup --python-exit-code 1 -P build.py -- <venue> [look|bake|light]
 
 look: one quick picture with Cycles. bake: light, colors and floor pictures for the web page.
+light: only the walls and stands again, without the pictures.
 """
 
 import importlib
@@ -69,7 +70,7 @@ class Stage:
             p.forklift(s)
             with s.at(0, 0, 0.12):
                 p.forks(s)
-        for i, man in enumerate(v.page["people"]):
+        for man in v.page["people"]:
             (x, y), (x2, y2) = man["path"][:2]
             with s.at(x, y, 0, math.degrees(math.atan2(y2 - y, x2 - x))):
                 sc.person(s, p.SKINS[man["skin"]], step=16)
@@ -92,6 +93,11 @@ class Stage:
             o.visible_camera = True
         return pixels
 
+    def light(self) -> dict:
+        corners = st.Corners([self.static, *self.sets])
+        corners.color = st.tone(corners.bake("COMBINED", 384), self.v.exposure).astype(np.float32)
+        return st.write_glb(st.OUT / self.v.key / "venue.glb", corners, lit=False)
+
     def bake(self) -> None:
         v, out = self.v, st.OUT / self.v.key
         began = time.time()
@@ -106,9 +112,7 @@ class Stage:
         ground = self.from_above([self.ground, self.ground_marks], sc.GROUND_AREA, 60, 48)
         st.save_webp(ground, out / "ground.webp", v.exposure, 86)
         pictures = time.time() - began
-        corners = st.Corners([self.static, *self.sets])
-        corners.color = st.tone(corners.bake("COMBINED", 384), v.exposure).astype(np.float32)
-        report = st.write_glb(out / "venue.glb", corners, lit=False)
+        report = self.light()
         page = {
             **v.page, "view": VIEW, "cargoScale": CARGO_SCALE, "docks": list(sc.DOCKS),
             "floor": list(sc.FLOOR_AREA), "ground": list(sc.GROUND_AREA), "groundZ": sc.GROUND,
@@ -126,5 +130,7 @@ if __name__ == "__main__":
     if job == "look":
         stage.cast()
         stage.picture((1500, 900), 64, st.WORK / f"look-{key}.webp")
+    elif job == "light":
+        print("RESULT", key, stage.light())
     else:
         stage.bake()
