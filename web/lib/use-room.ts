@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvents } from "@/components/events";
-import { call, type Backup, type Lot, type Persona, type Scenario, type Snapshot } from "./api";
+import { call, type Backup, type Lot, type Offer, type Persona, type Scenario, type Snapshot } from "./api";
 import { playEvening } from "./autopilot";
 import { TABS, type Room, type Tab } from "./room";
 import { LIVE, PENDING, venueOf } from "./twin";
@@ -78,6 +78,8 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
 
   const [line, say] = useState<string | null>(null);
   const [on, setOn] = useState(false);
+  const [approval, setApproval] = useState<Offer | null>(null);
+  const decide = useRef<(yes: boolean) => void>(() => undefined);
   const stop = useRef(false);
   const latest = useRef(snap);
   latest.current = snap;
@@ -102,12 +104,17 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
         moving: () => busy.current,
         say,
         stopped: () => stop.current,
+        approve: (offer) => {
+          setApproval(offer);
+          return new Promise((done) => (decide.current = done));
+        },
       });
     } catch (e) {
       say(`Stopped: ${(e as Error).message}`);
       await new Promise((r) => setTimeout(r, 4000));
     } finally {
       setOn(false);
+      setApproval(null);
       say(null);
     }
   }, [session, refresh, setTab]);
@@ -127,11 +134,22 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
   const room = useMemo<Room>(
     () => ({
       venue, scenario, scenarios, people, events, plans, tab, setTab, focus, pick, openLot, planned,
-      play: { on, line, start: () => void start(), stop: () => (stop.current = true) },
+      play: {
+        on, line, approval,
+        start: () => void start(),
+        stop: () => {
+          stop.current = true;
+          decide.current(false);
+        },
+        decide: (yes) => {
+          setApproval(null);
+          decide.current(yes);
+        },
+      },
       studio: { open: studio, set: setStudio },
       settings: { picture, setPicture },
     }),
-    [venue, scenario, scenarios, people, events, plans, tab, setTab, focus, planned, on, line, start, studio, picture, setPicture],
+    [venue, scenario, scenarios, people, events, plans, tab, setTab, focus, planned, on, line, approval, start, studio, picture, setPicture],
   );
   return { room, lot: snap.lots.find((l) => l.id === lotId), closeLot: () => openLot(null), moving };
 }

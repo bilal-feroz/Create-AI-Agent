@@ -10,7 +10,7 @@ import { ENDED, twinOf, type VenuePage } from "@/lib/twin";
 import { useOperation } from "@/lib/use-operation";
 import type { Look } from "../twin/camera";
 import { LotPin, TruckTag } from "./labels";
-import { OnTheRoad, Said } from "./overlays";
+import { Approval, OnTheRoad, Talk } from "./overlays";
 import { Poster } from "./poster";
 
 const Scene = dynamic(() => import("../twin/scene"), { ssr: false });
@@ -128,8 +128,9 @@ export function TwinCard({ hidden, moving }: { hidden: boolean; moving: (busy: b
         </AnimatePresence>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-4 z-50 flex justify-center px-4">
-        <Said messages={snap.messages} />
+        <Talk />
       </div>
+      <Approval />
       <OnTheRoad />
       {!flat && (
         <div className="absolute right-4 bottom-4 z-40 flex items-end gap-3 max-sm:right-auto max-sm:left-3 max-sm:flex-row-reverse">

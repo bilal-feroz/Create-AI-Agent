@@ -1,4 +1,4 @@
-import { call, type Persona, type Scenario, type Snapshot } from "./api";
+import { call, type Offer, type Persona, type Scenario, type Snapshot } from "./api";
 import { clock } from "./format";
 import { openSteps, troubleStep, type Step } from "./script";
 
@@ -16,6 +16,8 @@ export type Stage = {
   moving: () => boolean;
   say: (line: string) => void;
   stopped: () => boolean;
+  /** Asks whoever is watching to approve a cost the agent may not decide. */
+  approve: (offer: Offer) => Promise<boolean>;
 };
 
 /** The next moment that matters, in words that fit what the scene shows then. */
@@ -82,6 +84,26 @@ async function play(stage: Stage) {
 
   for (let round = 0; round < 60; round++) {
     const steps = openSteps(snap, people);
+    const asked = steps.find((s) => s.ask);
+    if (asked) {
+      const { to, lot } = asked.ask!;
+      say(`No trip fits lot ${lot}. The agent asks ${to} for a small change`);
+      await rest(6500);
+      say(`${to} says yes`);
+      await act([asked], 600);
+      snap = await settle(4500);
+      continue;
+    }
+    const cost = steps.find((s) => s.approves);
+    if (cost) {
+      say("The agent may not spend this much by itself");
+      const yes = await stage.approve(cost.approves!);
+      if (stage.stopped()) throw new Stopped();
+      say(yes ? "Approved by a person" : "Refused, so the agent looks for something else");
+      await (yes ? cost.run() : cost.refuse!());
+      snap = await settle(900);
+      continue;
+    }
     const answers = steps.filter((s) => s.what.startsWith("Accept"));
     if (answers.length) {
       say(snap.offers.some((o) => o.close_reason) ? "Everyone answers the new offer" : "Suppliers, recipients and drivers answer");
@@ -108,8 +130,8 @@ async function play(stage: Stage) {
       await trouble.run();
       await stage.fresh();
       await rest(3200);
-      say("The agent finds another way by itself");
-      snap = await settle(1400);
+      say("The agent compares every way out");
+      snap = await settle(4500);
       continue;
     }
     if (snap.operation.state !== "ACTIVE" || !snap.operation.next_due) break;
@@ -117,6 +139,8 @@ async function play(stage: Stage) {
     await call(token, "/demo/clock/advance", { operation_id: id, to_next_due: true });
     snap = await settle(300);
   }
-  say(snap.operation.state === "ACTIVE" ? "Nothing more to do this evening" : "The venue is clear. Only confirmed deliveries count");
+  const left = snap.lots.filter((l) => l.state === "UNPLACED_AT_CLOSE").map((l) => l.code);
+  const end = left.length ? `Lot ${left.join(" and ")} found no taker, and the record says so` : "Everything that could go found a next use";
+  say(snap.operation.state === "ACTIVE" ? "Nothing more to do this evening" : `The venue is closed. ${end}`);
   await rest(5000);
 }

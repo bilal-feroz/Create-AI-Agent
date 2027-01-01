@@ -1,15 +1,26 @@
-import { call, signIn, type Offer, type Persona, type Scenario, type Shipment, type Snapshot } from "./api";
+import { call, signIn, type Ask, type Offer, type Persona, type Scenario, type Shipment, type Snapshot } from "./api";
 import { minutesBetween } from "./format";
 
 /**
  * Scripted actions for the demo. Each one signs in as the named person and uses the same endpoints as
  * that person's own page. The server applies the same checks, so a step can fail and says so.
  */
-export type Step = { id: string; who: Persona; what: string; run: () => Promise<void> };
+export type Step = {
+  id: string;
+  who: Persona;
+  what: string;
+  run: () => Promise<void>;
+  /** Set when only a person may approve this cost. */
+  approves?: Offer;
+  /** The same answer the other way round. */
+  refuse?: () => Promise<void>;
+  /** Set when it answers a question of the agent. */
+  ask?: Ask;
+};
 
 const tokens = new Map<string, string>();
 
-async function tokenFor(operationId: string, handle: string): Promise<string> {
+export async function tokenFor(operationId: string, handle: string): Promise<string> {
   const key = `${operationId}/${handle}`;
   const known = tokens.get(key);
   if (known) return known;
@@ -18,7 +29,7 @@ async function tokenFor(operationId: string, handle: string): Promise<string> {
   return token;
 }
 
-async function snapshotOf(operationId: string, handle: string): Promise<Snapshot> {
+export async function snapshotOf(operationId: string, handle: string): Promise<Snapshot> {
   return call(await tokenFor(operationId, handle), `/operations/${operationId}/snapshot`);
 }
 
@@ -36,10 +47,26 @@ export function organizationOf(snap: Snapshot, offer: Offer, role: string): stri
   return "Cost approval";
 }
 
+/** Says yes or no to a small change that the agent asks someone for. */
+export function answerStep(snap: Snapshot, people: Persona[], ask: Ask, yes = true): Step | undefined {
+  const who = people.find((p) => p.role === ask.role && p.organization === ask.to);
+  if (!who || ask.state !== "OPEN") return undefined;
+  const op = snap.operation.id;
+  return {
+    id: `${ask.id}-${yes ? "yes" : "no"}`,
+    who,
+    what: `Say ${yes ? "yes" : "no"} to question ${ask.code} about lot ${ask.lot}`,
+    ask,
+    run: async () => {
+      await call(await tokenFor(op, who.handle), `/asks/${ask.id}/answer`, { yes });
+    },
+  };
+}
+
 /** Every action some person still has to take, worked out from the current state. */
 export function openSteps(snap: Snapshot, people: Persona[]): Step[] {
   const op = snap.operation.id;
-  const steps: Step[] = [];
+  const steps: Step[] = snap.asks.flatMap((a) => answerStep(snap, people, a) ?? []);
   for (const offer of snap.offers) {
     if (offer.state !== "PENDING_ACCEPTANCES") continue;
     for (const { role, decision } of offer.approvals) {
@@ -53,6 +80,12 @@ export function openSteps(snap: Snapshot, people: Persona[]): Step[] {
         run: async () => {
           await call(await tokenFor(op, who.handle), path, { decision: "accept", terms_hash: offer.terms_hash });
         },
+        ...(role === "reviewer" && {
+          approves: offer,
+          refuse: async () => {
+            await call(await tokenFor(op, who.handle), path, { decision: "decline", terms_hash: offer.terms_hash, reason: "Too expensive" });
+          },
+        }),
       });
     }
   }
