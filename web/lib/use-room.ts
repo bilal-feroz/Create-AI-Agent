@@ -27,8 +27,24 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
   const scenario = scenarios.find((s) => s.key === venue);
 
   useEffect(() => {
-    call<Persona[]>(null, `/demo/operations/${session.operation_id}/personas`).then(setPeople, () => undefined);
-    call<Scenario[]>(null, "/demo/scenarios").then(setScenarios, () => undefined);
+    let gone = false;
+    const load = async () => {
+      try {
+        const [cast, all] = await Promise.all([
+          call<Persona[]>(null, `/demo/operations/${session.operation_id}/personas`),
+          call<Scenario[]>(null, "/demo/scenarios"),
+        ]);
+        if (gone) return;
+        setPeople(cast);
+        setScenarios(all);
+      } catch {
+        if (!gone) setTimeout(load, 2000);
+      }
+    };
+    void load();
+    return () => {
+      gone = true;
+    };
   }, [session]);
 
   // The view is in the address, so it survives a reload and can be shared within the team.
@@ -57,6 +73,8 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
   const stop = useRef(false);
   const latest = useRef(snap);
   latest.current = snap;
+  const cast = useRef({ people, scenario });
+  cast.current = { people, scenario };
   const start = useCallback(async () => {
     setOn(true);
     setStudio(false);
@@ -64,11 +82,15 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
     pick(null);
     stop.current = false;
     try {
+      // Without the people nobody would answer, and the clock would run out. Over a slow line they come after the click.
+      while (!cast.current.people.length || !cast.current.scenario) {
+        if (stop.current) return;
+        await new Promise((r) => setTimeout(r, 100));
+      }
       await playEvening({
         fresh: async () => (await refresh()) ?? latest.current,
         token: session.token,
-        people,
-        scenario,
+        ...cast.current,
         moving: () => busy.current,
         say,
         stopped: () => stop.current,
@@ -76,10 +98,11 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
     } catch (e) {
       say(`Stopped: ${(e as Error).message}`);
       await new Promise((r) => setTimeout(r, 4000));
+    } finally {
+      setOn(false);
+      say(null);
     }
-    setOn(false);
-    say(null);
-  }, [people, scenario, session, refresh, setTab]);
+  }, [session, refresh, setTab]);
 
   // "Play it for me" on the start page opens the room with ?play.
   const ready = people.length > 0 && scenario !== undefined;

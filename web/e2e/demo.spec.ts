@@ -69,6 +69,20 @@ test("the whole scenario plays by itself until the venue is closed", async ({ br
   await expect(boss.getByRole("button", { name: "Synthetic demo" })).toBeVisible();
 });
 
+test("playing waits for the people when the line is slow and loses a request", async ({ browser }) => {
+  const { boss } = await openDemo(browser);
+  let asked = 0;
+  await boss.route("**/personas", async (route) => {
+    if (++asked === 1) return route.abort();
+    await new Promise((r) => setTimeout(r, 1000));
+    await route.continue();
+  });
+  await boss.reload();
+  await boss.getByRole("button", { name: "Watch the agent work" }).click();
+  await expectLot(boss, "P", /O-1, lot P to Workshop A, booked/);
+  expect(asked).toBe(2);
+});
+
 test("the 3D venue opens and a lot can be chosen in it", async ({ browser }) => {
   test.setTimeout(120_000);
   const { boss } = await openDemo(browser, { live: true });
