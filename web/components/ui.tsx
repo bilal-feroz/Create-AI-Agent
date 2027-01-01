@@ -14,13 +14,13 @@ export const ICON = { size: 16, strokeWidth: 1.5, "aria-hidden": true } as const
 type Look = "primary" | "plain" | "danger";
 
 const LOOKS: Record<Look, string> = {
-  primary: "border-ink bg-ink text-white enabled:hover:border-step-5 enabled:hover:bg-step-5",
+  primary: "border-tape bg-tape text-ink enabled:hover:border-[#f2c500] enabled:hover:bg-[#f2c500]",
   plain: "border-ink/20 bg-card enabled:hover:bg-wash",
   danger: "border-bad/40 bg-card text-bad enabled:hover:bg-bad/5",
 };
 
 const SHAPE =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-4 py-2 font-medium md:min-h-10 " +
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-4 py-2 font-medium md:min-h-9 md:py-1.5 " +
   "transition-[background-color,border-color,transform] enabled:active:scale-[0.98] " +
   "disabled:cursor-not-allowed disabled:border-line disabled:bg-wash disabled:text-soft";
 

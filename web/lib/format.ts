@@ -24,6 +24,8 @@ export function aed(fils: number): string {
   return `AED ${(fils / 100).toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+export const pieces = (n: number) => (n === 1 ? "1 piece" : `${n} pieces`);
+
 export function kg(grams: number): string {
   return `${(grams / 1000).toLocaleString("en", { maximumFractionDigits: 1 })} kg`;
 }

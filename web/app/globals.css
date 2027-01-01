@@ -1,15 +1,19 @@
 @import "tailwindcss";
-@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/inter";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/barlow-condensed/500.css";
 @import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+
+@custom-variant tall (@media (min-height: 900px));
+@custom-variant short (@media (max-height: 899px));
 
 /* The look comes from a hall at closing time: concrete, black hanging signs, yellow floor tape, freight tags. */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --font-sign: "Barlow Condensed", "IBM Plex Sans Variable", sans-serif;
+  --font-sign: "Barlow Condensed", "Inter Variable", sans-serif;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -22,21 +26,21 @@
   --text-2xl: 28px;
   --text-2xl--line-height: 32px;
 
-  --color-paper: #f2f3f3;
+  --color-paper: #f3f2ee;
   --color-card: #ffffff;
-  --color-wash: #ebecec;
-  --color-ink: #17181a;
-  --color-soft: #4e5154;
-  --color-muted: #686b6f;
-  --color-line: rgb(23 24 26 / 0.1);
-  --color-edge: #85888c;
+  --color-wash: #f0efea;
+  --color-ink: #191b1c;
+  --color-soft: #54565a;
+  --color-muted: #6c6e70;
+  --color-line: #e2e1dc;
+  --color-edge: #8a8a86;
 
-  --color-sign: #17181a;
-  --color-sign-raised: #26282b;
+  --color-sign: #191b1c;
+  --color-sign-raised: #2a2c2e;
   --color-sign-soft: #c6c8cb;
 
   /* The one accent, for time and movement. Never text on a light surface. */
-  --color-tape: #f5c518;
+  --color-tape: #ffd000;
   --color-kraft: #dfc097;
 
   /* Darker means further along. */
@@ -47,15 +51,18 @@
   --color-step-5: #2b2e31;
 
   /* Status colours always come with a word and a shape. */
-  --color-good: #17733b;
+  --color-good: #16835b;
   --color-warn: #8a5300;
-  --color-bad: #b3261e;
+  --color-bad: #bd3626;
+  /* The brighter red is only for marks, never for text on white. */
+  --color-alert: #d94432;
+  --color-amber: #ffe7a3;
   --color-good-on-sign: #4cc38a;
   --color-bad-on-sign: #ff8f87;
 
   --radius-tag: 4px;
-  --radius-control: 8px;
-  --radius-card: 12px;
+  --radius-control: 6px;
+  --radius-card: 10px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: var(--ease-out);
@@ -121,6 +128,50 @@ summary::-webkit-details-marker {
     --paper: #dcdee0;
     --ring: #a6aaaf;
     color: var(--color-soft);
+  }
+
+  /* The faint grid of a floor plan, behind the 3D venue. */
+  .blueprint {
+    --grid: rgb(25 27 28 / 0.05);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: center;
+  }
+
+  .blueprint-dark {
+    --grid: rgb(255 255 255 / 0.05);
+  }
+
+  /* A letter on a stem above each lot in the 3D venue. */
+  .pin {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translate(-50%, -100%);
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .pin::after {
+    content: "";
+    width: 8px;
+    height: var(--tall, 20px);
+    background:
+      linear-gradient(var(--stem, var(--color-ink)) 0 0) center / 2px 100% no-repeat,
+      radial-gradient(circle at 50% calc(100% - 4px), var(--stem, var(--color-ink)) 3.5px, transparent 4px);
+  }
+
+  /* The stem of the lot in focus is longer, and its label starts there,
+     so both stay clear of the pins around it. */
+  .pin-tall {
+    --tall: 56px;
+    align-items: flex-start;
+    transform: translate(-28px, -100%);
+  }
+  .pin-tall::after {
+    margin-left: 24px;
   }
 
   /* Cancelled or unplaced, without relying on colour. */
