@@ -54,8 +54,6 @@ class Settings(BaseSettings):
     def settle_llm_mode(self) -> "Settings":
         if self.llm_mode == "auto":
             self.llm_mode = "live" if self.llm_api_key else "fixture"
-        if self.llm_mode == "live" and not self.llm_api_key:
-            raise ValueError("LLM_API_KEY must be set when LLM_MODE=live")
         return self
 
     @model_validator(mode="after")

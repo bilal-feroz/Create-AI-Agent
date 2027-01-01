@@ -62,7 +62,7 @@ class ClaudeProvider:
         self.input_tokens = self.output_tokens = 0
         self._model = settings.llm_model
         self._client = anthropic.Anthropic(
-            api_key=settings.llm_api_key, timeout=settings.llm_timeout_seconds, max_retries=1
+            api_key=settings.llm_api_key or None, timeout=settings.llm_timeout_seconds, max_retries=1
         )
 
     def read(self, system: str, prompt: str) -> ModelReading:
@@ -86,6 +86,8 @@ class ClaudeProvider:
             raise ProviderError(f"api status {err.status_code}") from err
         except anthropic.AnthropicError as err:
             raise ProviderError(type(err).__name__) from err
+        except TypeError as err:  # How the SDK says that it found neither a key nor a sign-in.
+            raise ProviderError(str(err)) from err
         self.input_tokens += response.usage.input_tokens
         self.output_tokens += response.usage.output_tokens
         if response.stop_reason != "end_turn":

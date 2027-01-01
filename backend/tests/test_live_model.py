@@ -130,3 +130,14 @@ def test_the_check_command_compares_the_model_with_the_examples(model, capsys):
     out = capsys.readouterr().out
     assert end.value.code == 0 and len(model.requests) == len(EXAMPLES)
     assert "900 tokens in and 120 out" in out and "USD 0.0060" in out
+
+
+def test_without_a_key_or_a_sign_in_the_form_stays_usable(model, empty_ledger, monkeypatch, tmp_path):
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HOME", "USERPROFILE", "APPDATA", "XDG_CONFIG_HOME"):
+        monkeypatch.setenv(name, str(tmp_path))
+    monkeypatch.setattr(get_settings(), "llm_api_key", "")
+    draft = read_text("lot", TEXT, DAY)
+    assert draft.parser.endswith(":failed") and "fill in the form" in draft.questions[0]
+    assert model.requests == []

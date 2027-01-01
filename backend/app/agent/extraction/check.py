@@ -1,4 +1,6 @@
-"""Ask the real model to read the example messages and compare the answers. Uses LLM_API_KEY and costs money.
+"""Ask the real model to read the example messages and compare the answers. This costs money.
+
+Uses LLM_API_KEY, or the key or sign-in that the Anthropic SDK finds by itself.
 
 python -m app.agent.extraction.check
 """
@@ -18,8 +20,6 @@ PRICES = {"claude-opus-5-6": (4.0, 20.0)}
 
 def main() -> None:
     settings = get_settings()
-    if not settings.llm_api_key:
-        sys.exit("Set LLM_API_KEY first")
     day = Day(fx.START.date(), "Asia/Dubai")
     price_in, price_out = PRICES.get(settings.llm_model, (0.0, 0.0))
     right = asked = failed = 0
