@@ -10,6 +10,7 @@ from app.persistence.models.journal import (
     Message,
     ModelCall,
     OutboxTask,
+    Proposal,
     WorkerHeartbeat,
 )
 from app.persistence.models.operation import Gate, Operation, OperationPolicy, RouteAssumption
@@ -38,6 +39,7 @@ __all__ = [
     "OutboxTask",
     "PlanEdge",
     "PlanRun",
+    "Proposal",
     "RawSubmission",
     "RouteAssumption",
     "Shipment",

@@ -44,7 +44,7 @@ OPERATION_ID = fixed_id("operation", "canonical")
 
 # Children first, so foreign keys never block a reset.
 OWNED = (
-    m.Evidence, m.Shipment, m.Acceptance, m.Hold, m.Message, m.ExceptionCase, m.Offer, m.PlanEdge,
+    m.Evidence, m.Shipment, m.Acceptance, m.Hold, m.Proposal, m.Message, m.ExceptionCase, m.Offer, m.PlanEdge,
     m.PlanRun, m.OutboxTask, m.IdempotencyRecord, m.DomainEvent, m.MaterialLot, m.Demand, m.CarrierSlot, m.Vehicle,
     m.RawSubmission, m.RouteAssumption, m.Gate, m.OperationPolicy, m.Membership,
 )  # fmt: skip

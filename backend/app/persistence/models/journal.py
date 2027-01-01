@@ -5,7 +5,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, fun
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.enums import ActorKind, CaseState, CaseType, TaskState, TaskType
+from app.domain.enums import ActorKind, CaseState, CaseType, ProposalKind, ProposalState, TaskState, TaskType
 from app.persistence.models.base import Base, InOperation, Versioned, one_of, timestamp, uuid_pk
 
 
@@ -81,7 +81,34 @@ class Message(InOperation, Base):
     status: Mapped[str] = mapped_column(default="SENT_IN_APP")
     classification: Mapped[str | None]
     created_at: Mapped[timestamp]
+    # Scenario time stands still between steps, so the real time keeps a conversation in order.
+    recorded_at: Mapped[timestamp] = mapped_column(server_default=text("clock_timestamp()"))
     acknowledged_at: Mapped[timestamp | None]
+
+
+class Proposal(InOperation, Base):
+    """What the agent understood from a reply. Nothing happens until the writer confirms it."""
+
+    __tablename__ = "proposal"
+    __table_args__ = (one_of("kind", ProposalKind), one_of("state", ProposalState))
+
+    id: Mapped[uuid_pk]
+    # The agent's answer that shows it.
+    message_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("message.id"), unique=True)
+    offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("offer.id"), index=True)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organization.id"))
+    role: Mapped[str]
+    kind: Mapped[str]
+    state: Mapped[str] = mapped_column(default=ProposalState.OPEN)
+    terms_hash: Mapped[str]
+    # [{field, value, before, after, quote}]
+    changes: Mapped[list] = mapped_column(JSONB, default=list)
+    # Whether a trip was found for the change when it was tried out. Null when nothing was tried.
+    works: Mapped[bool | None]
+    reader: Mapped[str]
+    created_at: Mapped[timestamp]
+    decided_at: Mapped[timestamp | None]
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id"))
 
 
 class ExceptionCase(InOperation, Versioned, Base):

@@ -20,12 +20,18 @@ class RawSubmission(InOperation, Base):
     language: Mapped[str]
     text: Mapped[str]
     sha256: Mapped[str]
+    # Set when the facts were read from a photo. The photo itself is not kept.
+    photo_sha256: Mapped[str | None]
     parser: Mapped[str]
     parse_status: Mapped[str]
     # field -> {value, span, start, end, status}
     fields: Mapped[dict] = mapped_column(JSONB, default=dict)
     questions: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[timestamp]
+
+    @property
+    def from_photo(self) -> bool:
+        return self.photo_sha256 is not None
 
 
 class MaterialLot(InOperation, Versioned, Base):
