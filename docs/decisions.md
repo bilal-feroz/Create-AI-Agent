@@ -6,6 +6,16 @@
 worker picks tasks up, plans, sends offers, books, expires and escalates. If the worker dies, its lease runs out and
 another one takes the task over. Every handler can run twice without acting twice.
 
+**The same loop runs without a worker.** Free hosting only runs code while a request is open. With
+`AGENT_RUNS=requests` the agent works right after each change, inside the request that made it, and goes on with
+anything left whenever a page asks for news. Tasks, leases and retries stay the same, so a request that dies loses
+nothing. This only fits the demo, where the clock moves when someone moves it. Real deadlines pass while every page is
+closed, so the API refuses this setting together with the real clock.
+
+**Pages ask whether anything is new.** The server gives every state a tag. A page sends the tag it has, and the answer
+is empty as long as it is right. After two quiet minutes a page asks less often, and after half an hour without
+anyone there it says so and waits.
+
 **The language model has no authority.** It turns a message into a draft and has to quote the words behind each value.
 A value whose quote is not in the text is dropped. It cannot confirm, plan, approve or change a state. The planner
 works the same with no model at all.

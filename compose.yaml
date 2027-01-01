@@ -13,6 +13,7 @@ x-backend: &backend
     APP_MODE: ${APP_MODE:-demo}
     CLOCK_MODE: ${CLOCK_MODE:-simulated}
     SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
+    AGENT_RUNS: ${AGENT_RUNS:-worker}
     LLM_MODE: ${LLM_MODE:-auto}
     LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
     LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-6}

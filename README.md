@@ -71,7 +71,7 @@ AED 455 booked. The code computes these numbers from the stored records.
 | `backend/app/planner` | Feasibility checks, an exact solver, and a separate validator. No side effects |
 | `backend/app/domain` | The rules: holds, approvals, custody, expiry. One transaction per action |
 | `backend/app/agent` | Turns a plan into offers, reacts to changes, reads messages, replies and photos |
-| `backend/app/worker` | Runs the agent's tasks from a queue in PostgreSQL, and survives restarts |
+| `backend/app/worker` | Runs the agent's tasks from a queue in PostgreSQL, as its own process or inside the requests |
 | `backend/app/api` | FastAPI. What each role may see and do |
 | `web` | Next.js pages for the coordinator, supplier, recipient, carrier and reviewer. The 3D view uses three.js |
 | `art` | The scripts that model the venues, trucks and material in Blender |
