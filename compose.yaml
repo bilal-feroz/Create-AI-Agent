@@ -13,10 +13,13 @@ x-backend: &backend
     APP_MODE: ${APP_MODE:-demo}
     CLOCK_MODE: ${CLOCK_MODE:-simulated}
     SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
-    LLM_MODE: ${LLM_MODE:-fixture}
+    LLM_MODE: ${LLM_MODE:-auto}
     LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
     LLM_MODEL: ${LLM_MODEL:-claude-opus-5-6}
     LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_READINGS_PER_DAY: ${LLM_READINGS_PER_DAY:-200}
+    LLM_READINGS_PER_VISITOR: ${LLM_READINGS_PER_VISITOR:-20}
+    DEMOS_PER_VISITOR: ${DEMOS_PER_VISITOR:-30}
     ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
