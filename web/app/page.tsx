@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { useEvening } from "@/components/room/evening";
-import { Button, Problem } from "@/components/ui";
+import { Button, linkStyle, Problem } from "@/components/ui";
 import { call, homeOf, sessions, type Scenario, type Session } from "@/lib/api";
 import { clock } from "@/lib/format";
 
@@ -14,10 +14,38 @@ const ZONE = "Asia/Dubai";
 const STEPS = [
   ["Watch the agent work", "It makes the offers, someone drops out, and it finds another way before the venue closes. It takes about two minutes."],
   ["Ask it why", "Every choice opens its reasons, and the options it turned down with what was wrong with each"],
-  ["Be one of the people", "Under Synthetic demo, open the page of a supplier, a recipient or a driver, also on your phone"],
+  ["Be one of the people", "Under “Play a person”, open the page of a supplier, a recipient or a driver, also on your phone"],
   ["Cancel in your own words", "Write to the agent as a recipient. It reads the message, says what it understood, and asks before it acts."],
   ["Add material from a message", "On a supplier's page, add a lot and see which words each fact came from"],
+  ["Try to break it", "Open “Stress test”. Ten attacks run against a real copy, and sixty evenings go wrong on purpose."],
 ] as const;
+
+/** Published prices next to our own guess, so nobody takes one for the other. Read on 1 and 2 January 2027. */
+const MONEY = [
+  {
+    what: "Our price",
+    text: "AED 5,000 per event for an organiser, or AED 750 a month for a stand contractor. The recipient pays the transport.",
+    source: "Our estimate. No customer has confirmed it yet",
+  },
+  {
+    what: "One hour too late",
+    text: "AED 7,000 for each hall that is not handed back in time",
+    source: "ADNEC Centre Abu Dhabi, handbook for organisers, 2026",
+    href: "https://adnec0venues0db.blob.core.windows.net/adnec-centre-ad/assets/adnec-centre-abu-dhabi-a-z-organiser-handbook---27.01.2026.pdf",
+  },
+  {
+    what: "The same work by hand",
+    text: "EUR 240 for each of the first ten pallets, and from EUR 500 for a one-page report. The binding offer comes two weeks or more before the event.",
+    source: "Trash Galore, Germany, price list 2026",
+    href: "https://media.koelnmesse.io/orgatec2021/redaktionell/orgatec/downloads/pdf/trash-galore_pricing-guide-2026_en.pdf",
+  },
+  {
+    what: "What does not pay for it",
+    text: "Landfill fees. At AED 100 per tonne, 156 kg saves about AED 16.",
+    source: "Dubai Executive Council Resolution 58 of 2017",
+    href: "https://dlp.dubai.gov.ae/Legislation%20Reference/2017/Executive%20Council%20Resolution%20No.%20(58)%20of%202017.html",
+  },
+];
 
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
@@ -121,6 +149,34 @@ export default function Page() {
               </li>
             ))}
           </ol>
+        </section>
+        <section aria-label="Who would pay" className={`${PAGE} mt-14 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]`}>
+          <div>
+            <h2 className="font-sign text-[36px] leading-10 font-bold">Who would pay</h2>
+            <p className="mt-3 max-w-[400px] text-soft">
+              The organiser or the stand contractor. A hall that is cleared late costs them money, and the plan they made
+              before the event no longer fits once somebody cancels.
+            </p>
+          </div>
+          <dl className="num divide-y divide-line border-y border-line">
+            {MONEY.map(({ what, text, source, href }) => (
+              <div key={what} className="grid items-baseline gap-x-4 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <dt className="font-semibold">{what}</dt>
+                <dd>
+                  {text}
+                  <span className="mt-1 block text-sm text-soft">
+                    {href ? (
+                      <a href={href} target="_blank" rel="noreferrer" className={linkStyle}>
+                        {source}
+                      </a>
+                    ) : (
+                      source
+                    )}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
     </>

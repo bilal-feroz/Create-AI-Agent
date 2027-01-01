@@ -53,8 +53,7 @@ export default function Page() {
       <Part title="How long it is kept">
         <p>
           A copy of the demo is deleted about a day after it was opened, with everything in it. To delete it sooner,
-          follow &ldquo;Everyone&rsquo;s pages, and start over&rdquo; in the control room and choose &ldquo;Reset this
-          scenario&rdquo;. Backups of the hosting company can hold deleted data for some days longer.
+          open &ldquo;Play a person&rdquo; in the control room and choose &ldquo;Reset this scenario&rdquo;. Backups of the hosting company can hold deleted data for some days longer.
         </p>
       </Part>
 
