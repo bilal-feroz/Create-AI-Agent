@@ -5998,6 +5998,17 @@
     ],
     "title": "PolicyView"
    },
+   "ProposalKind": {
+    "type": "string",
+    "enum": [
+     "ACCEPT",
+     "DECLINE",
+     "CANCEL",
+     "CHANGE"
+    ],
+    "title": "ProposalKind",
+    "description": "What the agent understood from someone's own words."
+   },
    "ProposalView": {
     "properties": {
      "id": {
@@ -6983,6 +6994,10 @@
      "lot": {
       "type": "string",
       "title": "Lot"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/ProposalKind",
+      "default": "CANCEL"
      },
      "message": {
       "type": "string",

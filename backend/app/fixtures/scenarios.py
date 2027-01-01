@@ -5,6 +5,7 @@ from types import ModuleType
 
 from pydantic import BaseModel
 
+from app.domain.enums import ProposalKind
 from app.fixtures import ballroom, canonical, majlis, stage
 
 
@@ -13,6 +14,7 @@ class Trouble(BaseModel):
 
     handle: str
     lot: str
+    kind: ProposalKind = ProposalKind.CANCEL
     message: str
     summary: str
 
@@ -57,7 +59,8 @@ SCENARIOS = [
         "ballroom", ballroom, "Hotel ballroom", "Grand ballroom",
         "Lunch is over and a wedding needs the room tonight",
         Trouble(
-            handle="community-hall", lot="R", summary="The buyer of the tables can only receive later",
+            handle="community-hall", lot="R", kind=ProposalKind.CHANGE,
+            summary="The buyer of the tables can only receive later",
             message="We can only receive the tables after 18:00, our crew is still building the stage.",
         ),
     ),
@@ -65,7 +68,7 @@ SCENARIOS = [
         "majlis", majlis, "Desert majlis", "Dune camp",
         "The camp has to be off the sand before the heat",
         Trouble(
-            handle="desert-lodge", lot="W", summary="The only other buyer is far away and costs more",
+            handle="desert-lodge", lot="W", summary="The buyer of the screens cancels, the next one is far away",
             message="The lodge has no room for the screens any more. Please cancel the delivery.",
         ),
     ),

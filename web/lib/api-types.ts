@@ -1924,6 +1924,12 @@ export interface components {
             allowed_categories: string[];
         };
         /**
+         * ProposalKind
+         * @description What the agent understood from someone's own words.
+         * @enum {string}
+         */
+        ProposalKind: "ACCEPT" | "DECLINE" | "CANCEL" | "CHANGE";
+        /**
          * ProposalView
          * @description What the agent understood from someone's own words, until they confirm it.
          */
@@ -2290,6 +2296,8 @@ export interface components {
             handle: string;
             /** Lot */
             lot: string;
+            /** @default CANCEL */
+            kind: components["schemas"]["ProposalKind"];
             /** Message */
             message: string;
             /** Summary */

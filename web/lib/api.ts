@@ -16,6 +16,8 @@ export type Submission = Schemas["SubmissionView"];
 export type Metrics = Schemas["Metrics"];
 export type Persona = Schemas["Persona"];
 export type Example = Schemas["Example"];
+export type Scenario = Schemas["Scenario"];
+export type Policy = Schemas["PolicyView"];
 export type Ack = Schemas["Ack"];
 
 /** `joined` is set for someone who came in by scanning a code. */
