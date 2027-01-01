@@ -1,38 +1,58 @@
 import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from app.agent.extraction import bounded
 from app.agent.extraction.draft import Day, Draft
-from app.config import Settings, get_settings
+from app.config import get_settings
+
+if TYPE_CHECKING:
+    from app.agent.extraction.provider import ClaudeProvider
 
 LIMIT_REACHED = "The model has read its limit of messages for today, so fixed rules read this one."
 
 
-def read_text(kind: str, text: str, day: Day) -> Draft:
-    """Turn a message into a draft. Call this outside any database transaction."""
-    settings = get_settings()
-    return _read_live(kind, text, day, settings) if settings.llm_mode == "live" else bounded.read(kind, text, day)
+class DayUsedUp(Exception):
+    """The model has read as much in the last 24 hours as the settings allow."""
 
 
-def _read_live(kind: str, text: str, day: Day, settings: Settings) -> Draft:
+def metered[Result](
+    kind: str, use: Callable[["ClaudeProvider"], Result], worked: Callable[[Result], bool]
+) -> Result:
+    """Book one reading, run it and note what it used. Call this outside any database transaction."""
     # The provider SDK takes seconds to import and fixture mode never needs it.
-    from app.agent.extraction import ledger, live
+    from app.agent.extraction import ledger
+    from app.agent.extraction.provider import ClaudeProvider
 
+    settings = get_settings()
     call = ledger.start(kind, settings.llm_model, settings.llm_readings_per_day)
     if call is None:
-        draft = bounded.read(kind, text, day)
-        draft.questions.insert(0, LIMIT_REACHED)
-        return draft
-    provider = live.ClaudeProvider(settings)
+        raise DayUsedUp
+    provider = ClaudeProvider(settings)
     started = time.perf_counter()
-    draft = live.read(kind, text, day, provider)
+    result = use(provider)
     ledger.finish(
         call,
-        ok=not draft.parser.endswith(":failed"),
+        ok=worked(result),
         input_tokens=provider.input_tokens,
         output_tokens=provider.output_tokens,
         duration_ms=round((time.perf_counter() - started) * 1000),
     )
-    return draft
+    return result
 
 
-__all__ = ["Day", "Draft", "read_text"]
+def read_text(kind: str, text: str, day: Day) -> Draft:
+    """Turn a message into a draft. Call this outside any database transaction."""
+    if get_settings().llm_mode != "live":
+        return bounded.read(kind, text, day)
+    from app.agent.extraction import live
+
+    try:
+        return metered(kind, lambda p: live.read(kind, text, day, p), lambda d: not d.parser.endswith(":failed"))
+    except DayUsedUp:
+        draft = bounded.read(kind, text, day)
+        draft.questions.insert(0, LIMIT_REACHED)
+        return draft
+
+
+__all__ = ["Day", "DayUsedUp", "Draft", "metered", "read_text"]

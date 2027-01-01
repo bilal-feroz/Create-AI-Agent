@@ -82,7 +82,7 @@ def _numbers(text: str, pattern: re.Pattern, convert) -> list[Reading]:
     return out
 
 
-def _hhmm(m: re.Match, first: int = 1, half: str | None = None) -> str | None:
+def hhmm(m: re.Match, first: int = 1, half: str | None = None) -> str | None:
     """The CLOCK that starts at this group on the 24 hour clock. None if it could be morning or evening."""
     long_hour, minute, long_half, short_hour, short_half = m.groups()[first - 1 : first - 1 + CLOCK_GROUPS]
     hour, half = long_hour or short_hour, long_half or short_half or half
@@ -94,8 +94,8 @@ def _hhmm(m: re.Match, first: int = 1, half: str | None = None) -> str | None:
 
 
 def _times(text: str, pattern: re.Pattern, day: Day) -> list[Reading]:
-    found = [(m, _hhmm(m)) for m in pattern.finditer(text)]
-    return [Reading(day.at(hhmm), m.start(), m.end()) for m, hhmm in found if hhmm]
+    found = [(m, hhmm(m)) for m in pattern.finditer(text)]
+    return [Reading(day.at(time), m.start(), m.end()) for m, time in found if time]
 
 
 def _range(text: str, pattern: re.Pattern, day: Day) -> tuple[list[Reading], list[Reading]]:
@@ -103,9 +103,9 @@ def _range(text: str, pattern: re.Pattern, day: Day) -> tuple[list[Reading], lis
     starts, ends = [], []
     for m in pattern.finditer(text):
         half = m[CLOCK_GROUPS + 3] or m[CLOCK_GROUPS + 5]
-        for out, hhmm in ((starts, _hhmm(m, half=half)), (ends, _hhmm(m, CLOCK_GROUPS + 1))):
-            if hhmm:
-                out.append(Reading(day.at(hhmm), m.start(), m.end()))
+        for out, time in ((starts, hhmm(m, half=half)), (ends, hhmm(m, CLOCK_GROUPS + 1))):
+            if time:
+                out.append(Reading(day.at(time), m.start(), m.end()))
     return starts, ends
 
 

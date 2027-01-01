@@ -6,7 +6,7 @@ import anthropic
 import httpx2
 import pytest
 
-from app.agent.extraction import LIMIT_REACHED, bounded, check, live, read_text
+from app.agent.extraction import LIMIT_REACHED, bounded, check, live, provider, read_text
 from app.agent.extraction.draft import Day
 from app.config import Settings, get_settings
 from app.fixtures import canonical as fx
@@ -23,7 +23,7 @@ FACTS = {"facts": [{"field": "quantity", "value": "8", "quote": "8 plywood panel
 def model(monkeypatch):
     """A stand-in server behind the real client library. Returns the requests it got."""
     seen = []
-    state = {"stop_reason": "end_turn", "text": json.dumps(FACTS), "model": "claude-opus-5-6"}
+    state = {"stop_reason": "end_turn", "text": json.dumps(FACTS), "model": "claude-sonnet-5-6"}
 
     def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append({"headers": request.headers, "body": json.loads(request.content)})
@@ -44,7 +44,7 @@ def model(monkeypatch):
     def client(**kwargs):
         return real(**kwargs, http_client=httpx2.Client(transport=httpx2.MockTransport(answer)))
 
-    monkeypatch.setattr(live.anthropic, "Anthropic", client)
+    monkeypatch.setattr(provider.anthropic, "Anthropic", client)
     monkeypatch.setattr(get_settings(), "llm_mode", "live")
     monkeypatch.setattr(get_settings(), "llm_api_key", "test-key")
     seen_state = type("Model", (), {"requests": seen, "set": staticmethod(state.update)})
@@ -63,12 +63,12 @@ def calls():
 
 
 def test_the_request_asks_for_our_schema_and_a_fallback(model):
-    provider = live.ClaudeProvider(Settings(llm_api_key="test-key"))
-    draft = live.read("lot", TEXT, DAY, provider)
+    draft = live.read("lot", TEXT, DAY, live.ClaudeProvider(Settings(llm_api_key="test-key")))
     assert draft.fields["quantity"]["value"] == 8
     sent = model.requests[0]
-    assert sent["body"]["model"] == "claude-opus-5-6" and sent["body"]["fallbacks"] == "default"
+    assert sent["body"]["model"] == "claude-sonnet-5-6" and sent["body"]["fallbacks"] == "default"
     assert "server-side-fallback-2026-07-01" in sent["headers"]["anthropic-beta"]
+    assert sent["body"]["output_config"]["effort"] == "high"
     assert sent["body"]["output_config"]["format"]["schema"]["required"] == ["facts"]
     assert TEXT in sent["body"]["messages"][0]["content"]
 
@@ -79,7 +79,7 @@ def test_the_label_names_the_model_that_really_answered(model):
     assert draft.parser == "live:claude-opus-4-8"
 
 
-@pytest.mark.parametrize("reason", ["refusal", "max_tokens", "schema_enforcement_failed"])
+@pytest.mark.parametrize("reason", ["refusal", "max_tokens"])
 def test_an_unusable_answer_is_paid_for_but_never_used(model, empty_ledger, reason):
     model.set(stop_reason=reason)
     draft = read_text("lot", TEXT, DAY)
@@ -88,17 +88,18 @@ def test_an_unusable_answer_is_paid_for_but_never_used(model, empty_ledger, reas
     assert (call.outcome, call.input_tokens, call.output_tokens) == ("FAILED", 900, 120)
 
 
-def test_broken_json_is_tried_once_more_and_both_answers_are_counted(model, empty_ledger):
-    model.set(text="{")
+@pytest.mark.parametrize("answer", [{"text": "{"}, {"stop_reason": "schema_enforcement_failed"}], ids=str)
+def test_a_broken_answer_is_tried_once_more_and_both_are_counted(model, empty_ledger, answer):
+    model.set(**answer)
     assert read_text("lot", TEXT, DAY).parser.endswith(":failed")
     (call,) = calls()
     assert (len(model.requests), call.input_tokens, call.output_tokens) == (2, 1800, 240)
 
 
 def test_every_reading_is_booked_without_the_text(model, empty_ledger):
-    assert read_text("lot", TEXT, DAY).parser == "live:claude-opus-5-6"
+    assert read_text("lot", TEXT, DAY).parser == "live:claude-sonnet-5-6"
     (call,) = calls()
-    assert (call.kind, call.model, call.outcome) == ("lot", "claude-opus-5-6", "READ")
+    assert (call.kind, call.model, call.outcome) == ("lot", "claude-sonnet-5-6", "READ")
     assert (call.input_tokens, call.output_tokens) == (900, 120) and call.duration_ms >= 0
     assert set(ModelCall.__table__.columns.keys()) == {
         "id", "created_at", "kind", "model", "outcome", "input_tokens", "output_tokens", "duration_ms",
@@ -126,10 +127,10 @@ def test_fixed_rules_read_the_examples_and_ask_for_the_rest(example, expected):
 
 def test_the_check_command_compares_the_model_with_the_examples(model, capsys):
     with pytest.raises(SystemExit) as end:
-        check.main()
+        check.main([])
     out = capsys.readouterr().out
     assert end.value.code == 0 and len(model.requests) == len(EXAMPLES)
-    assert "900 tokens in and 120 out" in out and "USD 0.0060" in out
+    assert "900 tokens in and 120 out" in out and "USD 0.0030" in out
 
 
 def test_without_a_key_or_a_sign_in_the_form_stays_usable(model, empty_ledger, monkeypatch, tmp_path):

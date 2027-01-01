@@ -140,6 +140,21 @@ class EvidenceStep(StrEnum):
     INSTALLED = "installed"
 
 
+class ProposalKind(StrEnum):
+    """What the agent understood from someone's own words."""
+
+    ACCEPT = "ACCEPT"
+    DECLINE = "DECLINE"
+    CANCEL = "CANCEL"
+    CHANGE = "CHANGE"
+
+
+class ProposalState(StrEnum):
+    OPEN = "OPEN"
+    CONFIRMED = "CONFIRMED"
+    DISMISSED = "DISMISSED"
+
+
 class TaskType(StrEnum):
     REPLAN = "REPLAN"
     COMMIT_OFFER = "COMMIT_OFFER"

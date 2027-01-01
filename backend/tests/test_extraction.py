@@ -7,7 +7,8 @@ from pydantic import ValidationError
 
 from app.agent.extraction import bounded, live
 from app.agent.extraction.draft import Day
-from app.agent.extraction.live import ModelFact, ModelReading, ProviderError
+from app.agent.extraction.live import ModelFact, ModelReading
+from app.agent.extraction.provider import ProviderError
 from app.agent.replies import classify
 from app.fixtures import canonical as fx
 
@@ -141,7 +142,7 @@ class MockProvider:
     def __init__(self, *answers):
         self.answers = list(answers)
 
-    def read(self, system, prompt):
+    def ask(self, schema, system, content):
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -197,6 +198,10 @@ def test_live_timeout_is_reported_not_faked():
         ("نريد إلغاء الطلب", "possible_cancellation"),
         ("what time does the van arrive?", "question"),
         ("yes thanks", "acknowledgement"),
+        ("we accept", "possible_acceptance"),
+        ("no thank you", "possible_refusal"),
+        ("we can't make it", "possible_cancellation"),
+        ("we can't make it before 8 pm", "counteroffer"),
         ("hmm", "unclear"),
     ],
 )
