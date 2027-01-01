@@ -9,6 +9,7 @@ import { Dispatch } from "@/components/room/dispatch";
 import { History } from "@/components/room/history";
 import { Inventory } from "@/components/room/inventory";
 import { Proof } from "@/components/room/proof";
+import { Stress } from "@/components/room/stress";
 import { Strip } from "@/components/room/strip";
 import { Studio } from "@/components/room/studio";
 import { TopBar } from "@/components/room/top-bar";
@@ -29,11 +30,11 @@ export default function Page() {
 
 /** On a desktop everything fits the window and nothing but the lists scrolls. On a phone the parts stack. */
 const GRID = {
-  // On a tall window the timeline runs under both columns, otherwise only under the venue.
-  Operations: "lg:grid-cols-[minmax(0,1fr)_368px] lg:grid-rows-[minmax(0,1fr)_auto]",
+  Operations: "lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)_auto]",
   Materials: "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]",
   Evidence: "",
   Costs: "",
+  "Stress test": "",
   History: "max-lg:h-[80svh]",
 };
 
@@ -58,17 +59,18 @@ function ControlRoom() {
             <TwinCard hidden={tab !== "Operations" && tab !== "Materials"} moving={moving} />
             {tab === "Operations" && (
               <>
-                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:short:row-span-2">
+                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <Deal />
                   <AgentLog />
                 </div>
-                <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:tall:col-span-2">
+                <div className="min-w-0 lg:col-start-1 lg:row-start-2">
                   <Dispatch />
                 </div>
               </>
             )}
             {tab === "Evidence" && <Proof />}
             {tab === "Costs" && <Costs />}
+            <Stress hidden={tab !== "Stress test"} />
             {tab === "History" && <History />}
           </div>
         </main>

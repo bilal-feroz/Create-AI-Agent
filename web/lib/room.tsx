@@ -1,11 +1,11 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Backup, Event, Lot, Persona, Scenario } from "./api";
+import type { Backup, Event, Lot, Offer, Persona, Scenario } from "./api";
 import type { VenueKey } from "./twin";
 import type { Looked } from "./use-plans";
 
-export const TABS = ["Operations", "Materials", "Evidence", "Costs", "History"] as const;
+export const TABS = ["Operations", "Materials", "Evidence", "Costs", "Stress test", "History"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** What the parts of the control room share. */
@@ -25,7 +25,15 @@ export type Room = {
   openLot: (lotId: string) => void;
   /** What the agent had ready for each trip, kept after the trip is gone. By offer. */
   planned: ReadonlyMap<string, Backup[]>;
-  play: { on: boolean; line: string | null; start: () => void; stop: () => void };
+  play: {
+    on: boolean;
+    line: string | null;
+    start: () => void;
+    stop: () => void;
+    /** A cost that only a person may approve. The film waits for it. */
+    approval: Offer | null;
+    decide: (yes: boolean) => void;
+  };
   studio: { open: boolean; set: (open: boolean) => void };
   settings: Settings;
 };
