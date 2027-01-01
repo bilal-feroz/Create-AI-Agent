@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
-from app.domain import cases
+from app.domain import asks, cases
 from app.domain.context import Ctx
 from app.domain.enums import (
     CaseState,
@@ -136,6 +136,7 @@ def close_clearance(ctx: Ctx) -> bool:
                     "not picked up before clearance closed")  # fmt: skip
             move(shipment, ShipmentState.CANCELLED_PRE_PICKUP)
             cases.settle(ctx, CaseType.PICKUP_MISSED, shipment.id, "Clearance closed")
+    asks.withdraw_all(ctx, "the venue is closed")
     move(ctx.op, OperationState.CLEARANCE_CLOSED)
     ctx.bump()
     ctx.emit("CLEARANCE_CLOSED", ctx.op, "Clearance deadline reached. No more pickups.")

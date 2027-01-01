@@ -5,7 +5,16 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, fun
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.enums import ActorKind, CaseState, CaseType, ProposalKind, ProposalState, TaskState, TaskType
+from app.domain.enums import (
+    ActorKind,
+    AskState,
+    CaseState,
+    CaseType,
+    ProposalKind,
+    ProposalState,
+    TaskState,
+    TaskType,
+)
 from app.persistence.models.base import Base, InOperation, Versioned, one_of, timestamp, uuid_pk
 
 
@@ -106,6 +115,35 @@ class Proposal(InOperation, Base):
     # Whether a trip was found for the change when it was tried out. Null when nothing was tried.
     works: Mapped[bool | None]
     reader: Mapped[str]
+    created_at: Mapped[timestamp]
+    decided_at: Mapped[timestamp | None]
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id"))
+
+
+class Ask(InOperation, Base):
+    """The agent asks one person for one small change, because without it a lot has nowhere to go."""
+
+    __tablename__ = "ask"
+    __table_args__ = (
+        one_of("state", AskState),
+        Index("uq_ask_open_lot", "lot_id", unique=True, postgresql_where=text("state = 'OPEN'")),
+    )
+
+    id: Mapped[uuid_pk]
+    code: Mapped[str]
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material_lot.id"))
+    # The trip that a yes would open.
+    demand_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("demand.id"))
+    slot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("carrier_slot.id"))
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organization.id"))
+    role: Mapped[str]
+    state: Mapped[str] = mapped_column(default=AskState.OPEN)
+    # [{field, label, before, after, value}]
+    changes: Mapped[list] = mapped_column(JSONB, default=list)
+    obstacle: Mapped[str]
+    question: Mapped[str]
+    mass_g: Mapped[int]
+    expires_at: Mapped[timestamp]
     created_at: Mapped[timestamp]
     decided_at: Mapped[timestamp | None]
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id"))

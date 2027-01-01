@@ -1,19 +1,21 @@
 """Plan, check and act. The search runs without locks; its result is only used if nothing changed."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.agent.snapshot import build_snapshot
-from app.domain import cases, offers
+from app.domain import asks, cases, offers
 from app.domain.context import Ctx, active_policy, operation_now
 from app.domain.enums import CaseType, LotState, OperationState, TaskState, TaskType
 from app.domain.reasons import Reason
 from app.persistence.models import MaterialLot, Operation, OutboxTask, PlanEdge, PlanRun
+from app.planner import gap as gap_search
 from app.planner.candidates import closest, feasible_edges, generate, reject_counts
 from app.planner.feasibility import aed
+from app.planner.gap import Gap
 from app.planner.solver import solve_exact
 from app.planner.types import Candidate, PlanResult, Snapshot
 from app.planner.validate import violations
@@ -32,6 +34,8 @@ class Planned:
     snapshot: Snapshot
     candidates: list[Candidate]
     result: PlanResult
+    # Lots with nowhere to go, and what one person could change about that.
+    gaps: dict[str, Gap] = field(default_factory=dict)
 
 
 def compute(session: Session, operation_id: uuid.UUID) -> Planned:
@@ -42,7 +46,11 @@ def compute(session: Session, operation_id: uuid.UUID) -> Planned:
     problems = violations(snapshot, result.edges)
     if problems:
         raise UnsafePlan("; ".join(problems))
-    return Planned(snapshot, candidates, result)
+    asked = asks.so_far(session, operation_id)
+    gaps = gap_search.find(
+        snapshot, candidates, result, already=asked.answered, waiting=asked.waiting, leave=asked.enough
+    )
+    return Planned(snapshot, candidates, result, gaps)
 
 
 def _why_not(candidate: Candidate, result: PlanResult) -> str | None:
@@ -116,20 +124,25 @@ def apply(ctx: Ctx, planned: Planned, trigger: str) -> PlanRun | None:
         offer = offers.create_offer(ctx, edge, run)
         cases.settle(ctx, CaseType.NO_FEASIBLE_ALTERNATIVE, offer.lot_id, f"Offer {offer.code} was made")
     ctx.causation_id = planned_event
-    _escalate(ctx, planned)
+    _escalate(ctx, planned, asks.pursue(ctx, planned.gaps))
     ctx.bump()
     _coalesce(ctx)
     return run
 
 
-def _escalate(ctx: Ctx, planned: Planned) -> None:
-    """Tell a person early about every eligible lot with nowhere to go."""
+def _escalate(ctx: Ctx, planned: Planned, asking: set[uuid.UUID]) -> None:
+    """Tell a person early about every eligible lot with nowhere to go. Not while a question may still help."""
     lots = ctx.session.scalars(
         select(MaterialLot)
         .where(MaterialLot.operation_id == ctx.op.id, MaterialLot.state == LotState.ELIGIBLE_AVAILABLE)
         .order_by(MaterialLot.code)
     )
     for lot in lots:
+        if lot.id in asking:
+            cases.settle(
+                ctx, CaseType.NO_FEASIBLE_ALTERNATIVE, lot.id, "The agent asks someone for a small change"
+            )
+            continue
         near = closest(planned.candidates, str(lot.id))
         if near is None:
             why, codes = "nobody here needs this item type", [Reason.TYPE_MISMATCH]

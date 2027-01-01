@@ -12,6 +12,7 @@ from app.persistence.models import CarrierSlot, Offer, Operation, OperationPolic
 from app.planner.candidates import feasible_edges, generate
 from app.planner.constraints import PlanBuilder
 from app.planner.feasibility import check_match, check_trip
+from app.planner.gap import Gap, smallest
 from app.planner.solver import solve_exact
 from app.planner.types import Edge, Finding, Snapshot
 
@@ -26,6 +27,8 @@ class Outlook:
     edge: Edge | None
     # What stands in the way of the closest trip, if there is none.
     blocked_by: tuple[Finding, ...] = ()
+    # One small change by one person that would still make a trip for this person work.
+    gap: Gap | None = None
 
 
 def _changed(snapshot: Snapshot, offer: Offer, role: Role, slot: CarrierSlot, changes: dict) -> Snapshot:
@@ -100,10 +103,12 @@ def try_out(
     edge = next(filter(mine, result.edges), None)
     if edge is not None:
         return Outlook(False, edge)
+    near = smallest(after, candidates, result, lot_id)
+    gap = near[0] if near and mine(near[0].edge) else None
     if clashing := next((c.edge for c in candidates if c.edge and mine(c)), None):
         code = PlanBuilder(after).blocker(clashing) or Reason.VEHICLE_CONFLICT
-        return Outlook(False, None, (Finding(code, "It clashes with another trip or the budget"),))
+        return Outlook(False, None, (Finding(code, "It clashes with another trip or the budget"),), gap)
     near = [c for c in candidates if c.lot_id == lot_id and mine(c) and c.findings]
     near = [c for c in near if all(f.code != Reason.TYPE_MISMATCH for f in c.findings)]
     closest = min(near, key=lambda c: len(c.findings), default=None)
-    return Outlook(False, None, closest.findings if closest else ())
+    return Outlook(False, None, closest.findings if closest else (), gap)

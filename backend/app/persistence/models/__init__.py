@@ -4,6 +4,7 @@ from app.persistence.models.custody import Evidence, Shipment
 from app.persistence.models.identity import Membership, Organization, User
 from app.persistence.models.intake import Demand, MaterialLot, RawSubmission
 from app.persistence.models.journal import (
+    Ask,
     DomainEvent,
     ExceptionCase,
     IdempotencyRecord,
@@ -19,6 +20,7 @@ from app.persistence.models.transport import CarrierSlot, Vehicle
 
 __all__ = [
     "Acceptance",
+    "Ask",
     "Base",
     "CarrierSlot",
     "Demand",

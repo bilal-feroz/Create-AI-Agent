@@ -155,11 +155,24 @@ class ProposalState(StrEnum):
     DISMISSED = "DISMISSED"
 
 
+class AskState(StrEnum):
+    """A question from the agent to one person."""
+
+    OPEN = "OPEN"
+    AGREED = "AGREED"
+    REFUSED = "REFUSED"
+    # Nobody answered in time.
+    LAPSED = "LAPSED"
+    # The agent took it back, because the situation changed.
+    WITHDRAWN = "WITHDRAWN"
+
+
 class TaskType(StrEnum):
     REPLAN = "REPLAN"
     COMMIT_OFFER = "COMMIT_OFFER"
     EXPIRE_OFFER = "EXPIRE_OFFER"
     REMIND_ACCEPTANCES = "REMIND_ACCEPTANCES"
+    EXPIRE_ASK = "EXPIRE_ASK"
     PREPARE_PICKUP = "PREPARE_PICKUP"
     CHECK_PICKUP = "CHECK_PICKUP"
     CHECK_RECEIPT = "CHECK_RECEIPT"

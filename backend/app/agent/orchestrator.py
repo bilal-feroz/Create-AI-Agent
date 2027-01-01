@@ -2,10 +2,10 @@
 
 from collections.abc import Callable
 
-from app.domain import custody, messages, offers, operations
+from app.domain import asks, custody, messages, offers, operations
 from app.domain.context import Ctx
 from app.domain.enums import ActorKind, OfferState, ShipmentState, TaskType
-from app.persistence.models import Offer, OutboxTask, Shipment
+from app.persistence.models import Ask, Offer, OutboxTask, Shipment
 
 Handler = Callable[[Ctx, OutboxTask], None]
 
@@ -16,6 +16,10 @@ def commit_offer(ctx: Ctx, task: OutboxTask) -> None:
 
 def expire_offer(ctx: Ctx, task: OutboxTask) -> None:
     offers.expire(ctx, ctx.session.get(Offer, task.entity_id))
+
+
+def expire_ask(ctx: Ctx, task: OutboxTask) -> None:
+    asks.expire(ctx, ctx.session.get(Ask, task.entity_id))
 
 
 def remind_acceptances(ctx: Ctx, task: OutboxTask) -> None:
@@ -65,6 +69,7 @@ HANDLERS: dict[TaskType, tuple[ActorKind, Handler]] = {
     TaskType.COMMIT_OFFER: (ActorKind.AGENT, commit_offer),
     TaskType.PREPARE_PICKUP: (ActorKind.AGENT, prepare_pickup),
     TaskType.EXPIRE_OFFER: (ActorKind.TIMER, expire_offer),
+    TaskType.EXPIRE_ASK: (ActorKind.TIMER, expire_ask),
     TaskType.REMIND_ACCEPTANCES: (ActorKind.TIMER, remind_acceptances),
     TaskType.CHECK_PICKUP: (ActorKind.TIMER, check_pickup),
     TaskType.CHECK_RECEIPT: (ActorKind.TIMER, check_receipt),

@@ -7,11 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.enums import ShipmentState, TaskState, TaskType
-from app.persistence.models import Offer, Operation, OutboxTask, Shipment
+from app.persistence.models import Ask, Offer, Operation, OutboxTask, Shipment
 
 LABELS = {
     TaskType.EXPIRE_OFFER: "Unanswered offers expire",
     TaskType.REMIND_ACCEPTANCES: "Reminders go out",
+    TaskType.EXPIRE_ASK: "The agent stops waiting for an answer",
     TaskType.CHECK_PICKUP: "Latest safe pickup passes",
     TaskType.CHECK_RECEIPT: "Missing receipts are chased",
     TaskType.CLOSE_CLEARANCE: "Clearance closes",
@@ -52,6 +53,8 @@ def _still_matters(session: Session, op: Operation, task: OutboxTask) -> bool:
         return task.due_at == op.clearance_deadline
     if task.type in (TaskType.EXPIRE_OFFER, TaskType.REMIND_ACCEPTANCES):
         return session.get(Offer, task.entity_id).state == "PENDING_ACCEPTANCES"
+    if task.type == TaskType.EXPIRE_ASK:
+        return session.get(Ask, task.entity_id).state == "OPEN"
     if task.type == TaskType.CHECK_PICKUP:
         return session.get(Shipment, task.entity_id).state == ShipmentState.READY_FOR_PICKUP
     if task.type == TaskType.CHECK_RECEIPT:

@@ -34,6 +34,8 @@ TEMPLATES = {
     "in_custody": "Lot {lot} left {gate} at {now}. Expected delivery {delivery}.",
     "received": "Lot {lot} was received and its next use is confirmed against {reference}.",
     "reply_info": "{text}",
+    "ask": "{text} Nothing changes unless you say yes. Answer by {expires}.",
+    "ask_closed": "You do not have to answer the question about lot {lot} any more: {reason}.",
 }
 
 
