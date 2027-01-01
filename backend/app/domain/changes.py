@@ -9,21 +9,12 @@ from app.domain.context import Ctx
 from app.domain.enums import Role, SlotState
 from app.domain.errors import Conflict
 from app.domain.facts import DemandFacts, LotFacts, SlotFacts
+from app.domain.wording import Words
 from app.persistence.models import CarrierSlot, Demand, MaterialLot
 from app.planner.feasibility import aed
 from app.planner.types import Edge
 
-LABELS = {
-    "ready_from": "Ready from",
-    "available_until": "Collect before",
-    "asking_price_fils": "Price for the lot",
-    "receive_from": "Receive from",
-    "receive_until": "Receive until",
-    "max_landed_cost_fils": "Most you pay, with delivery",
-    "loading_start": "Loading starts",
-    "quote_fils": "Price for the trip",
-    "quantity": "Number of items",
-}
+ENGLISH = Words()
 TIMES = {"ready_from", "available_until", "receive_from", "receive_until", "loading_start"}
 
 
@@ -41,7 +32,7 @@ def record(ctx: Ctx, name: str, before: object, after: object) -> dict:
     """What is stored and shown about one changed fact."""
     return {
         "field": name,
-        "label": LABELS[name],
+        "label": ENGLISH.label(name),
         "before": shown(ctx, name, before),
         "after": shown(ctx, name, after),
         "value": after.isoformat() if isinstance(after, datetime) else after,
@@ -49,18 +40,19 @@ def record(ctx: Ctx, name: str, before: object, after: object) -> dict:
 
 
 def in_words(changes: list[dict]) -> str:
-    return ", ".join(f"{c['label'].lower()} {c['after']} instead of {c['before']}" for c in changes)
+    return ENGLISH.in_words(changes)
 
 
-def trip(ctx: Ctx, edge: Edge, role: Role) -> str:
+def trip(ctx: Ctx, edge: Edge, role: Role, words: Words = ENGLISH) -> str:
     """What a trip means for one side, without the prices of the others."""
-    pickup = f"{ctx.local(edge.pickup_start)} to {ctx.local(edge.pickup_end)}"
-    delivery = f"{ctx.local(edge.delivery_start)} to {ctx.local(edge.delivery_end)}"
-    return {
-        Role.SUPPLIER: f"pickup {pickup}, {aed(edge.lot_price_fils)} for the lot",
-        Role.RECIPIENT: f"delivery {delivery}, {aed(edge.landed_fils)} in total",
-        Role.CARRIER: f"load {pickup}, deliver {delivery}, {aed(edge.carrier_quote_fils)} for the trip",
-    }[role]
+    return words.say(
+        f"trip_{role}",
+        pickup=f"{ctx.local(edge.pickup_start)} to {ctx.local(edge.pickup_end)}",
+        delivery=f"{ctx.local(edge.delivery_start)} to {ctx.local(edge.delivery_end)}",
+        lot_price=aed(edge.lot_price_fils),
+        landed=aed(edge.landed_fils),
+        quote=aed(edge.carrier_quote_fils),
+    )
 
 
 def merged(row: MaterialLot | Demand | CarrierSlot, values: dict):

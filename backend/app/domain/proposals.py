@@ -26,36 +26,11 @@ from app.domain.enums import (
 )
 from app.domain.errors import Conflict, NotFound
 from app.domain.reasons import Reason
+from app.domain.wording import NO_PARTNER, OBSTACLES, WHOM, YOU, Words
 from app.persistence.models import CarrierSlot, Demand, MaterialLot, Message, Offer, Proposal
 from app.planner.feasibility import aed
 
-MONEY = {
-    Role.SUPPLIER: "You get {lot_price} for the whole lot.",
-    Role.RECIPIENT: "The total is {landed}: {lot_price} for the items and {quote} for transport.",
-    Role.CARRIER: "You get {quote} for the trip.",
-}
-ANSWERS = {
-    Topic.PICKUP_TIME: "Pickup is planned from {pickup} at gate {gate}.",
-    Topic.DELIVERY_TIME: "Delivery is planned from {delivery} at {destination}.",
-    Topic.PLACE: "The items go from gate {gate} to {destination}.",
-    Topic.ITEMS: "It is {quantity} × {item}, {mass} kg together.",
-    Topic.VEHICLE: "Vehicle {vehicle} brings the items.",
-    Topic.ANSWER_DEADLINE: "Answers are due by {expires}.",
-}
-# What stands in the way, without the numbers of the other side.
-OBSTACLES = {
-    Reason.COST_CAP: "the total would be more than the buyer or the event can pay",
-    Reason.NO_RECEIVING_WINDOW: "it would arrive outside the hours when someone can receive it",
-    Reason.PICKUP_WINDOW: "the vehicle would load before the items are ready or after they must be gone",
-    Reason.DEADLINE_BUFFER: "loading would end too close to the clearance time",
-    Reason.SLOT_UNAVAILABLE: "the vehicle would be back too late",
-    Reason.INSUFFICIENT_DECISION_WINDOW: "there is too little time left for everyone to answer",
-    Reason.QUOTE_EXPIRED: "the price of the vehicle is no longer valid",
-    Reason.LOT_TOO_LARGE: "there are more items than the buyer needs",
-    Reason.GATE_NOT_AUTHORIZED: "another vehicle is loading at the gate then",
-    Reason.VEHICLE_CONFLICT: "the vehicle is busy with another trip then",
-}
-UNCHANGED = "Nothing has changed yet."
+ENGLISH = Words()
 
 
 @dataclass(frozen=True)
@@ -73,20 +48,23 @@ def _row(ctx: Ctx, offer: Offer, role: Role) -> MaterialLot | Demand | CarrierSl
     return {Role.SUPPLIER: lot, Role.RECIPIENT: demand, Role.CARRIER: slot}[role]
 
 
-def _terms(ctx: Ctx, offer: Offer, role: Role) -> dict[Topic, str]:
+def _terms(ctx: Ctx, offer: Offer, role: Role, words: Words = ENGLISH) -> dict[Topic, str]:
     """The offer as this side may see it."""
     values = {**messages.facts(ctx, offer), "vehicle": offer.terms["vehicle"]}
-    return {topic: text.format(**values) for topic, text in {**ANSWERS, Topic.COST: MONEY[role]}.items()}
+    topics = [t for t in Topic if t not in (Topic.OTHER, Topic.COST)]
+    return {**{t: words.say(t, **values) for t in topics}, Topic.COST: words.say(f"{Topic.COST}_{role}", **values)}
 
 
-def _standing(ctx: Ctx, offer: Offer, role: Role) -> str:
+def _standing(ctx: Ctx, offer: Offer, role: Role, words: Words = ENGLISH) -> str:
     if offer.state == OfferState.COMMITTED:
-        return f"{offer.code} is booked."
-    if offer.state not in offers.OPEN:
-        return f"{offer.code} is closed."
-    if role in offers.acceptances(ctx, offer):
-        return f"You accepted {offer.code}. It is waiting for the others."
-    return f"{offer.code} is waiting for your answer until {ctx.local(offer.expires_at)}."
+        name = "booked"
+    elif offer.state not in offers.OPEN:
+        name = "closed"
+    elif role in offers.acceptances(ctx, offer):
+        name = "accepted"
+    else:
+        name = "waiting"
+    return words.say(name, code=offer.code, until=ctx.local(offer.expires_at))
 
 
 def situation(ctx: Ctx, offer: Offer) -> Situation | None:
@@ -107,40 +85,39 @@ def situation(ctx: Ctx, offer: Offer) -> Situation | None:
         deadline=local(ctx.op.clearance_deadline),
         offer={**_terms(ctx, offer, role), "state": _standing(ctx, offer, role)},
         current={name: local(getattr(row, name)) for name in CHANGEABLE[role]},
+        due=local(offer.delivery_start if role == Role.RECIPIENT else offer.pickup_start),
     )
 
 
-def respond(ctx: Ctx, offer: Offer | None, read: Understanding) -> Response:
-    role = ctx.actor.role
+def respond(ctx: Ctx, offer: Offer | None, read: Understanding, language: str = "en") -> Response:
+    words, role = Words(language), ctx.actor.role
     at = situation(ctx, offer) if offer else None
     if at is None:
-        return Response(f"Thanks. The coordinator can see your message. {UNCHANGED}", "sent a message")
+        return Response(words.say("seen", "unchanged"), "sent a message")
     if read.intent == Intent.QUESTION:
-        return _answer(ctx, offer, role, read.topic)
+        return _answer(ctx, offer, role, read.topic, words)
     if not offers.can_undo(ctx, offer):
-        return _too_late(ctx, offer, read.intent)
+        return _too_late(ctx, offer, read.intent, words)
 
     answered = role in offers.acceptances(ctx, offer)
     waiting = offer.state == OfferState.PENDING_ACCEPTANCES and not answered and ctx.now < offer.expires_at
-    standing = _standing(ctx, offer, role)
-    terms = " ".join(_terms(ctx, offer, role)[t] for t in _SHOWN[role])
+    standing = _standing(ctx, offer, role, words)
     if read.intent == Intent.ACCEPT:
         if not waiting:
-            return Response(f"{standing} You do not have to do anything now.", "agrees")
-        text = f"It sounds like you accept {offer.code}. {terms} Confirm, and your answer counts. {UNCHANGED}"
+            return Response(f"{standing} {words.say('nothing_to_do')}", "agrees")
+        text = words.say("accept", "unchanged", code=offer.code, terms=_shown(ctx, offer, role, words))
         return Response(text, "seems to accept it", ProposalKind.ACCEPT)
     if read.intent == Intent.DECLINE and waiting:
-        text = f"It sounds like you do not want {offer.code}. Confirm, and the agent looks for someone else."
-        return Response(f"{text} {UNCHANGED}", "seems to refuse it", ProposalKind.DECLINE)
+        text = words.say("decline", "unchanged", code=offer.code)
+        return Response(text, "seems to refuse it", ProposalKind.DECLINE)
     if read.intent in (Intent.CANCEL, Intent.DECLINE):
-        text = f"It sounds like you want to cancel {offer.code}. Confirm, and the agent looks for a replacement."
-        return Response(f"{text} {UNCHANGED}", "may want to cancel it", ProposalKind.CANCEL)
+        text = words.say("cancel", "unchanged", code=offer.code)
+        return Response(text, "may want to cancel it", ProposalKind.CANCEL)
     if read.intent == Intent.CHANGE:
-        return _change(ctx, offer, at, read)
+        return _change(ctx, offer, at, read, words)
     if read.intent == Intent.NOTED:
-        return Response(f"Thanks. {standing}", "sent thanks or a short note")
-    text = f"I could not tell what you want to do. {UNCHANGED} Write it in other words, or use the buttons."
-    return Response(text, "wrote something unclear")
+        return Response(f"{words.say('thanks')} {standing}", "sent thanks or a short note")
+    return Response(words.say("unclear", "unchanged", "other_words"), "wrote something unclear")
 
 
 # The facts that decide whether someone wants the offer.
@@ -151,86 +128,88 @@ _SHOWN = {
 }
 
 
-def _answer(ctx: Ctx, offer: Offer, role: Role, topic: Topic) -> Response:
-    standing = _standing(ctx, offer, role)
+def _shown(ctx: Ctx, offer: Offer, role: Role, words: Words) -> str:
+    terms = _terms(ctx, offer, role, words)
+    return " ".join(terms[t] for t in _SHOWN[role])
+
+
+def _answer(ctx: Ctx, offer: Offer, role: Role, topic: Topic, words: Words) -> Response:
+    standing = _standing(ctx, offer, role, words)
     if topic == Topic.OTHER:
-        text = "I can only answer about the times, places, items and costs of this offer. The coordinator can see"
-        return Response(f"{text} your question. {standing}", "asked something the agent cannot answer")
-    return Response(f"{_terms(ctx, offer, role)[topic]} {standing}", f"asked about the {topic.replace('_', ' ')}")
+        return Response(f"{words.say('only_this_offer')} {standing}", "asked something the agent cannot answer")
+    text = _terms(ctx, offer, role, words)[topic]
+    return Response(f"{text} {standing}", f"asked about the {topic.replace('_', ' ')}")
 
 
-def _too_late(ctx: Ctx, offer: Offer, intent: Intent) -> Response:
+def _too_late(ctx: Ctx, offer: Offer, intent: Intent, words: Words) -> Response:
     if offer.state != OfferState.COMMITTED:
-        text = f"{offer.code} is closed, so there is nothing to change. Newer offers are on this page."
-        return Response(text, "wrote about a closed offer")
-    text = "The items are already being handed over, so the agent cannot change this any more."
+        return Response(words.say("offer_over", code=offer.code), "wrote about a closed offer")
+    said = ["handover"]
     if intent in (Intent.CANCEL, Intent.CHANGE, Intent.DECLINE):
         cases.open_case(
             ctx, CaseType.MESSAGE_NEEDS_ACTION, offer, lot_id=offer.lot_id, role=Role.COORDINATOR,
             summary=f"{ctx.actor.name} wants to change {offer.code} after the handover started",
             suggestion="Read the message and call them",
         )  # fmt: skip
-        text += " The coordinator has been told."
-    return Response(text, "wrote during the handover")
+        said.append("told")
+    return Response(words.say(*said), "wrote during the handover")
 
 
-def _change(ctx: Ctx, offer: Offer, at: Situation, read: Understanding) -> Response:
+def _change(ctx: Ctx, offer: Offer, at: Situation, read: Understanding, words: Words) -> Response:
     values = {name: changes.typed(name, r.value) for name, r in read.changes.items()}
     values = {name: value for name, value in values.items() if value != at.current[name]}
     if not values:
-        text = f"I understood that something has to be different, but not what. {UNCHANGED}"
-        return Response(f"{text} Which time, price or number do you need?", "asks for a change, but not which")
+        text = words.say("what_changes", "unchanged", "which_value")
+        return Response(text, "asks for a change, but not which")
     wanted = [changes.record(ctx, name, at.current[name], value) for name, value in values.items()]
     what = changes.in_words(wanted)
-    understood = f"I understood: {what}."
+    understood = words.say("understood", what=words.in_words(wanted))
+    unchanged = words.say("unchanged")
     row = _row(ctx, offer, at.role)
     try:
         changes.merged(row, values)
     except ValidationError:
-        fix, others = "Please check them.", [n for n in CHANGEABLE[at.role][:2] if n not in values]
+        fix, others = words.say("check"), [n for n in CHANGEABLE[at.role][:2] if n not in values]
         if at.role == Role.CARRIER:
-            fix = f"The vehicle is free from {ctx.local(row.block_start)} to {ctx.local(row.block_end)}."
+            fix = words.say("vehicle_free", start=ctx.local(row.block_start), end=ctx.local(row.block_end))
         elif len(others) == 1:
-            other = others[0]
-            now = changes.shown(ctx, other, at.current[other])
-            fix = f"{changes.LABELS[other]} is still {now}. What should that be instead?"
-        text = f"{understood} That does not fit with the other times or numbers I have. {fix} {UNCHANGED}"
+            now = changes.shown(ctx, others[0], at.current[others[0]])
+            fix = words.say("still", label=words.label(others[0]), now=now)
+        text = f"{understood} {words.say('does_not_add_up')} {fix} {unchanged}"
         return Response(text, f"asks for {what}. The agent asked back, because that alone does not add up")
     if at.role == Role.RECIPIENT and (row.reserved_quantity > offer.quantity or row.fulfilled_quantity):
-        text = f"{understood} Part of this need is already booked or delivered, so the agent cannot change it."
-        return Response(f"{text} The coordinator can see your message.", "asks for a change to a split need")
+        return Response(f"{understood} {words.say('split')}", "asks for a change to a split need")
 
     outlook = try_out(ctx.session, ctx.op, ctx.policy, ctx.now, offer, at.role, values)
     if outlook.fits_now:
-        terms = " ".join(_terms(ctx, offer, at.role)[t] for t in _SHOWN[at.role])
-        text = f"{understood} {offer.code} already fits that. {terms} {_standing(ctx, offer, at.role)}"
+        rest = f"{_shown(ctx, offer, at.role, words)} {_standing(ctx, offer, at.role, words)}"
+        text = f"{understood} {words.say('already_fits', code=offer.code)} {rest}"
         return Response(text, f"wrote: {what}. {offer.code} already fits")
-    booked = f" {offer.code} is booked, so this ends that booking." if offer.state == OfferState.COMMITTED else ""
+    after = [words.say("ends_booking", code=offer.code)] if offer.state == OfferState.COMMITTED else []
     if outlook.edge:
-        trip = changes.trip(ctx, outlook.edge, at.role)
-        text = f"{understood} That works: {trip}. Confirm, and everyone gets a new offer.{booked} {UNCHANGED}"
+        said = words.say("works", trip=changes.trip(ctx, outlook.edge, at.role, words))
         note = (
             f"asks for a change: {what}. The agent tried it and found a trip for {aed(outlook.edge.landed_fils)}"
         )
     else:
-        why = _obstacle(outlook, at.role)
-        then = f"{offer.code} closes and the agent keeps looking"
-        note = f"asks for a change: {what}. The agent tried it and found no trip: {why}"
+        then = words.say("keeps_looking", code=offer.code)
+        note = f"asks for a change: {what}. The agent tried it and found no trip: {_obstacle(outlook, at.role)}"
         if gap := outlook.gap:
-            whom = "you" if gap.org_id == str(ctx.actor.org_id) else f"the {gap.role}"
-            then = f"{offer.code} closes and the agent asks {whom} for a small change that would make a trip work"
+            whom = words.pick(YOU if gap.org_id == str(ctx.actor.org_id) else WHOM[gap.role])
+            then = words.say("asks_someone", code=offer.code, whom=whom)
             note += ". One small change would help"
-        text = f"{understood} No trip fits that right now: {why}. If you confirm, {then}.{booked} {UNCHANGED}"
+        said = words.say("no_trip", why=_obstacle(outlook, at.role, words), then=then)
+    text = " ".join([understood, said, *after, unchanged])
     return Response(text, note, ProposalKind.CHANGE, wanted, outlook.edge is not None)
 
 
-def _obstacle(outlook: Outlook, role: Role) -> str:
+def _obstacle(outlook: Outlook, role: Role, words: Words = ENGLISH) -> str:
     if not outlook.blocked_by:
-        return "there is no matching partner and vehicle"
+        return words.pick(NO_PARTNER)
     first = outlook.blocked_by[0]
-    if first.code == Reason.NO_RECEIVING_WINDOW and role == Role.RECIPIENT:
+    if first.code == Reason.NO_RECEIVING_WINDOW and role == Role.RECIPIENT and not words.arabic:
         return first.message[0].lower() + first.message[1:]
-    return OBSTACLES.get(first.code, "there is no matching partner and vehicle")
+    return words.pick(OBSTACLES.get(first.code, NO_PARTNER))
 
 
 def suggest(ctx: Ctx, offer: Offer, answer: Message, response: Response, reader: str) -> Proposal:

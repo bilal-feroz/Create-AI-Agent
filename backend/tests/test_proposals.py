@@ -178,3 +178,23 @@ def test_a_failed_change_leaves_everything_as_it_was(demo, monkeypatch):
     assert demo.offer("P").state == "PENDING_ACCEPTANCES" and proposal_state(demo, suggestion) == "OPEN"
     holds = demo.rows(Hold, Hold.operation_id == demo.op_id, Hold.state == "SOFT_ACTIVE")
     assert len(holds) == 3
+
+
+@pytest.mark.parametrize(
+    ("handle", "text", "answer"),
+    [
+        ("recipient-a", "نقبل العرض", "يبدو أنك توافق على O-1."),
+        ("recipient-a", "والله ما نقدر نستلم اليوم، المستودع مقفل", "يبدو أنك لا تريد O-1."),
+        ("recipient-a", "ما نقدر نستلم قبل الساعة ٨ ونص", "الاستقبال من 20:30 بدلاً من 19:35"),
+        ("supplier-a", "نريد 100 درهم للكمية", "سعر المجموعة 100 درهم بدلاً من 80 درهم"),
+        ("recipient-a", "كم السعر؟", "المجموع 190 درهم: 80 درهم للأغراض و110 درهم للنقل."),
+        ("driver", "تأخر 5 دقائق", "التحميل 19:05 إلى 19:25، والتوصيل 19:45 إلى 19:55، و110 درهم للرحلة"),
+        ("supplier-a", "السلام عليكم", "شكراً. O-1 بانتظار ردّك حتى 18:30."),
+        ("supplier-a", "اسألوا سارة", "اكتبه بكلمات أخرى، أو استخدم الأزرار."),
+    ],
+)
+def test_arabic_is_answered_in_arabic(demo, handle, text, answer):
+    demo.activate()
+    demo.write(handle, "P", text)
+    assert answer in demo.last_answer(handle)
+    assert "AED" not in demo.last_answer(handle) and " to " not in demo.last_answer(handle)

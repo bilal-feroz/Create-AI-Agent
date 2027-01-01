@@ -4,6 +4,7 @@ import uuid
 
 from sqlalchemy import select
 
+from app.agent.extraction.draft import language_of
 from app.agent.replies import Intent, Understanding
 from app.domain import cases, messages, proposals
 from app.domain.context import Ctx
@@ -69,7 +70,7 @@ def reply(ctx: Ctx, message: Message, text: str, read: Understanding) -> Message
     lot_id = offer.lot_id if offer else None
     ctx.emit("REPLY_RECEIVED", written, f"{ctx.actor.name} wrote{about}", lot_id=lot_id)
 
-    response = proposals.respond(ctx, offer, read)
+    response = proposals.respond(ctx, offer, read, language_of(text))
     answer = messages.send(ctx, "reply_info", ctx.actor.org_id, offer, reply_to=written.id, text=response.text)
     ctx.session.flush()
     waits = f". Waiting for {ctx.actor.name} to confirm" if response.kind else ""
