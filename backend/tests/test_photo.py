@@ -30,6 +30,27 @@ PANELS = PhotoItem(
 )
 STOOLS = PhotoItem(title="Black stools", facts=[fact("quantity", "4"), fact("condition", "GOOD")], concerns=[])
 
+NOTE = (
+    "Panels are plywood, 1200 x 600 x 18 mm, 12 kg each, 400 litres and 1.2 m long when packed. "
+    "AED 80 for all 8, ready at 18:45, collect before 21:45"
+)
+WAITED_FOR = [
+    fact("category", "DISPLAY_PANEL_NONSTRUCTURAL"),
+    fact("condition", "GOOD"),
+    fact("branding", "UNBRANDED"),
+    fact("material", "PLYWOOD", "Panels are plywood"),
+    fact("quantity", "8", "all 8"),
+    fact("length_mm", "1200", "1200 x 600 x 18 mm"),
+    fact("width_mm", "600", "1200 x 600 x 18 mm"),
+    fact("height_mm", "18", "1200 x 600 x 18 mm"),
+    fact("unit_mass_g", "12000", "12 kg each"),
+    fact("packed_volume_l", "400", "400 litres"),
+    fact("max_packed_length_mm", "1200", "1.2 m long when packed"),
+    fact("asking_price_fils", "8000", "AED 80 for all 8"),
+    fact("ready_from", "18:45", "ready at 18:45"),
+    fact("available_until", "21:45", "collect before 21:45"),
+]
+
 
 class Model:
     name = "live:test-model"
@@ -121,6 +142,30 @@ def test_photo_drafts_are_not_planned(demo, sign_in, model):
     demo.work()
     drafts = [x for x in sign_in("coordinator").snapshot()["lots"] if x["title"] == "Plywood panels"]
     assert [x["state"] for x in drafts] == ["DRAFT"]
+
+
+def test_a_photo_fills_the_gap_when_another_supplier_drops_out(demo, sign_in, model):
+    demo.run_to_booked()
+    demo.cancel("supplier-a", "P", "the crew already threw them away")
+    assert demo.demand("A").state == "VERIFIED_OPEN"
+
+    model.answer = PhotoReading(items=[PhotoItem(title="Plywood panels", facts=WAITED_FOR, concerns=[])])
+    supplier = sign_in("supplier-b")
+    supplier.post(f"/operations/{demo.op_id}/photos", {**BODY, "note": NOTE}, status=201)
+    (lot,) = [x for x in supplier.snapshot()["lots"] if x["state"] == "DRAFT"]
+    read = {k: f["value"] for k, f in lot["submission"]["fields"].items()}
+    assert None not in read.values()
+    checked = {"title": lot["title"], "release_confirmed": True, "nonstructural_attested": True}
+    facts = {**read, **checked, "nonhazardous_attested": True, "powered": False, "brand_release_confirmed": False}
+    supplier.post(f"/lots/{lot['id']}/confirm", {"version": lot["version"], "facts": facts})
+    demo.work()
+
+    offer = demo.offer(lot["code"])
+    assert (offer.state, offer.terms["need"], offer.mass_g) == ("PENDING_ACCEPTANCES", "A", 96_000)
+    for handle in ("supplier-b", "recipient-a", "dispatcher"):
+        demo.decide(handle, offer)
+    demo.work()
+    assert demo.offer(lot["code"]).state == "COMMITTED"
 
 
 @pytest.mark.parametrize(
