@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import errors
-from app.api.routes import demo, health, intake, offers, operations, people, shipments
+from app.api.routes import demo, evenings, health, intake, offers, operations, people, shipments
 from app.config import get_settings
 from app.observability import configure_logging
 
@@ -24,7 +24,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["authorization", "content-type", "idempotency-key", "x-correlation-id"],
     )
-    for module in (health, demo, operations, intake, offers, shipments, people):
+    for module in (health, demo, evenings, operations, intake, offers, shipments, people):
         app.include_router(module.router)
     return app
 

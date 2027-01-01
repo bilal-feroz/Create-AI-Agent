@@ -172,6 +172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demo/evenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evenings
+         * @description A busy hall, ten made-up evenings at a time. How often people drop out is assumed, not measured.
+         */
+        get: operations["evenings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations": {
         parameters: {
             query?: never;
@@ -793,6 +813,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asks/{ask_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Yes or no to one small change the agent asks for. A yes is not a booking: a full offer follows.
+         */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/{operation_id}/exceptions": {
         parameters: {
             query?: never;
@@ -858,6 +898,11 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** AnswerInput */
+        AnswerInput: {
+            /** Yes */
+            yes: boolean;
+        };
         /** ApprovalView */
         ApprovalView: {
             /** Role */
@@ -870,6 +915,58 @@ export interface components {
             at: string | null;
             /** Reason */
             reason: string | null;
+        };
+        /**
+         * AskView
+         * @description One small change the agent asks one person for, because without it a lot has nowhere to go.
+         */
+        AskView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /**
+             * Lot Id
+             * Format: uuid
+             */
+            lot_id: string;
+            /** Lot */
+            lot: string;
+            /** Item */
+            item: string;
+            /** Mass G */
+            mass_g: number;
+            /** Role */
+            role: string;
+            /** To */
+            to: string;
+            /** State */
+            state: string;
+            /** Changes */
+            changes: components["schemas"]["ChangeView"][];
+            /** Question */
+            question: string;
+            /** Obstacle */
+            obstacle: string | null;
+            /** Destination */
+            destination: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Can Answer */
+            can_answer: boolean;
         };
         /**
          * BackupView
@@ -903,6 +1000,8 @@ export interface components {
             usable_until: string | null;
             /** Obstacle */
             obstacle: string | null;
+            /** Would Ask */
+            would_ask: string | null;
         };
         /**
          * Branding
@@ -1254,6 +1353,45 @@ export interface components {
              * Format: uuid
              */
             correlation_id: string;
+        };
+        /**
+         * EveningView
+         * @description Grams that left in time, for the same evening and the same trouble. See planner/evenings.py.
+         */
+        EveningView: {
+            /** Planned G */
+            planned_g: number;
+            /** Dropped Out */
+            dropped_out: number;
+            /** Trips Broken */
+            trips_broken: number;
+            /** Plan Once G */
+            plan_once_g: number;
+            /** Simple G */
+            simple_g: number;
+            /** Agent G */
+            agent_g: number;
+            /** Foresight G */
+            foresight_g: number;
+            /** Plans */
+            plans: number;
+            /** Broken Rules */
+            broken_rules: number;
+        };
+        /** EveningsView */
+        EveningsView: {
+            /** Lots */
+            lots: number;
+            /** Buyers */
+            buyers: number;
+            /** Vehicles */
+            vehicles: number;
+            /** Parts */
+            parts: number;
+            /** Evenings */
+            evenings: components["schemas"]["EveningView"][];
+            /** Runtime Ms */
+            runtime_ms: number;
         };
         /** EventView */
         EventView: {
@@ -2317,6 +2455,8 @@ export interface components {
             backups: components["schemas"]["BackupView"][];
             /** Shipments */
             shipments: components["schemas"]["ShipmentView"][];
+            /** Asks */
+            asks: components["schemas"]["AskView"][];
             /** Cases */
             cases: components["schemas"]["CaseView"][];
             /** Messages */
@@ -2682,6 +2822,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    evenings: {
+        parameters: {
+            query?: {
+                /** @description Percent */
+                chance?: number;
+                seed?: number;
+                part?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveningsView"];
                 };
             };
             /** @description Refused, with a stable code */
@@ -3944,6 +4118,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ask_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

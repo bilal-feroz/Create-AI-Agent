@@ -20,6 +20,7 @@ PUBLIC = {
     "/healthz",
     "/readyz",
     "/demo/examples",
+    "/demo/evenings",
     "/demo/operations",
     "/demo/scenarios",
     "/demo/operations/{operation_id}/personas",

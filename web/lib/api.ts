@@ -9,6 +9,7 @@ export type Offer = Schemas["OfferView"];
 export type Backup = Schemas["BackupView"];
 export type DeadlineTrip = Schemas["DeadlineTrip"];
 export type Shipment = Schemas["ShipmentView"];
+export type Ask = Schemas["AskView"];
 export type Case = Schemas["CaseView"];
 export type Message = Schemas["MessageView"];
 export type Event = Schemas["EventView"];
@@ -20,6 +21,8 @@ export type Persona = Schemas["Persona"];
 export type Example = Schemas["Example"];
 export type Scenario = Schemas["Scenario"];
 export type Policy = Schemas["PolicyView"];
+export type Evening = Schemas["EveningView"];
+export type Evenings = Schemas["EveningsView"];
 export type Ack = Schemas["Ack"];
 
 /** `joined` is set for someone who came in by scanning a code. */

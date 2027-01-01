@@ -397,6 +397,79 @@
     }
    }
   },
+  "/demo/evenings": {
+   "get": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Evenings",
+    "description": "A busy hall, ten made-up evenings at a time. How often people drop out is assumed, not measured.",
+    "operationId": "evenings",
+    "parameters": [
+     {
+      "name": "chance",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "multipleOf": 10,
+       "maximum": 50,
+       "minimum": 0,
+       "description": "Percent",
+       "default": 20,
+       "title": "Chance"
+      },
+      "description": "Percent"
+     },
+     {
+      "name": "seed",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 9,
+       "minimum": 1,
+       "default": 1,
+       "title": "Seed"
+      }
+     },
+     {
+      "name": "part",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "exclusiveMaximum": 6,
+       "default": 0,
+       "title": "Part"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EveningsView"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/operations": {
    "get": {
     "tags": [
@@ -4447,6 +4520,101 @@
      "correlation_id"
     ],
     "title": "ErrorBody"
+   },
+   "EveningView": {
+    "properties": {
+     "planned_g": {
+      "type": "integer",
+      "title": "Planned G"
+     },
+     "dropped_out": {
+      "type": "integer",
+      "title": "Dropped Out"
+     },
+     "trips_broken": {
+      "type": "integer",
+      "title": "Trips Broken"
+     },
+     "plan_once_g": {
+      "type": "integer",
+      "title": "Plan Once G"
+     },
+     "simple_g": {
+      "type": "integer",
+      "title": "Simple G"
+     },
+     "agent_g": {
+      "type": "integer",
+      "title": "Agent G"
+     },
+     "foresight_g": {
+      "type": "integer",
+      "title": "Foresight G"
+     },
+     "plans": {
+      "type": "integer",
+      "title": "Plans"
+     },
+     "broken_rules": {
+      "type": "integer",
+      "title": "Broken Rules"
+     }
+    },
+    "type": "object",
+    "required": [
+     "planned_g",
+     "dropped_out",
+     "trips_broken",
+     "plan_once_g",
+     "simple_g",
+     "agent_g",
+     "foresight_g",
+     "plans",
+     "broken_rules"
+    ],
+    "title": "EveningView",
+    "description": "Grams that left in time, for the same evening and the same trouble. See planner/evenings.py."
+   },
+   "EveningsView": {
+    "properties": {
+     "lots": {
+      "type": "integer",
+      "title": "Lots"
+     },
+     "buyers": {
+      "type": "integer",
+      "title": "Buyers"
+     },
+     "vehicles": {
+      "type": "integer",
+      "title": "Vehicles"
+     },
+     "parts": {
+      "type": "integer",
+      "title": "Parts"
+     },
+     "evenings": {
+      "items": {
+       "$ref": "#/components/schemas/EveningView"
+      },
+      "type": "array",
+      "title": "Evenings"
+     },
+     "runtime_ms": {
+      "type": "integer",
+      "title": "Runtime Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lots",
+     "buyers",
+     "vehicles",
+     "parts",
+     "evenings",
+     "runtime_ms"
+    ],
+    "title": "EveningsView"
    },
    "EventView": {
     "properties": {
