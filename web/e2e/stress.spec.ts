@@ -36,8 +36,15 @@ test("the closing report says who signed, who decided and what it cost", async (
   await openTab(boss, "Costs");
   await boss.getByRole("link", { name: "Report for the organiser" }).click();
   await expect(boss.getByRole("heading", { name: /^Hall 01, / })).toBeVisible();
-  await expect(boss.getByText("The evening is not over")).toBeVisible();
+  await expect(boss.getByText("The venue is not cleared yet")).toBeVisible();
   await expect(boss.getByRole("region", { name: "Result" })).toContainText("0 kg");
   await expect(boss.getByRole("region", { name: "Each lot" })).toContainText("Left out: Not allowed.");
   await expect(boss.getByRole("region", { name: "Who decided what" })).toContainText("The agent alone");
+});
+
+test("the closing report says why something was never offered", async ({ browser }) => {
+  const { boss, op } = await openDemo(browser, { venue: "Desert majlis" });
+  await boss.goto(`/operations/${op}/report`);
+  await expect(boss.getByRole("region", { name: "Each lot" })).toContainText("Left out: Not offered. The supplier has not confirmed that it is harmless");
+  await expect(boss.getByRole("region", { name: "Who decided what" })).toContainText("1 lot not offered because facts were missing");
 });

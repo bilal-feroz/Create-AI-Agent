@@ -59,8 +59,8 @@ function Report() {
           </span>
         </header>
         <p className="num mt-4 text-soft">
-          {over ? `Venue cleared at ${clock(op.clearance_deadline, op.timezone)}.` : `The evening is not over. This is what is known at ${clock(op.now, op.timezone)}.`}
-          {op.synthetic && " Simulated evening with made-up companies."}
+          {over ? `Venue cleared at ${clock(op.clearance_deadline, op.timezone)}.` : `The venue is not cleared yet. This is what is known at ${clock(op.now, op.timezone)}.`}
+          {op.synthetic && " A simulation with made-up companies."}
         </p>
 
         <section aria-label="Result" className="num mt-6">

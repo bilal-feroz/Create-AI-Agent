@@ -51,9 +51,9 @@ def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
     elif lot.powered:
         out.append(Finding(Reason.UNSAFE_CATEGORY, "Powered items are not handled"))
     if not lot.nonstructural:
-        out.append(Finding(Reason.UNSAFE_CATEGORY, "Not attested as nonstructural"))
+        out.append(Finding(Reason.UNSAFE_CATEGORY, "The supplier has not confirmed that it carries no load"))
     if not lot.nonhazardous:
-        out.append(Finding(Reason.UNSAFE_CATEGORY, "Not attested as nonhazardous"))
+        out.append(Finding(Reason.UNSAFE_CATEGORY, "The supplier has not confirmed that it is harmless"))
     if lot.condition == Condition.DAMAGED:
         out.append(Finding(Reason.CONDITION_MISMATCH, "Damaged items are not handled", lot.condition))
     missing = [label for attr, label in REQUIRED_FACTS if getattr(lot, attr) is None]

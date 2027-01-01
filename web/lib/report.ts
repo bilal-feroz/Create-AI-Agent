@@ -20,6 +20,7 @@ export function fatesOf(snap: Snapshot, events: Event[]): Fate[] {
       const why = events.find((e) => e.type === "LOT_EXCLUDED" && e.lot_id === lot.id)?.summary.split(": ").slice(1).join(": ");
       return { lot, outcome: "excluded", text: why ? `Not allowed. ${why}` : "Not allowed" };
     }
+    if (unconfirmed(lot)) return { lot, outcome: "excluded", text: `Not offered. ${lot.blocked_by[0]?.message ?? "Facts are missing"}` };
     const offer = snap.offers.findLast((o) => o.lot_id === lot.id && LIVE.includes(o.state));
     const shipment = snap.shipments.find((s) => s.offer_id === offer?.id);
     if (!offer) return { lot, outcome: "left", text: lot.disposition ?? closest(snap, lot) };
@@ -31,7 +32,10 @@ export function fatesOf(snap: Snapshot, events: Event[]): Fate[] {
   return fates.sort((a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome));
 }
 
-const closest = (snap: Snapshot, lot: Lot) => snap.cases.findLast((c) => c.lot === lot.code && c.type === "NO_FEASIBLE_ALTERNATIVE")?.summary ?? "No taker so far";
+/** The supplier never confirmed every fact, so the agent was not allowed to offer it to anybody. */
+const unconfirmed = (lot: Lot) => lot.state === "DRAFT" || lot.state === "REVIEW_REQUIRED";
+
+const closest = (snap: Snapshot, lot: Lot) => snap.cases.findLast((c) => c.lot === lot.code && c.type === "NO_FEASIBLE_ALTERNATIVE")?.summary ?? "No taker";
 
 function secondChance(snap: Snapshot, lot: Lot, offer: Offer, at: (iso: string) => string): string | undefined {
   const ask = snap.asks.find((a) => a.lot_id === lot.id && a.state === "AGREED");
@@ -50,6 +54,7 @@ export function decisionsOf(snap: Snapshot, events: Event[]): [who: string, what
   const yes = signed.filter((a) => a.decision === "accept" && a.role !== "reviewer").length;
   const costs = signed.filter((a) => a.decision && a.role === "reviewer").length;
   const own = snap.offers.filter((o) => o.committed_at && !o.needs_review).length;
+  const waiting = snap.lots.filter(unconfirmed).length;
   const rows: [string, string[]][] = [
     [
       "The agent alone",
@@ -72,13 +77,14 @@ export function decisionsOf(snap: Snapshot, events: Event[]): [who: string, what
       "Fixed rules",
       [
         `${count(snap.lots.filter((l) => l.state === "EXCLUDED").length, "lot")} not allowed`,
+        ...(waiting ? [`${count(waiting, "lot")} not offered because facts were missing`] : []),
         `${count(n("CODE_REJECTED"), "wrong code")} turned away`,
         `${count(n("OFFER_EXPIRED"), "offer")} closed because nobody answered`,
       ],
     ],
     [
       snap.system.llm_mode === "live" ? "The language model" : "The message reader",
-      [n("REPLY_RECEIVED") ? `${count(n("REPLY_RECEIVED"), "message")} read. It suggests, the writer confirms` : "Nothing to read this evening"],
+      [n("REPLY_RECEIVED") ? `${count(n("REPLY_RECEIVED"), "message")} read. It suggests, the writer confirms` : "No message to read"],
     ],
   ];
   return rows.map(([who, what]) => [who, what.join(", ")]);
