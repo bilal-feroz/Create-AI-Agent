@@ -8,8 +8,10 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.agent.extraction import Day, read_text
 from app.api import schemas as v
-from app.api.access import Ack, CurrentUser, operation_of, read, write
+from app.api.access import Ack, CurrentUser, answered_before, operation_of, read, write
+from app.api.limits import once_more
 from app.api.views import submission_view
+from app.config import get_settings
 from app.domain import intake
 from app.domain.enums import Role
 from app.domain.errors import Forbidden, NotFound
@@ -49,9 +51,17 @@ def _submit(request, who, operation_id: uuid.UUID, body: NewRecord, kind: str, r
     with read(who, operation_id) as view:
         if view.actor.role != role:
             raise Forbidden("ROLE_NOT_ALLOWED", f"Only a {role} can do this")
+        if before := answered_before(request, view, body):
+            return before
         day = Day(view.op.starts_at.date(), view.op.timezone)
     # Reading can call an outside model, so no database lock is held here.
-    draft = read_text(kind, body.text, day) if body.text else None
+    draft = None
+    if body.text:
+        settings = get_settings()
+        if settings.llm_mode == "live":
+            busy = "You have sent many messages in the last hour. Fill in the form, or try again later."
+            once_more(request, "reading", settings.llm_readings_per_visitor, busy)
+        draft = read_text(kind, body.text, day)
 
     def action(ctx):
         saved = intake.record_submission(ctx, kind, body.text, draft) if draft else None

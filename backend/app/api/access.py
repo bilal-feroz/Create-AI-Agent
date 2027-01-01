@@ -103,43 +103,67 @@ def ack(row) -> Ack:
     )
 
 
-def write(request: Request, who: Who, operation_id: uuid.UUID, body, action: Callable[[Ctx], object]) -> Ack:
-    """Run one action in one transaction. Repeating a request with the same key returns the first answer."""
+@dataclass(frozen=True)
+class _Key:
+    """What makes two requests the same one."""
+
+    key: str | None
+    route: str
+    digest: str
+
+    def answered(self, session: Session, operation_id: uuid.UUID, actor: Actor) -> Ack | None:
+        if self.key is None:
+            return None
+        before = session.scalars(
+            select(IdempotencyRecord).where(
+                IdempotencyRecord.operation_id == operation_id,
+                IdempotencyRecord.actor_id == actor.user_id,
+                IdempotencyRecord.route == self.route,
+                IdempotencyRecord.key == self.key,
+            )
+        ).one_or_none()
+        if before is None:
+            return None
+        if before.request_sha256 != self.digest:
+            raise Conflict("IDEMPOTENCY_KEY_REUSED", "This key was already used for a different request")
+        return Ack(**{**before.response, "repeated": True})
+
+
+def _key_of(request: Request, body) -> _Key:
     key = request.headers.get("idempotency-key")
     if key is not None and not 8 <= len(key) <= 100:
         raise Invalid("BAD_IDEMPOTENCY_KEY", "Idempotency-Key must be 8 to 100 characters")
-    route = f"{request.method} {request.url.path}"
     content = body.model_dump(mode="json") if isinstance(body, BaseModel) else body
     digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
+    return _Key(key, f"{request.method} {request.url.path}", digest)
+
+
+def answered_before(request: Request, view: View, body) -> Ack | None:
+    """The stored answer to this request. Ask before doing anything slow or paid for it."""
+    return _key_of(request, body).answered(view.session, view.op.id, view.actor)
+
+
+def write(request: Request, who: Who, operation_id: uuid.UUID, body, action: Callable[[Ctx], object]) -> Ack:
+    """Run one action in one transaction. Repeating a request with the same key returns the first answer."""
+    asked = _key_of(request, body)
     with unit_of_work() as session:
         actor = _member(session, who, operation_id)
         kind = ActorKind.REVIEW if actor.role == Role.REVIEWER else ActorKind.PARTICIPANT
         ctx = lock_operation(session, operation_id, kind=kind, actor=actor)
-        if key:
-            before = session.scalars(
-                select(IdempotencyRecord).where(
-                    IdempotencyRecord.operation_id == operation_id,
-                    IdempotencyRecord.actor_id == actor.user_id,
-                    IdempotencyRecord.route == route,
-                    IdempotencyRecord.key == key,
-                )
-            ).one_or_none()
-            if before and before.request_sha256 != digest:
-                raise Conflict("IDEMPOTENCY_KEY_REUSED", "This key was already used for a different request")
-            if before:
-                return Ack(**{**before.response, "repeated": True})
+        if before := asked.answered(session, operation_id, actor):
+            return before
         row = action(ctx)
         session.flush()
         result = ack(row)
-        if key:
+        if asked.key:
             session.add(
                 IdempotencyRecord(
                     id=uuid.uuid4(),
                     operation_id=operation_id,
                     actor_id=actor.user_id,
-                    route=route,
-                    key=key,
-                    request_sha256=digest,
+                    route=asked.route,
+                    key=asked.key,
+                    request_sha256=asked.digest,
                     response=result.model_dump(mode="json"),
                 )
             )
