@@ -98,6 +98,25 @@ async function attest(snap: Snapshot, people: Persona[], offer: Offer, shipment:
   });
 }
 
+const DROP_OUT = "Our event was postponed. Please cancel the delivery, we don't need it any more.";
+
+/** Writes a message as that person and confirms what the agent understood, or presses Cancel if it did not. */
+async function cancelInWords(operationId: string, handle: string, offer: Offer) {
+  const token = await tokenFor(operationId, handle);
+  const before = await snapshotOf(operationId, handle);
+  const note = before.messages.find((m) => m.offer === offer.code && m.to === before.viewer.organization);
+  if (note) {
+    await call(token, `/messages/${note.id}/reply`, { text: DROP_OUT });
+    const { messages } = await snapshotOf(operationId, handle);
+    const understood = messages.find((m) => m.offer === offer.code && m.proposal?.can_confirm)?.proposal;
+    if (understood?.kind === "CANCEL") {
+      await call(token, `/proposals/${understood.id}/confirm`, {});
+      return;
+    }
+  }
+  await call(token, `/offers/${offer.id}/cancel`, { reason: DROP_OUT });
+}
+
 /** Bookings a recipient could still cancel, for showing how the agent recovers. */
 export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
   return snap.offers.flatMap((offer) => {
@@ -109,11 +128,7 @@ export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
         id: `${offer.id}-cancel`,
         who,
         what: `Cancel ${offer.code}, lot ${offer.lot}`,
-        run: async () => {
-          await call(await tokenFor(snap.operation.id, who.handle), `/offers/${offer.id}/cancel`, {
-            reason: "Our event was postponed",
-          });
-        },
+        run: () => cancelInWords(snap.operation.id, who.handle, offer),
       },
     ];
   });
