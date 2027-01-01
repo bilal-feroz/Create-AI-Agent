@@ -386,6 +386,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operations/{operation_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Photo
+         * @description One draft lot for each kind of item in the photo. The answer names the first one.
+         */
+        post: operations["submit_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/{operation_id}/demands": {
         parameters: {
             query?: never;
@@ -1507,6 +1527,24 @@ export interface components {
             /** Cancelled */
             cancelled: number;
         };
+        /**
+         * NewPhoto
+         * @description A photo of leftovers. The web app makes it smaller first, which also removes the place it was taken.
+         */
+        NewPhoto: {
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "image/jpeg" | "image/png" | "image/webp";
+            /** Data */
+            data: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** NewRecord */
         NewRecord: {
             /** Title */
@@ -2156,6 +2194,8 @@ export interface components {
             parser: string;
             /** Parse Status */
             parse_status: string;
+            /** From Photo */
+            from_photo: boolean;
             /** Fields */
             fields: {
                 [key: string]: components["schemas"]["FieldReading"];
@@ -2912,6 +2952,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    submit_photo: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPhoto"];
             };
         };
         responses: {

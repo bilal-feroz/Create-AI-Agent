@@ -1231,6 +1231,76 @@
     }
    }
   },
+  "/operations/{operation_id}/photos": {
+   "post": {
+    "tags": [
+     "intake"
+    ],
+    "summary": "Submit Photo",
+    "description": "One draft lot for each kind of item in the photo. The answer names the first one.",
+    "operationId": "submit_photo",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewPhoto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/operations/{operation_id}/demands": {
    "post": {
     "tags": [
@@ -4963,6 +5033,39 @@
     ],
     "title": "NeedCounts"
    },
+   "NewPhoto": {
+    "properties": {
+     "media_type": {
+      "type": "string",
+      "enum": [
+       "image/jpeg",
+       "image/png",
+       "image/webp"
+      ],
+      "title": "Media Type"
+     },
+     "data": {
+      "type": "string",
+      "maxLength": 2500000,
+      "minLength": 100,
+      "title": "Data"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "media_type",
+     "data"
+    ],
+    "title": "NewPhoto",
+    "description": "A photo of leftovers. The web app makes it smaller first, which also removes the place it was taken."
+   },
    "NewRecord": {
     "properties": {
      "title": {
@@ -6648,6 +6751,10 @@
       "type": "string",
       "title": "Parse Status"
      },
+     "from_photo": {
+      "type": "boolean",
+      "title": "From Photo"
+     },
      "fields": {
       "additionalProperties": {
        "$ref": "#/components/schemas/FieldReading"
@@ -6676,6 +6783,7 @@
      "text",
      "parser",
      "parse_status",
+     "from_photo",
      "fields",
      "questions",
      "created_at"

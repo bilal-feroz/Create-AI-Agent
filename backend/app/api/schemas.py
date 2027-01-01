@@ -76,6 +76,7 @@ class FieldReading(BaseModel):
     span: str | None
     start: int | None
     end: int | None
+    # read from the text, seen in the photo, conflict or missing
     status: str
 
 
@@ -86,6 +87,8 @@ class SubmissionView(BaseModel):
     text: str
     parser: str
     parse_status: str
+    # The photo itself is not kept, only the fact that there was one.
+    from_photo: bool
     fields: dict[str, FieldReading]
     questions: list[str]
     created_at: datetime

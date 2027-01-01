@@ -57,7 +57,9 @@ def _known_gate(ctx: Ctx, code: str) -> None:
         raise Conflict(Reason.GATE_NOT_AUTHORIZED, f"Gate {code} is not part of this operation")
 
 
-def record_submission(ctx: Ctx, kind: str, text: str, draft: Draft) -> RawSubmission:
+def record_submission(
+    ctx: Ctx, kind: str, text: str, draft: Draft, photo_sha256: str | None = None
+) -> RawSubmission:
     """Keep the exact words, and what was read from them, before anyone confirms anything."""
     submission = RawSubmission(
         id=uuid.uuid4(),
@@ -67,6 +69,7 @@ def record_submission(ctx: Ctx, kind: str, text: str, draft: Draft) -> RawSubmis
         language=draft.language,
         text=text,
         sha256=hashlib.sha256(text.encode()).hexdigest(),
+        photo_sha256=photo_sha256,
         parser=draft.parser,
         parse_status=draft.status,
         fields=draft.fields,
@@ -97,6 +100,18 @@ def create_lot(
     ctx.session.flush()
     ctx.emit("LOT_SUBMITTED", lot, f"Lot {lot.code} submitted: {title}", lot_id=lot.id)
     return lot
+
+
+def create_lots_from_photo(ctx: Ctx, note: str, found: list[tuple[str, Draft]], sha256: str) -> MaterialLot:
+    """One draft for each kind of item. None of them can be planned before the supplier has confirmed it."""
+    actor = ctx.require_role(Role.SUPPLIER)
+    lots = []
+    for title, draft in found:
+        saved = record_submission(ctx, "lot", note, draft, photo_sha256=sha256)
+        lots.append(create_lot(ctx, title, submission_id=saved.id))
+    kinds = ", ".join(f"{lot.code} {lot.title}" for lot in lots)
+    ctx.as_agent().emit("PHOTO_READ", lots[0], f"Found in a photo from {actor.name}: {kinds}", reader=draft.parser)
+    return lots[0]
 
 
 def confirm_lot(ctx: Ctx, lot: MaterialLot, facts: LotFacts, expected_version: int | None = None) -> MaterialLot:
