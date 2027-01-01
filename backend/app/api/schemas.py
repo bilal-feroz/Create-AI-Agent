@@ -231,6 +231,25 @@ class OfferView(BaseModel):
     can_cancel: bool
 
 
+class BackupView(BaseModel):
+    """What the agent would do if the buyer or the vehicle of a trip dropped out now."""
+
+    offer_id: uuid.UUID
+    # buyer or vehicle
+    failure: str
+    # False means that the lot would be stranded. Then only `obstacle` says more.
+    found: bool
+    need: str | None
+    destination: str | None
+    vehicle: str | None
+    pickup_start: datetime | None
+    landed_cost_fils: int | None
+    cost_change_fils: int | None
+    needs_review: bool
+    usable_until: datetime | None
+    obstacle: str | None
+
+
 class EvidenceView(BaseModel):
     step: str
     role: str
@@ -335,6 +354,7 @@ class Snapshot(BaseModel):
     demands: list[DemandView]
     slots: list[SlotView]
     offers: list[OfferView]
+    backups: list[BackupView]
     shipments: list[ShipmentView]
     cases: list[CaseView]
     messages: list[MessageView]

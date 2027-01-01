@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, func, select
 
+from app.agent.snapshot import build_snapshot
 from app.api import schemas as v
 from app.api.access import View
 from app.config import get_settings
@@ -16,6 +17,7 @@ from app.domain.enums import (
     ACTIVE_HOLDS,
     LotState,
     OfferState,
+    OperationState,
     ProposalKind,
     ProposalState,
     Role,
@@ -25,6 +27,7 @@ from app.domain.enums import (
 from app.domain.offers import OPEN
 from app.domain.resolution import NEEDS_DISPOSITION
 from app.persistence import models as m
+from app.planner import backup
 
 OPEN_OR_BOOKED = (*OPEN, OfferState.COMMITTED)
 WORKER_TIMEOUT = 10
@@ -238,6 +241,45 @@ class SnapshotBuilder:
         }
         return v.OfferView(**{**self.shared(offer, v.OfferView), **changed})
 
+    def backups(self) -> list[v.BackupView]:
+        if not self.oversees or self.op.state != OperationState.ACTIVE:
+            return []
+        snapshot = build_snapshot(self.s, self.op, self.policy, self.now)
+        return [self._backup(b) for b in backup.find_all(snapshot)]
+
+    def _backup(self, found: backup.Backup) -> v.BackupView:
+        offer, edge = self.latest[uuid.UUID(found.lot_id)], found.edge
+        if edge is None:
+            return v.BackupView(
+                offer_id=offer.id, failure=found.failure, found=False, need=None, destination=None, vehicle=None,
+                pickup_start=None, landed_cost_fils=None, cost_change_fils=None, needs_review=False,
+                usable_until=None, obstacle=self._obstacle(found),
+            )  # fmt: skip
+        return v.BackupView(
+            offer_id=offer.id,
+            failure=found.failure,
+            found=True,
+            need=edge.demand_code,
+            destination=self.demands[uuid.UUID(edge.demand_id)].location,
+            vehicle=edge.vehicle,
+            pickup_start=edge.pickup_start,
+            landed_cost_fils=edge.landed_fils,
+            cost_change_fils=edge.landed_fils - offer.landed_cost_fils,
+            needs_review=edge.needs_review,
+            usable_until=found.usable_until,
+            obstacle=None,
+        )
+
+    def _obstacle(self, found: backup.Backup) -> str:
+        near = found.nearest
+        if near is None:
+            return (
+                "Nobody else here needs it" if found.failure == backup.Failure.BUYER else "No other vehicle can go"
+            )
+        why = near.findings[0].message if near.findings else "The other vehicle or the budget is already used"
+        where = self.demands[uuid.UUID(near.demand_id)].location if near.demand_id else None
+        return f"{where}: {why}" if where else why
+
     def shipment(self, shipment: m.Shipment) -> v.ShipmentView:
         offer = self.offers[shipment.offer_id]
         slot, demand = self.slots[offer.slot_id], self.demands[offer.demand_id]
@@ -372,6 +414,7 @@ class SnapshotBuilder:
             demands=[self.demand(x) for x in self.demands.values() if self.mine_demand(x)],
             slots=[self.slot(x) for x in self.slots.values() if self.mine_slot(x)],
             offers=[self.offer(x) for x in self.offers.values() if self.mine_offer(x)],
+            backups=self.backups(),
             shipments=[
                 self.shipment(x) for x in self.shipments.values() if self.mine_offer(self.offers[x.offer_id])
             ],

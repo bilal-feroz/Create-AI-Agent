@@ -851,6 +851,39 @@ export interface components {
             reason: string | null;
         };
         /**
+         * BackupView
+         * @description What the agent would do if the buyer or the vehicle of a trip dropped out now.
+         */
+        BackupView: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Failure */
+            failure: string;
+            /** Found */
+            found: boolean;
+            /** Need */
+            need: string | null;
+            /** Destination */
+            destination: string | null;
+            /** Vehicle */
+            vehicle: string | null;
+            /** Pickup Start */
+            pickup_start: string | null;
+            /** Landed Cost Fils */
+            landed_cost_fils: number | null;
+            /** Cost Change Fils */
+            cost_change_fils: number | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Usable Until */
+            usable_until: string | null;
+            /** Obstacle */
+            obstacle: string | null;
+        };
+        /**
          * Branding
          * @enum {string}
          */
@@ -2232,6 +2265,8 @@ export interface components {
             slots: components["schemas"]["SlotView"][];
             /** Offers */
             offers: components["schemas"]["OfferView"][];
+            /** Backups */
+            backups: components["schemas"]["BackupView"][];
             /** Shipments */
             shipments: components["schemas"]["ShipmentView"][];
             /** Cases */

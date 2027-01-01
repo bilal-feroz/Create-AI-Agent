@@ -2890,6 +2890,134 @@
     ],
     "title": "ApprovalView"
    },
+   "BackupView": {
+    "properties": {
+     "offer_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Offer Id"
+     },
+     "failure": {
+      "type": "string",
+      "title": "Failure"
+     },
+     "found": {
+      "type": "boolean",
+      "title": "Found"
+     },
+     "need": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Need"
+     },
+     "destination": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Destination"
+     },
+     "vehicle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle"
+     },
+     "pickup_start": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickup Start"
+     },
+     "landed_cost_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landed Cost Fils"
+     },
+     "cost_change_fils": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Change Fils"
+     },
+     "needs_review": {
+      "type": "boolean",
+      "title": "Needs Review"
+     },
+     "usable_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usable Until"
+     },
+     "obstacle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Obstacle"
+     }
+    },
+    "type": "object",
+    "required": [
+     "offer_id",
+     "failure",
+     "found",
+     "need",
+     "destination",
+     "vehicle",
+     "pickup_start",
+     "landed_cost_fils",
+     "cost_change_fils",
+     "needs_review",
+     "usable_until",
+     "obstacle"
+    ],
+    "title": "BackupView",
+    "description": "What the agent would do if the buyer or the vehicle of a trip dropped out now."
+   },
    "Branding": {
     "type": "string",
     "enum": [
@@ -6842,6 +6970,13 @@
       "type": "array",
       "title": "Offers"
      },
+     "backups": {
+      "items": {
+       "$ref": "#/components/schemas/BackupView"
+      },
+      "type": "array",
+      "title": "Backups"
+     },
      "shipments": {
       "items": {
        "$ref": "#/components/schemas/ShipmentView"
@@ -6885,6 +7020,7 @@
      "demands",
      "slots",
      "offers",
+     "backups",
      "shipments",
      "cases",
      "messages",
