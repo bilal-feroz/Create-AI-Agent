@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Demand, Lot, Offer } from "@/lib/api";
 import { aed, count, kg } from "@/lib/format";
 import { useOperation } from "@/lib/use-operation";
+import { AskCard } from "./ask-card";
 import { HandoverCard } from "./handover";
 import { FactsForm, NewRecord } from "./intake";
 import { OfferCard } from "./offer-card";
@@ -22,10 +23,19 @@ export function Work() {
   const booked = snap.offers.filter((o) => o.state === "COMMITTED");
   const closed = snap.offers.filter((o) => ![...OPEN, "COMMITTED"].includes(o.state));
   const shipments = snap.shipments.filter((s) => MOVING.includes(s.state));
+  const asks = snap.asks.filter((a) => a.can_answer);
   return (
     <div className="@container">
       <Section title="Needs your answer">
-        {answer.length ? <Offers list={answer} /> : <Empty>Nothing to answer right now. New offers appear here by themselves.</Empty>}
+        {asks.length > 0 && (
+          <div className="mb-4 grid items-start gap-4 @4xl:grid-cols-2">
+            {asks.map((a) => (
+              <AskCard key={a.id} ask={a} />
+            ))}
+          </div>
+        )}
+        {answer.length > 0 && <Offers list={answer} />}
+        {asks.length + answer.length === 0 && <Empty>Nothing to answer right now. New offers appear here by themselves.</Empty>}
       </Section>
       {waiting.length > 0 && (
         <Section title="Waiting for others">
