@@ -1,52 +1,80 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState } from "react";
-import { Board } from "@/components/board";
-import { DemoDock } from "@/components/demo-dock";
-import { Feed, useEvents } from "@/components/feed";
 import { LotDrawer } from "@/components/lot-drawer";
-import { MassBar } from "@/components/mass-bar";
-import { Controls, Queue } from "@/components/queue";
+import { AgentLog } from "@/components/room/agent-log";
+import { Costs } from "@/components/room/costs";
+import { Deal } from "@/components/room/deal";
+import { Dispatch } from "@/components/room/dispatch";
+import { History } from "@/components/room/history";
+import { Inventory } from "@/components/room/inventory";
+import { Proof } from "@/components/room/proof";
+import { Strip } from "@/components/room/strip";
+import { Studio } from "@/components/room/studio";
+import { TopBar } from "@/components/room/top-bar";
+import { TwinCard } from "@/components/room/twin-card";
 import { Screen } from "@/components/screen";
-import { Timeline } from "@/components/timeline";
-import { Columns } from "@/components/ui";
+import { RoomContext } from "@/lib/room";
 import { useOperation } from "@/lib/use-operation";
+import { useRoomState } from "@/lib/use-room";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   return (
-    <Screen role="coordinator" operationId={id}>
+    <Screen role="coordinator" operationId={id} bare>
       <ControlRoom />
     </Screen>
   );
 }
 
+/** On a desktop everything fits the window and nothing but the lists scrolls. On a phone the parts stack. */
+const GRID = {
+  // On a tall window the timeline runs under both columns, otherwise only under the venue.
+  Operations: "lg:grid-cols-[minmax(0,1fr)_368px] lg:grid-rows-[minmax(0,1fr)_auto]",
+  Materials: "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]",
+  Evidence: "",
+  Costs: "",
+  History: "max-lg:h-[80svh]",
+};
+
 function ControlRoom() {
-  const { snap } = useOperation();
-  const events = useEvents();
-  const [bucket, setBucket] = useState<string | null>(null);
-  const [lotId, setLotId] = useState<string | null>(null);
-  const chosen = snap.metrics?.buckets.find((b) => b.key === bucket && b.lots.length > 0);
-  const lots = chosen ? snap.lots.filter((x) => chosen.lots.includes(x.code)) : snap.lots;
-  const lot = snap.lots.find((x) => x.id === lotId);
+  const { stale } = useOperation();
+  const { room, lot, closeLot, moving } = useRoomState();
+  const { tab } = room;
   return (
-    <>
-      <Controls latest={events.findLast((e) => e.actor_kind === "agent")} />
-      <Columns
-        side={
-          <>
-            {snap.system.app_mode === "demo" && <DemoDock />}
-            <Queue />
-            <Feed events={events} onOpen={setLotId} />
-          </>
-        }
-      >
-        <Board lots={lots} filtered={chosen?.label ?? null} onOpen={setLotId} />
-        <Timeline onOpen={setLotId} />
-        {snap.metrics && <MassBar metrics={snap.metrics} chosen={chosen?.key ?? null} onChoose={setBucket} />}
-      </Columns>
-      {lot && <LotDrawer key={lot.id} lot={lot} events={events} onClose={() => setLotId(null)} />}
-    </>
+    <RoomContext value={room}>
+      <div className="flex flex-col lg:h-svh lg:min-h-[680px]">
+        <TopBar />
+        {stale && (
+          <p role="status" className="shrink-0 bg-amber px-5 py-1.5 text-sm">
+            This is the last known state. {stale.message}
+          </p>
+        )}
+        <main className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+          <h1 className="sr-only">Control room, {room.scenario?.place}</h1>
+          <Strip />
+          <div className={`grid min-h-0 flex-1 gap-3 ${GRID[tab]}`}>
+            {tab === "Materials" && <Inventory />}
+            <TwinCard hidden={tab !== "Operations" && tab !== "Materials"} moving={moving} />
+            {tab === "Operations" && (
+              <>
+                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:short:row-span-2">
+                  <Deal />
+                  <AgentLog />
+                </div>
+                <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:tall:col-span-2">
+                  <Dispatch />
+                </div>
+              </>
+            )}
+            {tab === "Evidence" && <Proof />}
+            {tab === "Costs" && <Costs />}
+            {tab === "History" && <History />}
+          </div>
+        </main>
+        <Studio />
+        {lot && <LotDrawer key={lot.id} lot={lot} events={room.events} plans={room.plans} onClose={closeLot} />}
+      </div>
+    </RoomContext>
   );
 }
