@@ -58,21 +58,40 @@ Both only touch operations marked as synthetic. The worker deletes private copie
 ## Check the model
 
 ```bash
-docker compose exec api python -m app.agent.extraction.check
+docker compose exec api python -m app.agent.extraction.check messages 3
+docker compose exec api python -m app.agent.extraction.check replies 3
+cd backend && uv run python -m app.agent.extraction.check photo ../web/components/example-leftovers.jpg 3
 ```
 
-It reads the four example messages with the real model and prints how many facts match, how long it took and what it
-cost. It needs a key and costs a little money each time.
+Each reads everything three times with the real model. It prints what was read wrong, whether the answers agree with
+each other, how long it took and what it cost. It needs a key and costs money: about USD 0.33, 0.54 and 0.05.
+
+## Check that a crash loses nothing
+
+```bash
+cd backend && uv run python ../scripts/check_restart.py --evenings 3
+```
+
+It starts its own API and worker, kills both without warning after every step, and compares what is left with what
+people did. Stop your own worker first, or it would do the work of the one that was killed.
+
+## Let people join by phone
+
+Open the app under an address the phone can reach, then press *Let someone join by phone*. In a local network that is
+the address of your computer, for example `http://192.168.1.20:3000`. With Docker, both ports only listen on this
+machine: change `127.0.0.1:3000:3000` to `3000:3000` in [compose.yaml](../compose.yaml) for the evening. On the
+public internet it works as it is.
 
 ## Limits
 
 | Setting | Meaning |
 |---|---|
-| `LLM_READINGS_PER_DAY` | Messages the model reads for everyone together in 24 hours. Then fixed rules take over |
-| `LLM_READINGS_PER_VISITOR` | Messages the model reads for one address in an hour |
+| `LLM_READINGS_PER_DAY` | Messages, replies and photos the model reads for everyone together in 24 hours |
+| `LLM_READINGS_PER_VISITOR` | The same for one address in an hour |
 | `DEMOS_PER_VISITOR` | Demos one address may open in an hour. People on one office network share an address |
 
-An address can be forged, so set a spending limit for the key at the provider too.
+When a limit is reached, fixed rules read the replies, and photos have to wait. An address can be forged, so set a
+spending limit for the key at the provider too.
 
 ## Back up and restore
 
@@ -96,7 +115,8 @@ published format, but nobody has deployed it yet. All four parts cost money.
 1. In the Render dashboard choose *New*, then *Blueprint*, and pick the repository.
 2. Paste the model key when it asks for `LLM_API_KEY`, or leave it empty for fixed rules.
 3. When all parts are live, open the address of `aftershow` with `/api/readyz` at the end. It should say `ok`.
-4. Play the main story once. With a key, also add a lot from an example and see that the model's name is on it.
+4. Play the main story once. With a key, also answer an offer in your own words and see that the
+   model's name is on it.
 
 Only the web app is public. Render makes the session secret, and a push to `main` goes live when its checks pass.
 
