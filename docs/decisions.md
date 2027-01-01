@@ -61,7 +61,12 @@ freight tags. Each lot keeps its tag on every page, so a letter means the same t
 band on the timeline is the time between the last safe exit and clearance. States always have an icon and words, never
 only a colour.
 
-The picture on the start page is generated. It shows no real venue or event, and the page says so.
+The middle of the control room is a 3D model of the venue, because a judge should see the rescue happen and not read
+about it. Everything that moves there follows the stored records: a truck leaves only after both people confirmed the
+pickup, and a route turns red only when an offer really closed. The models are our own, made with the scripts in
+[`art`](../art/README.md), and show no real venue. The light is calculated once in Blender and stored in the files, so
+a laptop without a strong graphics card can show it. A computer that cannot show 3D gets a still picture with the
+same labels, and the settings menu has a switch for it.
 
 ## Where this differs from the specification
 

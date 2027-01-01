@@ -37,16 +37,16 @@ Stop the database with the same script and `stop`.
 
 | What you see | What to do |
 |---|---|
-| "Agent process down" | `docker compose restart worker`. Waiting tasks are picked up again, none is lost |
+| "Agent is down" | `docker compose restart worker`. Waiting tasks are picked up again, none is lost |
 | A `TASK_FAILED` case | The agent gave up after its retries. The case has the request id. Search the logs for it |
 | "The server is not answering" | `docker compose logs api`. The page recovers by itself |
-| Nothing moves in the demo | The scenario clock only moves from *Demo controls* |
+| Nothing moves in the demo | The scenario clock only moves from the Simulation Studio, which *Synthetic demo* in the top bar opens |
 | "Too many" or "many demos were opened" | One address reached its limit for an hour. See *Limits* below |
 | "Automatic reading is unavailable" | The model did not answer. The form still works. The API log says why |
 
 ## Reset the demo
 
-Use *Reset this scenario* on `/demo` as the coordinator, or make a shared copy from the command line:
+Use *Reset this scenario* at the end of the Simulation Studio, or make a shared copy from the command line:
 
 ```bash
 docker compose exec api python -m app.fixtures.seed --scenario hall --demo-only

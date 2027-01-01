@@ -5,12 +5,12 @@ finds it a next use before the clearance deadline: it matches lots to real needs
 supplier, the recipient and the carrier to accept, books the trip, and plans again by itself when someone cancels.
 A lot counts as reused only after two people confirm the pickup and two confirm the delivery.
 
-It is not a chatbot. The agent is a separate program that works through the evening by itself: it does not wait for
+It is not a chatbot. The agent is a separate program that works through the scenario by itself: it does not wait for
 somebody to type. People answer it the way they answer anyone, in English or Arabic: "we need 100 for the lot, not
 80". The agent works out what that means for the plan and asks for one tap before anything changes. In the demo the
 clock stands still until you move it, so you can look at each step.
 
-![The control room after a recipient cancelled and the agent found another one](docs/control-room.png)
+![The control room just after the buyer of the plywood cancelled: the route in the hall is red and the truck is marked as cancelled](docs/control-room.png)
 
 > Everything in the demo is synthetic. No venue access, transport or partner is real.
 
@@ -22,20 +22,32 @@ You need Docker.
 docker compose up --build -d --wait
 ```
 
-Open <http://localhost:3000> and press **Open a demo**. You get your own copy of the scenario. The API is on
-<http://localhost:8000/docs>.
+Open <http://localhost:3000>, choose one of the four venues and press **Watch the agent work**. It plays from the first
+offer to the closed venue in about two minutes. You get your own copy. The API is on <http://localhost:8000/docs>.
 
 To stop: `docker compose down`. Add `-v` to delete the data too.
 
+## Four venues, four problems
+
+| Venue | What goes wrong | What the agent does |
+|---|---|---|
+| Exhibition hall | The buyer of the plywood cancels | Offers the same panels to another buyer, inside their limit |
+| Waterfront stage | The truck for the bar counters breaks down | Keeps the buyer and finds another vehicle |
+| Hotel ballroom | The buyer of the tables can only receive later | Keeps the buyer and moves the trip |
+| Desert majlis | The buyer of the screens cancels, the next one is far away | Finds the costly trip and asks a person to approve it |
+
+Nothing in the 3D view is a recording. The trucks, routes and lots show what the records say at that moment.
+
 ## Try the main story
 
-*Demo controls* in the control room always names the next step.
+Choose the exhibition hall and press **Run it myself**. *Synthetic demo* in the top bar opens the Simulation Studio,
+which always names the next step.
 
 1. **Start the agent.** It plans three trips and sends the offers: panels to A, stools to C, carpet to D. The
    counters fit nobody, and the powered sign is not allowed.
 2. **Accept as the other people.** Let the script answer with their accounts, or open their own pages through
-   *Everyone's pages, and start over*. A trip is booked once all its sides accept.
-3. **Make Recipient A cancel,** before you move the clock. The agent offers the same panels to B at AED 215, inside
+   *Everyone's pages*. A trip is booked once all its sides accept.
+3. **Let the buyer of the plywood cancel,** before you move the clock. The agent offers the same panels to B at AED 215, inside
    B's limit. The other two trips stay as they are, and everyone has to accept the new terms.
 4. **Move the clock through the pickups and deliveries.** Material counts as reused only once it is received.
 
@@ -61,7 +73,8 @@ AED 455 booked. The code computes these numbers from the stored records.
 | `backend/app/agent` | Turns a plan into offers, reacts to changes, reads messages, replies and photos |
 | `backend/app/worker` | Runs the agent's tasks from a queue in PostgreSQL, and survives restarts |
 | `backend/app/api` | FastAPI. What each role may see and do |
-| `web` | Next.js pages for the coordinator, supplier, recipient, carrier and reviewer |
+| `web` | Next.js pages for the coordinator, supplier, recipient, carrier and reviewer. The 3D view uses three.js |
+| `art` | The scripts that model the venues, trucks and material in Blender |
 
 Claude Sonnet 5.6 reads what people write and photograph: messages about a lot or a need, answers to an offer, and
 photos of leftovers. It only says what it read. The planner works out the consequences, and a person confirms them.
@@ -70,7 +83,7 @@ understand fewer ways to say something, and photos are off.
 
 To use Claude, put `LLM_API_KEY` in `.env` ([.env.example](.env.example)). When you run the backend directly you can
 also set `LLM_MODE=live` and sign in: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
-The bar at the top of every page says who reads messages.
+Every page says near the top who reads messages. In the control room it is in the settings menu.
 
 ## Test it
 
