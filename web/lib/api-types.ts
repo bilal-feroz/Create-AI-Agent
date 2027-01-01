@@ -684,9 +684,46 @@ export interface paths {
         put?: never;
         /**
          * Reply
-         * @description Free text. It is stored and answered, and never counts as consent or cancellation.
+         * @description Free text. Stored and answered with what the agent understood. Nothing changes until that is confirmed.
          */
         post: operations["reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proposals/{proposal_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Yes, that is what I meant. This counts like the buttons on the offer.
+         */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proposals/{proposal_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,6 +901,15 @@ export interface components {
          * @enum {string}
          */
         Category: "DISPLAY_PANEL_NONSTRUCTURAL" | "FREESTANDING_FURNITURE" | "CARPET_TILE" | "DISPLAY_COUNTER" | "POWERED_SIGN" | "STRUCTURAL_COMPONENT";
+        /** ChangeView */
+        ChangeView: {
+            /** Label */
+            label: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
         /**
          * ClockAdvance
          * @description Give exactly one of these.
@@ -1418,6 +1464,7 @@ export interface components {
             created_at: string;
             /** Mine */
             mine: boolean;
+            proposal: components["schemas"]["ProposalView"] | null;
         };
         /** Metrics */
         Metrics: {
@@ -1806,6 +1853,29 @@ export interface components {
             cancellation_fee_fils: number;
             /** Allowed Categories */
             allowed_categories: string[];
+        };
+        /**
+         * ProposalView
+         * @description What the agent understood from someone's own words, until they confirm it.
+         */
+        ProposalView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** State */
+            state: string;
+            /** Changes */
+            changes: components["schemas"]["ChangeView"][];
+            /** Works */
+            works: boolean | null;
+            /** Reader */
+            reader: string;
+            /** Can Confirm */
+            can_confirm: boolean;
         };
         /** Ready */
         Ready: {
@@ -3453,6 +3523,72 @@ export interface operations {
                 "application/json": components["schemas"]["ReplyInput"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    dismiss: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

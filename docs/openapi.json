@@ -2308,7 +2308,7 @@
      "people"
     ],
     "summary": "Reply",
-    "description": "Free text. It is stored and answered, and never counts as consent or cancellation.",
+    "description": "Free text. Stored and answered with what the agent understood. Nothing changes until that is confirmed.",
     "operationId": "reply",
     "parameters": [
      {
@@ -2348,6 +2348,125 @@
       }
      }
     },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/proposals/{proposal_id}/confirm": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Confirm",
+    "description": "Yes, that is what I meant. This counts like the buttons on the offer.",
+    "operationId": "confirm",
+    "parameters": [
+     {
+      "name": "proposal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Proposal Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/proposals/{proposal_id}/dismiss": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Dismiss",
+    "operationId": "dismiss",
+    "parameters": [
+     {
+      "name": "proposal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Proposal Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -2930,6 +3049,29 @@
      "STRUCTURAL_COMPONENT"
     ],
     "title": "Category"
+   },
+   "ChangeView": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "before": {
+      "type": "string",
+      "title": "Before"
+     },
+     "after": {
+      "type": "string",
+      "title": "After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "before",
+     "after"
+    ],
+    "title": "ChangeView"
    },
    "ClockAdvance": {
     "properties": {
@@ -4676,6 +4818,16 @@
      "mine": {
       "type": "boolean",
       "title": "Mine"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProposalView"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -4690,7 +4842,8 @@
      "classification",
      "reply_to_id",
      "created_at",
-     "mine"
+     "mine",
+     "proposal"
     ],
     "title": "MessageView"
    },
@@ -5659,6 +5812,61 @@
      "allowed_categories"
     ],
     "title": "PolicyView"
+   },
+   "ProposalView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeView"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "works": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Works"
+     },
+     "reader": {
+      "type": "string",
+      "title": "Reader"
+     },
+     "can_confirm": {
+      "type": "boolean",
+      "title": "Can Confirm"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "state",
+     "changes",
+     "works",
+     "reader",
+     "can_confirm"
+    ],
+    "title": "ProposalView",
+    "description": "What the agent understood from someone's own words, until they confirm it."
    },
    "Ready": {
     "properties": {
