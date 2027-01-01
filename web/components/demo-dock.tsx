@@ -2,9 +2,9 @@
 
 import { CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
-import { call, enterLink, type ApiError, type Persona } from "@/lib/api";
+import { call, enterLink, type ApiError, type Persona, type Snapshot } from "@/lib/api";
 import { clock, word } from "@/lib/format";
-import { cancelSteps, openSteps, type Step } from "@/lib/script";
+import { cancelSteps, cancelToShow, openSteps, type Step } from "@/lib/script";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { Button, Card, Disclosure, ICON, linkStyle, Problem, Section } from "./ui";
 
@@ -17,43 +17,36 @@ export function usePeople(): Persona[] {
   return people;
 }
 
-/** Demo only: move the scenario clock, and act for the other people or open their pages. */
+/** Demo only: says what to do next, acts for the other people or opens their pages, and moves the scenario clock. */
 export function DemoDock() {
   const { snap } = useOperation();
   const people = usePeople();
   const steps = openSteps(snap, people);
-  const cancels = cancelSteps(snap, people);
+  const show = steps.length === 0 ? cancelToShow(snap, people) : undefined;
+  const cancels = cancelSteps(snap, people).filter((s) => s.id !== show?.id);
   const { run, busy, log } = useSteps();
+  const moveClock = steps.length === 0 && !show;
   return (
     <Section title="Demo controls" note="Only in the synthetic scenario">
       <Card>
-        <DemoClock next={steps.length === 0} />
-        <h3 className="mt-6 font-medium">Waiting for people</h3>
-        {steps.length === 0 ? (
-          <p className="text-soft">Nobody has to act at this moment</p>
-        ) : (
-          <>
-            <p className="mb-3 text-soft">Open someone&apos;s page and do it yourself, or let the script do it with their account</p>
-            {steps.length > 1 && (
-              <Button look="primary" className="mb-2 w-full" busy={busy} onClick={() => void run(steps)}>
-                Do all {steps.length} as those people
-              </Button>
-            )}
-            <ul className="max-h-80 divide-y divide-line overflow-y-auto">
-              {steps.map((s) => (
-                <StepRow key={s.id} step={s} operationId={snap.operation.id} busy={busy} onRun={() => void run([s])} label="Do it" />
-              ))}
-            </ul>
-          </>
+        <h3 className="font-medium">Next step</h3>
+        <p className="text-soft">{nextStep(snap, steps.length, show)}</p>
+        {show && (
+          <Button look="primary" className="mt-3 w-full" busy={busy} onClick={() => void run([show])}>
+            Make {show.who.name} cancel
+          </Button>
         )}
-        {cancels.length > 0 && (
-          <Disclosure title="Make a recipient cancel" className="mt-3">
-            <ul className="divide-y divide-line">
-              {cancels.map((s) => (
-                <StepRow key={s.id} step={s} operationId={snap.operation.id} busy={busy} onRun={() => void run([s])} label="Cancel" />
-              ))}
-            </ul>
-          </Disclosure>
+        {steps.length > 1 && (
+          <Button look="primary" className="mt-3 w-full" busy={busy} onClick={() => void run(steps)}>
+            Do all {steps.length} as those people
+          </Button>
+        )}
+        {steps.length > 0 && (
+          <ul className="mt-2 max-h-80 divide-y divide-line overflow-y-auto">
+            {steps.map((s) => (
+              <StepRow key={s.id} step={s} operationId={snap.operation.id} busy={busy} onRun={() => void run([s])} label="Do it" />
+            ))}
+          </ul>
         )}
         <ul aria-live="polite" className="space-y-1 text-sm not-empty:mt-4">
           {log.map((line) => (
@@ -63,9 +56,32 @@ export function DemoDock() {
             </li>
           ))}
         </ul>
+        <div className="mt-5 border-t border-line pt-5">
+          <DemoClock next={moveClock} />
+        </div>
+        {cancels.length > 0 && (
+          <Disclosure title={show ? "Make another recipient cancel" : "Make a recipient cancel"} className="mt-3">
+            <ul className="divide-y divide-line">
+              {cancels.map((s) => (
+                <StepRow key={s.id} step={s} operationId={snap.operation.id} busy={busy} onRun={() => void run([s])} label="Cancel" />
+              ))}
+            </ul>
+          </Disclosure>
+        )}
       </Card>
     </Section>
   );
+}
+
+/** One line that always says what to do now. */
+function nextStep({ operation: op, system }: Snapshot, waiting: number, cancel: Step | undefined): string {
+  if (op.state === "DRAFT") return "Start the agent in the control room. It looks for matches and sends the offers.";
+  if (op.state === "PAUSED") return "The agent is paused. Resume it in the control room.";
+  if (waiting > 0) return "These people have to act. Open someone's page and do it yourself, or let the script do it with their account.";
+  if (system.tasks_waiting > 0) return "The agent is working on it";
+  if (cancel) return "Everything is booked. Now let a buyer drop out and watch the agent find another one before the trucks load.";
+  if (op.next_due) return "Nobody has to act at this moment. Move the clock to the next event.";
+  return "The evening is over. The control room shows what was really received.";
 }
 
 function StepRow({ step, operationId, busy, onRun, label }: { step: Step; operationId: string; busy: boolean; onRun: () => void; label: string }) {
@@ -115,7 +131,7 @@ export function DemoClock({ next }: { next?: boolean }) {
   const { send, busy, error } = useWrite();
   const { operation: op } = snap;
   const move = (how: object) => void send("/demo/clock/advance", { operation_id: op.id, ...how });
-  if (op.state === "DRAFT") return <p>Start the agent first, then you can move the clock</p>;
+  if (op.state === "DRAFT") return <p className="text-soft">You can move the scenario clock once the agent has started</p>;
   return (
     <div>
       <p>

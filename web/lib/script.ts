@@ -1,4 +1,5 @@
 import { call, signIn, type Offer, type Persona, type Shipment, type Snapshot } from "./api";
+import { minutesBetween } from "./format";
 
 /**
  * Scripted actions for the demo. Each one signs in as the named person and uses the same endpoints as
@@ -116,4 +117,16 @@ export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
       },
     ];
   });
+}
+
+/**
+ * The cancellation worth seeing: lot P is the only one with a second buyer in this scenario, and the
+ * agent needs the notice and the answering time of the policy before its vehicle loads.
+ */
+export function cancelToShow(snap: Snapshot, people: Persona[]): Step | undefined {
+  const booked = snap.offers.find((o) => o.lot === "P" && o.state === "COMMITTED");
+  if (!booked || !snap.policy || snap.offers.some((o) => o.state === "CANCELLED_PRE_PICKUP")) return undefined;
+  const needed = snap.policy.min_notice_minutes + snap.policy.min_decision_minutes;
+  if (minutesBetween(snap.operation.now, booked.pickup_start) < needed) return undefined;
+  return cancelSteps(snap, people).find((s) => s.id === `${booked.id}-cancel`);
 }
