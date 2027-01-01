@@ -13,7 +13,7 @@ const PAGE = "mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8";
 const STEPS = [
   ["Start the agent", "It plans three trips and sends the offers"],
   ["Accept as the three sides", "The supplier, the recipient and the carrier each have their own page"],
-  ["Make Recipient A cancel", "Watch the agent find another recipient for the same panels"],
+  ["Make Recipient A cancel", "Before you move the clock. The agent finds another recipient for the same panels."],
   ["Move the clock and confirm", "Only confirmed pickups and deliveries count as reused"],
 ] as const;
 
