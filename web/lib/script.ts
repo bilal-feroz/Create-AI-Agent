@@ -1,4 +1,4 @@
-import { call, signIn, type Offer, type Persona, type Shipment, type Snapshot } from "./api";
+import { call, signIn, type Offer, type Persona, type Scenario, type Shipment, type Snapshot } from "./api";
 import { minutesBetween } from "./format";
 
 /**
@@ -25,12 +25,15 @@ async function snapshotOf(operationId: string, handle: string): Promise<Snapshot
 /** Who stands behind each side of an offer. */
 export function partyOf(snap: Snapshot, people: Persona[], offer: Offer, role: string): Persona | undefined {
   if (role === "reviewer") return people.find((p) => p.role === "reviewer");
-  if (role === "carrier") return people.find((p) => p.handle === "driver");
-  const organization =
-    role === "supplier"
-      ? snap.lots.find((l) => l.id === offer.lot_id)?.supplier
-      : snap.demands.find((d) => d.code === offer.need)?.recipient;
+  const organization = organizationOf(snap, offer, role);
   return people.find((p) => p.role === role && p.organization === organization);
+}
+
+export function organizationOf(snap: Snapshot, offer: Offer, role: string): string | undefined {
+  if (role === "supplier") return snap.lots.find((l) => l.id === offer.lot_id)?.supplier;
+  if (role === "recipient") return snap.demands.find((d) => d.code === offer.need)?.recipient;
+  if (role === "carrier") return snap.slots.find((s) => s.code === offer.slot)?.carrier;
+  return "Cost approval";
 }
 
 /** Every action some person still has to take, worked out from the current state. */
@@ -98,50 +101,61 @@ async function attest(snap: Snapshot, people: Persona[], offer: Offer, shipment:
   });
 }
 
-const DROP_OUT = "Our event was postponed. Please cancel the delivery, we don't need it any more.";
-
-/** Writes a message as that person and confirms what the agent understood, or presses Cancel if it did not. */
-async function cancelInWords(operationId: string, handle: string, offer: Offer) {
+/** Writes a message as that person and confirms what the agent understood. A plain cancellation also works without it. */
+async function sayAndConfirm(operationId: string, handle: string, offer: Offer, text: string, cancels: boolean) {
   const token = await tokenFor(operationId, handle);
   const before = await snapshotOf(operationId, handle);
   const note = before.messages.find((m) => m.offer === offer.code && m.to === before.viewer.organization);
   if (note) {
-    await call(token, `/messages/${note.id}/reply`, { text: DROP_OUT });
+    await call(token, `/messages/${note.id}/reply`, { text });
     const { messages } = await snapshotOf(operationId, handle);
     const understood = messages.find((m) => m.offer === offer.code && m.proposal?.can_confirm)?.proposal;
-    if (understood?.kind === "CANCEL") {
+    if (understood && (!cancels || understood.kind === "CANCEL")) {
       await call(token, `/proposals/${understood.id}/confirm`, {});
       return;
     }
   }
-  await call(token, `/offers/${offer.id}/cancel`, { reason: DROP_OUT });
+  if (!cancels) throw new Error("The agent did not understand the message");
+  await call(token, `/offers/${offer.id}/cancel`, { reason: text });
 }
+
+const DROP_OUT = "Our plans changed. Please cancel the delivery, we don't need it any more.";
 
 /** Bookings a recipient could still cancel, for showing how the agent recovers. */
 export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
   return snap.offers.flatMap((offer) => {
-    const shipment = snap.shipments.find((s) => s.offer_id === offer.id);
     const who = partyOf(snap, people, offer, "recipient");
-    if (offer.state !== "COMMITTED" || !who || shipment?.state !== "READY_FOR_PICKUP" || shipment.evidence.length) return [];
+    if (!who || !canStillCancel(snap, offer)) return [];
     return [
       {
         id: `${offer.id}-cancel`,
         who,
         what: `Cancel ${offer.code}, lot ${offer.lot}`,
-        run: () => cancelInWords(snap.operation.id, who.handle, offer),
+        run: () => sayAndConfirm(snap.operation.id, who.handle, offer, DROP_OUT, true),
       },
     ];
   });
 }
 
-/**
- * The cancellation worth seeing: lot P is the only one with a second buyer in this scenario, and the
- * agent needs the notice and the answering time of the policy before its vehicle loads.
- */
-export function cancelToShow(snap: Snapshot, people: Persona[]): Step | undefined {
-  const booked = snap.offers.find((o) => o.lot === "P" && o.state === "COMMITTED");
-  if (!booked || !snap.policy || snap.offers.some((o) => o.state === "CANCELLED_PRE_PICKUP")) return undefined;
+function canStillCancel(snap: Snapshot, offer: Offer): boolean {
+  const shipment = snap.shipments.find((s) => s.offer_id === offer.id);
+  return offer.state === "COMMITTED" && shipment?.state === "READY_FOR_PICKUP" && !shipment.evidence.length;
+}
+
+/** What goes wrong in this evening. Offered once, and only while the agent still has time to find another way. */
+export function troubleStep(snap: Snapshot, people: Persona[], scenario: Scenario | undefined): Step | undefined {
+  if (!scenario || !snap.policy) return undefined;
+  const { handle, lot, kind, message, summary } = scenario.trouble;
+  const who = people.find((p) => p.handle === handle);
+  const offer = snap.offers.find((o) => o.lot === lot && o.state === "COMMITTED");
+  if (!who || !offer || !canStillCancel(snap, offer)) return undefined;
+  if (snap.offers.some((o) => o.lot === lot && o.closed_at)) return undefined;
   const needed = snap.policy.min_notice_minutes + snap.policy.min_decision_minutes;
-  if (minutesBetween(snap.operation.now, booked.pickup_start) < needed) return undefined;
-  return cancelSteps(snap, people).find((s) => s.id === `${booked.id}-cancel`);
+  if (minutesBetween(snap.operation.now, offer.pickup_start) < needed) return undefined;
+  return {
+    id: `${offer.id}-trouble`,
+    who,
+    what: summary,
+    run: () => sayAndConfirm(snap.operation.id, handle, offer, message, kind === "CANCEL"),
+  };
 }
