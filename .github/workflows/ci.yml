@@ -46,8 +46,12 @@ jobs:
           uv run alembic check
       - run: uv run python ../scripts/export_openapi.py --check
       - name: Crashes lose nothing and book nothing twice
-        run: uv run python ../scripts/check_restart.py --evenings 1
+        run: |
+          uv run python ../scripts/check_restart.py --evenings 1
+          AGENT_RUNS=requests uv run python ../scripts/check_restart.py --evenings 1
       - run: uv run pytest -q -n 4
+      - name: The same tests with the agent inside the requests
+        run: AGENT_RUNS=requests uv run pytest -q -n 4
       - run: uv run python -m app.planner.benchmark --scenario all --seed 42
 
   web:
