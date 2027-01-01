@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     llm_readings_per_day: int = 200
     llm_readings_per_visitor: int = 20
 
-    demos_per_visitor: int = 30
+    demos_per_visitor: int = 60
 
     session_secret: str = DEV_SECRET
     session_ttl_minutes: int = 720
