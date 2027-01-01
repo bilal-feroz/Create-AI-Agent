@@ -6,6 +6,7 @@ export type Lot = Schemas["LotView"];
 export type Demand = Schemas["DemandView"];
 export type Slot = Schemas["SlotView"];
 export type Offer = Schemas["OfferView"];
+export type Backup = Schemas["BackupView"];
 export type Shipment = Schemas["ShipmentView"];
 export type Case = Schemas["CaseView"];
 export type Message = Schemas["MessageView"];

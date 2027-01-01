@@ -49,7 +49,7 @@ function Controls() {
   const { run, busy, log } = useSteps();
   const steps = openSteps(snap, people);
   const trouble = steps.length ? undefined : troubleStep(snap, people, scenario);
-  const cancels = cancelSteps(snap, people).filter((s) => s.id.replace("-cancel", "-trouble") !== trouble?.id);
+  const cancels = cancelSteps(snap, people).filter((s) => s.id.replace("-recipient-cancel", "-trouble") !== trouble?.id);
   const over = !["DRAFT", "ACTIVE", "PAUSED"].includes(snap.operation.state);
   const id = snap.operation.id;
   return (

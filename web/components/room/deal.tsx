@@ -2,11 +2,11 @@
 
 import { ArrowUpRight, ChevronLeft, ChevronRight, Factory, PackageOpen, Play, Truck, UserCheck, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
-import type { Lot, Offer, Shipment } from "@/lib/api";
+import { useState, type ReactNode } from "react";
+import type { Backup, Lot, Offer, Shipment } from "@/lib/api";
 import { aed, clock, kg, pieces } from "@/lib/format";
 import { DRAWN, lotPicture, useRoom } from "@/lib/room";
-import { organizationOf } from "@/lib/script";
+import { dropOut, organizationOf } from "@/lib/script";
 import { ENDED, LIVE, PENDING } from "@/lib/twin";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { Button, ICON, Problem } from "../ui";
@@ -64,8 +64,11 @@ function Turn({ label, onClick, children }: { label: string; onClick: () => void
 
 function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
   const { snap } = useOperation();
-  const { venue, scenario, openLot } = useRoom();
+  const { venue, scenario, openLot, planned } = useRoom();
   const offer = offerOf(snap.offers, lot);
+  const ways = snap.backups.filter((b) => b.offer_id === offer?.id);
+  const before = snap.offers.find((o) => o.lot_id === lot.id && o.code === offer?.supersedes);
+  const ready = planned.get(before?.id ?? "")?.some((b) => b.found && b.need === offer?.need && b.vehicle === offer?.vehicle && b.pickup_start === offer?.pickup_start);
   const shipment = snap.shipments.find((s) => s.offer_id === offer?.id);
   const zone = snap.operation.timezone;
   return (
@@ -99,8 +102,12 @@ function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
               {clock(PENDING.includes(offer.state) ? offer.expires_at : shipment?.picked_up_at ? offer.delivery_end : offer.pickup_start, zone)}
             </Pair>
           </dl>
-          <Confirmations offer={offer} shipment={shipment} />
-          {offer.supersedes && PENDING.includes(offer.state) && <p className="mt-2 text-sm text-soft">Replaces {offer.supersedes}. Everyone has to answer again.</p>}
+          {ways.length > 0 ? <IfItBreaks offer={offer} ways={ways} /> : <Confirmations offer={offer} shipment={shipment} />}
+          {offer.supersedes && PENDING.includes(offer.state) && (
+            <p className="mt-2 text-sm text-soft">
+              Replaces {offer.supersedes}{ready ? ", as the agent had planned before it broke" : ""}. Everyone has to answer again.
+            </p>
+          )}
         </>
       ) : (
         <NoOffer lot={lot} />
@@ -161,6 +168,60 @@ function Confirmations({ offer, shipment }: { offer: Offer; shipment?: Shipment 
     </div>
   );
 }
+
+/** What the agent would do if a side dropped out now. It has already worked it out, so this is not a guess. */
+function IfItBreaks({ offer, ways }: { offer: Offer; ways: Backup[] }) {
+  const { snap, refresh } = useOperation();
+  const { people, play } = useRoom();
+  const [busy, setBusy] = useState(false);
+  const zone = snap.operation.timezone;
+  return (
+    <div className="mt-2.5">
+      <h3 className="font-medium">If it breaks</h3>
+      <ul className="num mt-1 divide-y divide-line">
+        {ways.map((w) => {
+          const role = w.failure === "vehicle" ? "carrier" : "recipient";
+          const Icon = ICON_OF[role]!;
+          const step = dropOut(snap, people, offer, role);
+          return (
+            <li key={w.failure} className="flex items-start gap-2.5 py-1.5">
+              <Icon {...ICON} className="mt-[3px] shrink-0 text-soft" />
+              <div className="min-w-0 flex-1">
+                <p>{role === "carrier" ? `${offer.vehicle} breaks down` : `${offer.destination} cancels`}</p>
+                {w.found ? (
+                  <p className="text-sm text-good">
+                    {w.destination} at {clock(w.pickup_start!, zone)} with {w.vehicle}, {change(w.cost_change_fils!)}
+                    {w.needs_review && ", a person approves"}. Ready until {clock(w.usable_until!, zone)}.
+                  </p>
+                ) : (
+                  <p className="text-sm text-bad">No way out. {w.obstacle}.</p>
+                )}
+              </div>
+              {step && (
+                <button
+                  type="button"
+                  disabled={busy || play.on}
+                  aria-label={`Break it: ${role === "carrier" ? `${offer.vehicle} breaks down` : `${offer.destination} cancels`}`}
+                  onClick={async () => {
+                    setBusy(true);
+                    await step.run().catch(() => undefined);
+                    await refresh();
+                    setBusy(false);
+                  }}
+                  className="h-7 shrink-0 rounded-control border border-bad/40 px-2 text-sm font-medium text-bad transition-colors enabled:hover:bg-bad/5 disabled:border-line disabled:text-soft"
+                >
+                  Break it
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const change = (fils: number) => (fils ? `${aed(Math.abs(fils))} ${fils > 0 ? "more" : "less"}` : "same cost");
 
 function NoOffer({ lot }: { lot: Lot }) {
   const { snap } = useOperation();

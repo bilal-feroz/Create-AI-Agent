@@ -119,22 +119,26 @@ async function sayAndConfirm(operationId: string, handle: string, offer: Offer, 
   await call(token, `/offers/${offer.id}/cancel`, { reason: text });
 }
 
-const DROP_OUT = "Our plans changed. Please cancel the delivery, we don't need it any more.";
+const DROP_OUT = {
+  recipient: "Our plans changed. Please cancel the delivery, we don't need it any more.",
+  carrier: "The van broke down. Please cancel the trip, we can't come.",
+};
 
-/** Bookings a recipient could still cancel, for showing how the agent recovers. */
+/** One side of a booked trip drops out, for showing how the agent recovers. */
+export function dropOut(snap: Snapshot, people: Persona[], offer: Offer, role: keyof typeof DROP_OUT): Step | undefined {
+  const who = partyOf(snap, people, offer, role);
+  if (!who || !canStillCancel(snap, offer)) return undefined;
+  return {
+    id: `${offer.id}-${role}-cancel`,
+    who,
+    what: role === "carrier" ? `The vehicle for ${offer.code}, lot ${offer.lot}, breaks down` : `Cancel ${offer.code}, lot ${offer.lot}`,
+    run: () => sayAndConfirm(snap.operation.id, who.handle, offer, DROP_OUT[role], true),
+  };
+}
+
+/** Bookings a recipient could still cancel. */
 export function cancelSteps(snap: Snapshot, people: Persona[]): Step[] {
-  return snap.offers.flatMap((offer) => {
-    const who = partyOf(snap, people, offer, "recipient");
-    if (!who || !canStillCancel(snap, offer)) return [];
-    return [
-      {
-        id: `${offer.id}-cancel`,
-        who,
-        what: `Cancel ${offer.code}, lot ${offer.lot}`,
-        run: () => sayAndConfirm(snap.operation.id, who.handle, offer, DROP_OUT, true),
-      },
-    ];
-  });
+  return snap.offers.flatMap((offer) => dropOut(snap, people, offer, "recipient") ?? []);
 }
 
 function canStillCancel(snap: Snapshot, offer: Offer): boolean {

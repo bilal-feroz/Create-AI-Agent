@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Event, Lot, Persona, Scenario } from "./api";
+import type { Backup, Event, Lot, Persona, Scenario } from "./api";
 import type { VenueKey } from "./twin";
 import type { Looked } from "./use-plans";
 
@@ -23,6 +23,8 @@ export type Room = {
   pick: (lotId: string | null) => void;
   /** Opens everything recorded about a lot. */
   openLot: (lotId: string) => void;
+  /** What the agent had ready for each trip, kept after the trip is gone. By offer. */
+  planned: ReadonlyMap<string, Backup[]>;
   play: { on: boolean; line: string | null; start: () => void; stop: () => void };
   studio: { open: boolean; set: (open: boolean) => void };
   settings: Settings;

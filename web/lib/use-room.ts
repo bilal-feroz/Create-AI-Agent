@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvents } from "@/components/events";
-import { call, type Lot, type Persona, type Scenario, type Snapshot } from "./api";
+import { call, type Backup, type Lot, type Persona, type Scenario, type Snapshot } from "./api";
 import { playEvening } from "./autopilot";
 import { TABS, type Room, type Tab } from "./room";
 import { LIVE, PENDING, venueOf } from "./twin";
@@ -63,6 +63,14 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
     localStorage.setItem(PICTURE, on ? "on" : "off");
   }, []);
 
+  const planned = useRef(new Map<string, Backup[]>()).current;
+  useEffect(() => {
+    for (const { id } of snap.offers) {
+      const ways = snap.backups.filter((b) => b.offer_id === id);
+      if (ways.length) planned.set(id, ways);
+    }
+  }, [snap, planned]);
+
   const busy = useRef(false);
   const moving = useCallback((now: boolean) => {
     busy.current = now;
@@ -118,12 +126,12 @@ export function useRoomState(): { room: Room; lot: Lot | undefined; closeLot: ()
   const focus = useMemo(() => focusOf(snap, picked, scenario), [snap, picked, scenario]);
   const room = useMemo<Room>(
     () => ({
-      venue, scenario, scenarios, people, events, plans, tab, setTab, focus, pick, openLot,
+      venue, scenario, scenarios, people, events, plans, tab, setTab, focus, pick, openLot, planned,
       play: { on, line, start: () => void start(), stop: () => (stop.current = true) },
       studio: { open: studio, set: setStudio },
       settings: { picture, setPicture },
     }),
-    [venue, scenario, scenarios, people, events, plans, tab, setTab, focus, on, line, start, studio, picture, setPicture],
+    [venue, scenario, scenarios, people, events, plans, tab, setTab, focus, planned, on, line, start, studio, picture, setPicture],
   );
   return { room, lot: snap.lots.find((l) => l.id === lotId), closeLot: () => openLot(null), moving };
 }
