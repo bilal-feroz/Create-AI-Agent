@@ -5,6 +5,7 @@ import type { Offer } from "@/lib/api";
 import { aed, kg, untilText, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { useZoneClock } from "./screen";
+import { Talk } from "./talk";
 import { Button, Card, Facts, Field, inputStyle, LotTag, Problem, State } from "./ui";
 
 /** One offer as its supplier, recipient, carrier or reviewer sees it. */
@@ -119,6 +120,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
           </form>
         )}
         <Problem error={error} />
+        {mode === null && role !== "reviewer" && <Talk offer={offer} />}
         <p className="mt-4 text-sm text-soft">
           Terms <span className="font-mono">{offer.terms_hash.slice(0, 12)}</span>, policy version {offer.policy_version}
           {offer.needs_review && ". Above the automatic cost limit, so a reviewer has to approve"}

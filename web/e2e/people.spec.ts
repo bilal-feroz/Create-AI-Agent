@@ -28,12 +28,31 @@ test("writing that you cancel does not cancel", async ({ browser }) => {
   await expect(lot(boss, "P")).toContainText("Booked");
 
   const page = await signInOnPhone(browser, op, "recipient-a");
-  await page.getByRole("button", { name: "Reply" }).first().click();
-  await page.getByLabel("Your reply").fill("We want to cancel this booking");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Nothing has changed yet")).toBeVisible();
+  const card = offer(page, "O-1");
+  await card.getByLabel("Or say it in your own words").fill("We want to cancel this booking");
+  await card.getByRole("button", { name: "Send" }).click();
+  await expect(card.getByText("Nothing has changed yet")).toBeVisible();
+  await expectNoSidewaysScroll(page);
   await expect(lot(boss, "P")).toContainText("Booked");
   await expect(boss.getByRole("region", { name: "Needs a person" })).toContainText("may want to cancel O-1");
+
+  await card.getByRole("button", { name: "Not what I meant" }).click();
+  await expect(card.getByText("Put aside. Nothing was changed.")).toBeVisible();
+  await expect(lot(boss, "P")).toContainText("Booked");
+});
+
+test("a price written in a message becomes a new offer for everyone", async ({ browser }) => {
+  const { boss, op } = await openDemo(browser);
+  await boss.getByRole("button", { name: "Start the agent" }).click();
+  const supplier = await signInOnPhone(browser, op, "supplier-a");
+  const first = offer(supplier, "O-1");
+  await first.getByRole("button", { name: "We need 100 dirhams for the lot, not 80" }).click();
+  await first.getByRole("button", { name: "Send" }).click();
+  await expect(first).toContainText("price for the lot AED 100 instead of AED 80. That works");
+  await first.getByRole("button", { name: "Yes, change it" }).click();
+  const second = supplier.getByRole("article", { name: /^Offer O-/ }).filter({ hasText: "AED 100" }).first();
+  await expect(second.getByRole("button", { name: "Accept these terms" })).toBeVisible();
+  await expect(boss.getByRole("region", { name: "What happened" })).toContainText("found a trip for AED 210");
 });
 
 test("pages refuse the wrong person and the wrong session", async ({ browser, page }) => {

@@ -10,7 +10,7 @@ import { Button, Empty, ICON, inputStyle, linkStyle, Problem, Section } from "./
 export function Inbox() {
   const { snap } = useOperation();
   return (
-    <Section title="Messages" note="Writing here never accepts or cancels anything. Use the buttons for that.">
+    <Section title="Messages" note="Nothing you write changes anything until you confirm it">
       {snap.messages.length === 0 ? (
         <Empty>No messages yet</Empty>
       ) : (
@@ -24,6 +24,12 @@ export function Inbox() {
   );
 }
 
+function outcome(p: NonNullable<Message["proposal"]>): string {
+  if (p.state === "CONFIRMED") return "You confirmed this";
+  if (p.state === "DISMISSED") return "Put aside, nothing was changed";
+  return p.can_confirm ? "Waiting for you to confirm it on the offer" : "No longer open";
+}
+
 function Row({ message }: { message: Message }) {
   const { snap } = useOperation();
   const { send, busy, error } = useWrite();
@@ -31,6 +37,8 @@ function Row({ message }: { message: Message }) {
   const [open, setOpen] = useState(false);
   const time = useZoneClock();
   const received = message.to === snap.viewer.organization;
+  const offer = snap.offers.find((o) => o.code === message.offer);
+  const onCard = offer && (offer.can_answer || offer.can_cancel);
   return (
     <li className="px-5 py-3">
       <p className="text-sm text-soft">
@@ -40,7 +48,18 @@ function Row({ message }: { message: Message }) {
       <p dir="auto" className="break-words whitespace-pre-line">
         {message.body}
       </p>
-      {received && message.template !== "reply_info" && !open && (
+      {message.proposal && <p className="text-sm text-soft">{outcome(message.proposal)}</p>}
+      {received && onCard && (
+        <button
+          type="button"
+          className={`${linkStyle} mt-1 inline-flex min-h-11 items-center gap-2 md:min-h-8`}
+          onClick={() => document.getElementById(`talk-${offer.code}`)?.focus()}
+        >
+          <Reply {...ICON} />
+          Reply on {offer.code}
+        </button>
+      )}
+      {received && !onCard && message.template !== "reply_info" && !open && (
         <button type="button" className={`${linkStyle} mt-1 inline-flex min-h-11 items-center gap-2 md:min-h-8`} onClick={() => setOpen(true)}>
           <Reply {...ICON} />
           Reply
