@@ -317,6 +317,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operations/{operation_id}/deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Try Deadline
+         * @description What would happen to the booked trips if the venue closed at this time. Changes nothing.
+         */
+        get: operations["try_deadline"];
+        put?: never;
+        /** Move Deadline */
+        post: operations["move_deadline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/{operation_id}/policy": {
         parameters: {
             query?: never;
@@ -1026,6 +1047,33 @@ export interface components {
         ConfirmSlot: {
             /** Version */
             version: number;
+        };
+        /** DeadlineInput */
+        DeadlineInput: {
+            /**
+             * To
+             * Format: date-time
+             */
+            to: string;
+        };
+        /**
+         * DeadlineTrip
+         * @description What another closing time would do to one booked trip.
+         */
+        DeadlineTrip: {
+            /** Lot */
+            lot: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Pickup End
+             * Format: date-time
+             */
+            pickup_end: string;
+            /** Fits */
+            fits: boolean;
+            /** Instead */
+            instead: string | null;
         };
         /**
          * Decision
@@ -2939,6 +2987,78 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ack"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    try_deadline: {
+        parameters: {
+            query: {
+                to: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeadlineTrip"][];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    move_deadline: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeadlineInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

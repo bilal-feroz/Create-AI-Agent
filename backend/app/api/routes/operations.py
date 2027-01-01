@@ -5,12 +5,13 @@ from fastapi import APIRouter, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
+from app.agent.snapshot import build_snapshot
 from app.api import schemas as v
 from app.api.access import Ack, CurrentUser, operation_of, read, write
 from app.api.views import SnapshotBuilder, system_view, tag_of
 from app.config import get_settings
 from app.domain import metrics, operations
-from app.domain.context import Ctx, operation_now
+from app.domain.context import Ctx, active_policy, operation_now
 from app.domain.enums import SAFE_CATEGORIES, Category, OperationState, Role
 from app.domain.errors import Conflict, Forbidden, NotFound
 from app.domain.facts import Fils, PositiveInt, Text
@@ -29,6 +30,9 @@ from app.persistence.models import (
     RouteAssumption,
     User,
 )
+from app.planner import backup
+from app.planner.feasibility import clock
+from app.planner.types import LockedUse
 from app.worker import on_request
 
 router = APIRouter(tags=["operations"])
@@ -237,6 +241,41 @@ def reconcile(operation_id: uuid.UUID, request: Request, who: CurrentUser) -> Ac
         return ctx.op
 
     return write(request, who, operation_id, None, action)
+
+
+class DeadlineInput(Strict):
+    to: AwareDatetime
+
+
+@router.get("/operations/{operation_id}/deadline")
+def try_deadline(operation_id: uuid.UUID, to: AwareDatetime, who: CurrentUser) -> list[v.DeadlineTrip]:
+    """What would happen to the booked trips if the venue closed at this time. Changes nothing."""
+    with read(who, operation_id) as view:
+        view.require_overseer()
+        now = operation_now(view.op)
+        snapshot = build_snapshot(view.session, view.op, active_policy(view.session, operation_id), now)
+        kept, late = backup.with_deadline(snapshot, to.astimezone(now.tzinfo))
+        lots = {x.id: x.code for x in snapshot.lots}
+        places = {x.id: x.location for x in snapshot.demands}
+
+        def trip(used: LockedUse) -> v.DeadlineTrip:
+            edge = late.get(used.lot_id)
+            other = f"{places[edge.demand_id]} with {edge.vehicle} at {clock(edge.pickup_start)}" if edge else None
+            return v.DeadlineTrip(
+                lot=lots[used.lot_id], destination=places[used.demand_id], pickup_end=used.pickup_end,
+                fits=used.lot_id not in late, instead=other,
+            )  # fmt: skip
+
+        return [trip(u) for u in snapshot.locked if u in kept or u.lot_id in late]
+
+
+@router.post("/operations/{operation_id}/deadline")
+def move_deadline(operation_id: uuid.UUID, body: DeadlineInput, request: Request, who: CurrentUser) -> Ack:
+    def action(ctx: Ctx):
+        operations.move_deadline(ctx, body.to)
+        return ctx.op
+
+    return write(request, who, operation_id, body, action)
 
 
 @router.post("/operations/{operation_id}/policy")

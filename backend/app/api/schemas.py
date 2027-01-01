@@ -250,6 +250,17 @@ class BackupView(BaseModel):
     obstacle: str | None
 
 
+class DeadlineTrip(BaseModel):
+    """What another closing time would do to one booked trip."""
+
+    lot: str
+    destination: str
+    pickup_end: datetime
+    fits: bool
+    # Only when it does not fit: the trip the agent would offer instead, if there is one.
+    instead: str | None
+
+
 class EvidenceView(BaseModel):
     step: str
     role: str

@@ -978,6 +978,147 @@
     }
    }
   },
+  "/operations/{operation_id}/deadline": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Try Deadline",
+    "description": "What would happen to the booked trips if the venue closed at this time. Changes nothing.",
+    "operationId": "try_deadline",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date-time",
+       "title": "To"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DeadlineTrip"
+         },
+         "title": "Response Try Deadline"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Move Deadline",
+    "operationId": "move_deadline",
+    "parameters": [
+     {
+      "name": "operation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Operation Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeadlineInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/operations/{operation_id}/policy": {
    "post": {
     "tags": [
@@ -3446,6 +3587,63 @@
      "version"
     ],
     "title": "ConfirmSlot"
+   },
+   "DeadlineInput": {
+    "properties": {
+     "to": {
+      "type": "string",
+      "format": "date-time",
+      "title": "To"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "to"
+    ],
+    "title": "DeadlineInput"
+   },
+   "DeadlineTrip": {
+    "properties": {
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "destination": {
+      "type": "string",
+      "title": "Destination"
+     },
+     "pickup_end": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Pickup End"
+     },
+     "fits": {
+      "type": "boolean",
+      "title": "Fits"
+     },
+     "instead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instead"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lot",
+     "destination",
+     "pickup_end",
+     "fits",
+     "instead"
+    ],
+    "title": "DeadlineTrip",
+    "description": "What another closing time would do to one booked trip."
    },
    "Decision": {
     "type": "string",
