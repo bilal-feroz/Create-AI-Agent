@@ -22,7 +22,7 @@ TROUBLE = {s.key: s.trouble for s in SCENARIOS}
 TRIPS = {
     "hall": (("A", "V1-A", 190, False), ("B", "V1-B", 215, False)),
     "stage": (("C", "V2-C", 220, False), ("C", "V5-C", 240, False)),
-    "ballroom": (("A", "V1-A", 245, False), ("A", "V1-A2", 250, False)),
+    "ballroom": (("A", "V1-A", 240, False), ("A", "V1-A2", 240, False)),
     "majlis": (("A", "V1-A", 235, False), ("B", "V5-B", 300, True)),
 }
 LEFT = {
@@ -32,6 +32,8 @@ LEFT = {
     # Nobody has confirmed that the gas is out of the fire bowls, so the agent never touches them.
     "majlis": {"X": LotState.REVIEW_REQUIRED},
 }
+# The only other trip is a little too dear, so the agent asks one person to meet it.
+ASKED = {"ballroom": ("banquet-rental", "AED 120", "AED 110")}
 PLACED = {"hall": "PST", "stage": "BGLW", "ballroom": "HKRW", "majlis": "KMRW"}
 
 
@@ -79,8 +81,13 @@ def play(key: str, demo: Evening):
 
     demo.clock(start + timedelta(minutes=10))
     suggestion = demo.write(trouble.handle, trouble.lot, trouble.message)
-    assert suggestion.works is not False
+    assert (suggestion.works is False) == (key in ASKED)
     demo.confirm(trouble.handle, suggestion)
+    if key in ASKED:
+        handle, before, after = ASKED[key]
+        (ask,) = demo.asks("OPEN")
+        assert [(c["before"], c["after"]) for c in ask.changes] == [(before, after)]
+        demo.answer(handle, ask, True)
     assert demo.trip(trouble.lot) == second
 
     demo.accept_all(trouble.lot)

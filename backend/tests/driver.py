@@ -5,13 +5,14 @@ from datetime import datetime
 from sqlalchemy import func, select, text
 
 from app.agent.replies import by_rules
-from app.domain import custody, inbox, offers, operations, proposals
+from app.domain import asks, custody, inbox, offers, operations, proposals
 from app.domain.codes import handover_code
 from app.domain.context import Actor, Ctx, lock_operation
 from app.domain.enums import ActorKind, Decision, Role
 from app.fixtures.canonical import at
 from app.persistence.db import unit_of_work
 from app.persistence.models import (
+    Ask,
     Demand,
     DomainEvent,
     ExceptionCase,
@@ -124,6 +125,16 @@ class Driver:
         self.act(handle, lambda ctx: proposals.confirm(ctx, ctx.session.get(Proposal, proposal.id)))
         if work:
             self.work()
+
+    def asks(self, state: str | None = None) -> list[Ask]:
+        """What the agent asked people for, oldest first."""
+        return sorted((a for a in self.rows(Ask) if state in (None, a.state)), key=lambda a: a.code)
+
+    def answer(self, handle: str, ask: Ask, yes: bool, *, work: bool = True) -> Ask:
+        done = self.act(handle, lambda ctx: asks.answer(ctx, ctx.session.get(Ask, ask.id), yes))
+        if work:
+            self.work()
+        return done
 
     def cancel(self, handle: str, lot: str, reason="plans changed"):
         offer = self.offer(lot)

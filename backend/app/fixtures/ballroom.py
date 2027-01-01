@@ -45,7 +45,7 @@ LOTS = [
 
 DEMANDS = [
     need("A", "community-hall", "Round tables", "wood folding tables", "FREESTANDING_FURNITURE", ["WOOD"],
-         8, (1500, 1500, 750), 50, "Community hall", ("16:15", "18:45"), 260, "DEMO-PO-201"),
+         8, (1500, 1500, 750), 50, "Community hall", ("16:15", "18:45"), 240, "DEMO-PO-201"),
     need("B", "drama-school", "Banquet chairs", "metal chairs", "FREESTANDING_FURNITURE", ["METAL"],
          40, (400, 420, 900), 50, "Drama school", ("16:45", "17:30"), 250, "DEMO-PO-202"),
     need("C", "reading-room", "Carpet tiles", "textile carpet tiles", "CARPET_TILE", ["TEXTILE"],
@@ -62,7 +62,7 @@ ROUTES = [
 ]
 
 SLOTS = [
-    slot("V1-A", "V1", ("15:45", "17:05"), "Community hall", "15:45", 20, (300, 2500, 1800), 125, "15:45"),
+    slot("V1-A", "V1", ("15:45", "17:05"), "Community hall", "15:45", 20, (300, 2500, 1800), 120, "15:45"),
     slot("V2-B", "V2", ("16:10", "17:25"), "Drama school", "16:10", 25, (300, 3500, 1200), 80, "16:05"),
     slot("V3-C", "V3", ("16:40", "17:55"), "Reading room", "16:40", 15, (150, 800, 1000), 75, "16:35"),
     slot("V4-D", "V4", ("17:00", "18:00"), "Photo studio", "17:00", 10, (150, 800, 2400), 85, "16:55"),
