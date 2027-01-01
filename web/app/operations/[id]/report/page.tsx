@@ -64,7 +64,7 @@ function Report() {
         </p>
 
         <section aria-label="Result" className="num mt-6">
-          <p className="font-sign text-[56px] leading-[56px] font-bold text-good">{kg(mass(received))}</p>
+          <p className="font-sign mb-2 text-[56px] leading-[56px] font-bold text-good">{kg(mass(received))}</p>
           <p className="text-lg">
             received for reuse, of {kg(metrics?.eligible_mass_g ?? 0)} that could be reused
             {again > 0 && (
@@ -177,7 +177,6 @@ function Money({ snap, fates }: { snap: Snapshot; fates: Fate[] }) {
             ["To the suppliers, for the material", aed(sums.material)],
             ["To the carriers, for the trips", aed(sums.transport)],
             ["Together", aed(sums.paid)],
-            ["Highest price they had set", aed(sums.limit)],
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">
@@ -186,10 +185,12 @@ function Money({ snap, fates }: { snap: Snapshot; fates: Fate[] }) {
           </div>
         ))}
       </dl>
-      <p className="num mt-2 text-soft">
-        {below > 0 && `They paid ${aed(below)} less than they were ready to pay. `}
-        {sums.transport > sums.material && "The trips cost more than the material, as they do for loads this small."}
-      </p>
+      {sums.transport > sums.material && <p className="mt-2 text-soft">The trips cost more than the material, as they do for loads this small.</p>}
+      {below > 0 && (
+        <p className="num mt-2 text-soft print:hidden">
+          Together they were ready to pay {aed(below)} more. This line is not printed, because the suppliers must not learn it.
+        </p>
+      )}
     </Part>
   );
 }
