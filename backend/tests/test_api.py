@@ -7,6 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import tokens
+from app.api.access import read
+from app.api.tokens import Who
+from app.api.views import SnapshotBuilder
 from app.config import get_settings
 from app.fixtures import canonical as fx
 from app.fixtures import seed
@@ -159,6 +162,16 @@ def test_actions_outside_a_role_are_forbidden(sign_in, op_id, handle, path, body
     fill = {k: v.replace("{op}", str(op_id)) if isinstance(v, str) else v for k, v in (body or {}).items()}
     answer = sign_in(handle).post(path.replace("{op}", str(op_id)), fill or None, status=403)
     assert answer["code"] == "ROLE_NOT_ALLOWED"
+
+
+def test_a_page_shows_one_moment_even_while_the_agent_works(demo, op_id):
+    boss = demo.actor("coordinator")
+    with read(Who(boss.user_id, op_id), op_id) as view:
+        demo.activate()
+        page = SnapshotBuilder(view).build()
+    assert (page.operation.state, page.offers, page.messages) == ("DRAFT", [], [])
+    with read(Who(boss.user_id, op_id), op_id) as view:
+        assert len(SnapshotBuilder(view).build().offers) == 3
 
 
 def test_repeating_a_request_returns_the_first_answer(demo, sign_in):

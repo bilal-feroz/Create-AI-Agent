@@ -73,6 +73,8 @@ class View:
 def read(who: Who, operation_id: uuid.UUID) -> Iterator[View]:
     session = new_session()
     try:
+        # A page takes several queries. All of them see the same moment, also when the agent books in between.
+        session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         actor = _member(session, who, operation_id)
         yield View(session, session.get(Operation, operation_id), actor)
     finally:
