@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
-import { accept, clockTo, closeStudio, doAll, expectFigure, expectLot, expectNoSidewaysScroll, offer, openDemo, openTab, signInOnPhone, startAgent } from "./people";
+import { expect } from "@playwright/test";
+import { accept, clockTo, closeStudio, doAll, expectFigure, expectLot, expectNoSidewaysScroll, offer, openDemo, openTab, signInOnPhone, startAgent, test } from "./people";
 
 test("a cancelled booking is recovered and only confirmed receipts count", async ({ browser }) => {
+  test.setTimeout(120_000);
   const { boss, op } = await openDemo(browser);
   const [supplierA, supplierB, recipientA, recipientB, recipientC, recipientD, driver] = await Promise.all(
     ["supplier-a", "supplier-b", "recipient-a", "recipient-b", "recipient-c", "recipient-d", "driver"].map((who) =>

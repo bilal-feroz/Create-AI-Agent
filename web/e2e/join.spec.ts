@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { closeStudio, doAll, expectLot, expectNoSidewaysScroll, log, openDemo, signInOnPhone, startAgent, studio } from "./people";
+import { expect } from "@playwright/test";
+import { closeStudio, doAll, expectLot, expectNoSidewaysScroll, log, openDemo, signInOnPhone, startAgent, studio, test } from "./people";
 
 test("someone scans the code, changes their mind, and the big screen recovers", async ({ browser }) => {
   const { boss, op } = await openDemo(browser);

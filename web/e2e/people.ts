@@ -1,4 +1,15 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { test as base, expect, type Browser, type Page } from "@playwright/test";
+
+/** Closes every page at the end of a test. An open 3D venue would go on drawing and slow the next tests down. */
+export const test = base.extend<{ closePages: void }>({
+  closePages: [
+    async ({ browser }, use) => {
+      await use();
+      await Promise.all(browser.contexts().map((c) => c.close()));
+    },
+    { auto: true },
+  ],
+});
 
 const PHONE = { width: 360, height: 740 };
 

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { accept, closeStudio, doAll, expectLot, expectNoSidewaysScroll, log, offer, openDemo, signInOnPhone, startAgent } from "./people";
+import { expect } from "@playwright/test";
+import { accept, closeStudio, doAll, expectLot, expectNoSidewaysScroll, log, offer, openDemo, signInOnPhone, startAgent, test } from "./people";
 
 test("a message in Arabic becomes a draft that a person completes and confirms", async ({ browser }) => {
   const { boss, op } = await openDemo(browser);

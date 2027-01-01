@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { clockTo, doAll, expectFigure, expectLot, log, lot, openDemo, openTab, startAgent, studio } from "./people";
+import { expect } from "@playwright/test";
+import { clockTo, doAll, expectFigure, expectLot, log, lot, openDemo, openTab, startAgent, studio, test } from "./people";
 
 test("the studio leads from the start to the recovery", async ({ browser }) => {
   const { boss } = await openDemo(browser);

@@ -20,4 +20,9 @@ export default defineConfig({
     trace: "retain-on-failure",
     timezoneId: "Asia/Dubai",
   },
+  // Without a graphics card the processor draws the 3D venue, so that test has the machine to itself, at the end.
+  projects: [
+    { name: "pages", grepInvert: /3D venue/ },
+    { name: "3D", grep: /3D venue/, dependencies: ["pages"] },
+  ],
 });

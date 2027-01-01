@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, openDemo } from "./people";
+import { expect } from "@playwright/test";
+import { expectNoSidewaysScroll, openDemo, test } from "./people";
 
 test("every page leads to what the demo stores", async ({ browser }) => {
   const { boss } = await openDemo(browser);
