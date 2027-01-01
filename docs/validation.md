@@ -7,10 +7,12 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 
 | Check | Result |
 |---|---|
-| Backend tests on a real PostgreSQL 16 | 319 passed |
-| Browser tests, production build, separate session per person, phones at 360 px | 12 passed |
+| Backend tests on a real PostgreSQL 16 | 327 passed |
+| Browser tests, production build, separate session per person, phones at 360 px | 17 passed |
+| All four venues played in 3D from the first offer to the closed venue | No page errors, 89 to 115 s each |
+| Pictures per second of the 3D view, on one laptop | 132 with its graphics card, 14 without |
 | Migrations up, down, up again, and compared with the models | No difference |
-| 15 hard crashes of the API and the worker in the middle of three evenings | Nothing lost, nothing booked twice |
+| 5 hard crashes of the API and the worker in the middle of one scenario, and 15 in three before the 3D view | Nothing lost, nothing booked twice |
 | Clean checkout on Linux: tests, builds, and the whole app in Docker | See the CI run of each commit |
 
 ## Recovery time
@@ -21,8 +23,8 @@ Recipient A cancels a booked trip, and the agent has to find another recipient f
 
 | From the cancellation to | Median | Slowest |
 |---|---|---|
-| The new offer is sent | 0.63 s | 0.72 s |
-| The new trip is booked | 1.18 s | 1.24 s |
+| The new offer is sent | 0.61 s | 0.68 s |
+| The new trip is booked | 1.17 s | 1.22 s |
 
 All 30 runs recovered, each in its own demo, one after the other on one laptop. The people in it are scripts that accept
 at once. With real people, the time until they answer is added, and it will be far longer than the software needs.
@@ -37,7 +39,7 @@ agree. `python -m app.agent.extraction.check`, with the texts in `app/fixtures`.
 | 14 messages about a lot or a need, 3 times each | 312 of 315 facts, none made up | 14 of 14 | 4.0 s, 8.0 s | USD 0.008 |
 | 40 answers to an offer, 3 times each | 117 of 120 | 40 of 40 | 1.5 s, 9.5 s | USD 0.005 |
 | The example photo, 6 times without and 4 times with a note | Every count, 8, 4 and 2, in all 10 | 10 of 10 | 5.8 s without a note, 10.5 s | from USD 0.014 |
-| The busier picture from the start page, 4 times | Every count, 9 and 5, in all 4 | 4 of 4 | 7.9 s, 8.9 s | USD 0.018 |
+| A busier picture of a hall, 4 times | Every count, 9 and 5, in all 4 | 4 of 4 | 7.9 s, 8.9 s | USD 0.018 |
 
 Both misses are the same kind: the model asks instead of guessing. It left the type open for "plywood or mdf panels",
 and it did not take "somebody has to be there before quarter to eight" as a new time.
@@ -107,6 +109,10 @@ A review on 1 January 2027 found more, all fixed with tests:
 
 Measuring the recovery again after adding replies and photos showed one more: a page takes several queries, and when
 the agent booked something between two of them, the page failed. Now all queries of a page see the same moment.
+
+Building the 3D view showed three more. A log line for a declined offer left out the reason. When two trips started
+at the same minute, a cancelled one could move the other trucks to new gates. The first bake came out black, because
+the renderer skips an object that nothing can see; the bake now stops with an error when that happens.
 
 ## Not tested
 
