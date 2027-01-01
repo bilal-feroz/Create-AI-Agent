@@ -252,10 +252,12 @@ def test_plans_can_be_opened_down_to_the_measured_reason(demo, sign_in, op_id):
 def test_health_reports_a_missing_worker(demo, client):
     demo.sql("delete from worker_heartbeat")
     assert client.get("/healthz").json() == {"status": "ok"}
-    assert client.get("/readyz").json()["status"] == "worker_down"
+    down = client.get("/readyz")
+    assert (down.status_code, down.json()["status"]) == (503, "worker_down")
     demo.worker._beat_at = 0
     demo.worker.beat()
-    assert client.get("/readyz").json()["status"] == "ok"
+    up = client.get("/readyz")
+    assert (up.status_code, up.json()["status"]) == (200, "ok")
 
 
 def test_the_demo_door_is_closed_in_pilot_mode(client, op_id, monkeypatch):

@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 
@@ -25,9 +25,11 @@ def healthz() -> Alive:
 
 
 @router.get("/readyz")
-def readyz() -> Ready:
-    """Database reachable and migrated, plus whether the worker is alive."""
+def readyz(response: Response) -> Ready:
+    """Database reachable and migrated, and the worker alive. Without a worker this answers 503."""
     with unit_of_work() as s:
         migration = s.scalar(text("select version_num from alembic_version"))
         system = system_view(s)
+    if not system.worker_alive:
+        response.status_code = 503
     return Ready(status="ok" if system.worker_alive else "worker_down", migration=migration, system=system)
