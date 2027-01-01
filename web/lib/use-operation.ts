@@ -10,7 +10,8 @@ export type Operation = {
   snap: Snapshot;
   /** Set while the last refresh failed, so the screen can say it is showing old data. */
   stale: ApiError | null;
-  refresh: () => Promise<void>;
+  /** Loads the newest state, and gives it back when that worked. */
+  refresh: () => Promise<Snapshot | null>;
 };
 
 export const OperationContext = createContext<Operation | null>(null);
@@ -28,15 +29,18 @@ export function usePolledOperation(session: Session | null) {
   const newest = useRef(0);
 
   const refresh = useCallback(async () => {
-    if (!session) return;
+    if (!session) return null;
     const ticket = ++newest.current;
     try {
       const next = await call<Snapshot>(session.token, `/operations/${session.operation_id}/snapshot`);
-      if (ticket !== newest.current) return;
-      setSnap(next);
-      setError(null);
+      if (ticket === newest.current) {
+        setSnap(next);
+        setError(null);
+      }
+      return next;
     } catch (e) {
       if (ticket === newest.current) setError(e as ApiError);
+      return null;
     }
   }, [session]);
 
