@@ -24,18 +24,29 @@ export default function Page() {
 
       <Part title="When a language model reads your message">
         <p>
-          The dark bar at the top of every demo page says who reads new messages. If it names a Claude model, the text
-          of a message you add for a lot or a need is sent to Anthropic, the company that runs the model. The model we
-          use requires Anthropic to keep such requests for 30 days. Its{" "}
-          <a href="https://www.anthropic.com/legal/privacy" className={linkStyle}>
-            privacy policy
-          </a>{" "}
-          applies to them. Replies, notes and reasons are never sent.
+          The dark bar at the top of every demo page says who reads messages. If it names a Claude model, these are
+          sent to Anthropic, the company that runs the model: messages you add for a lot or a need, photos with their
+          note, and what you write about an offer, together with the facts of that offer. Anthropic{" "}
+          <a
+            href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data"
+            className={linkStyle}
+          >
+            normally deletes them within 30 days
+          </a>
+          . Reasons you give for a button are never sent.
         </p>
         <p>If the bar says fixed rules, nothing leaves our own server.</p>
         <p>
-          For every message the model reads, we note the time, how long it took and how much text it was, as a number.
+          For every message or photo the model reads, we note the time, how long it took and how much text it was, as a number.
           We do not note who sent it or what it said.
+        </p>
+      </Part>
+
+      <Part title="Photos">
+        <p>
+          Your browser makes a photo smaller before it is sent, which also removes hidden data such as the place where
+          it was taken. We pass it to the model and do not keep it. We keep the list of items, and a fingerprint of the
+          file that the photo cannot be rebuilt from. Please do not photograph people.
         </p>
       </Part>
 
