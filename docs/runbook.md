@@ -110,7 +110,9 @@ Take a backup before an update that adds a migration. To undo one: `docker compo
 ### On Render
 
 [render.yaml](../render.yaml) describes the database, the API, the worker and the web app. It follows Render's
-published format, but nobody has deployed it yet. All four parts cost money.
+published format, but nobody has deployed it yet. All four parts cost money: on 1 January 2027 Render listed USD 7 a
+month for each of the three services and USD 6.30 for the database, about USD 27 together, charged by the second.
+Reading with the model is paid to Anthropic on top, so set a spending limit there.
 
 1. In the Render dashboard choose *New*, then *Blueprint*, and pick the repository.
 2. Paste the model key when it asks for `LLM_API_KEY`, or leave it empty for fixed rules.
