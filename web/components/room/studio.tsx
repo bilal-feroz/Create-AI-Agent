@@ -18,7 +18,7 @@ export function Studio() {
     <AnimatePresence>
       {studio.open && (
         <motion.aside
-          aria-label="Simulation Studio"
+          aria-label="Play a person"
           initial={{ x: 40, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 40, opacity: 0 }}
@@ -27,10 +27,10 @@ export function Studio() {
         >
           <div className="flex items-start justify-between gap-4 border-b border-line py-3 pr-3 pl-5">
             <div>
-              <h2 className="font-sign text-[26px] leading-8 font-bold">Simulation Studio</h2>
-              <p className="text-sm text-soft">Made-up companies, no actual venue access or transport booked. The agent and its records are real.</p>
+              <h2 className="font-sign text-[26px] leading-8 font-bold">Play a person</h2>
+              <p className="text-sm text-soft">Synthetic demo: made-up companies, no actual venue access or transport booked. The agent and its records are real.</p>
             </div>
-            <button type="button" aria-label="Close the studio" onClick={() => studio.set(false)} className="rounded-control p-2 hover:bg-wash">
+            <button type="button" aria-label="Close this panel" onClick={() => studio.set(false)} className="rounded-control p-2 hover:bg-wash">
               <X size={18} aria-hidden />
             </button>
           </div>
@@ -134,7 +134,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 /** One line that always says what to do now. */
 function nextStep({ operation: op, system }: Snapshot, waiting: number, trouble: Step | undefined): string {
   if (op.state === "DRAFT") return "Start the agent. It looks for matches and sends the offers.";
-  if (op.state === "PAUSED") return "The agent is paused. Resume it in the settings.";
+  if (op.state === "PAUSED") return "The agent is paused. Resume it in the bar at the top.";
   if (waiting > 0) return "These people have to act. Open someone's page and do it yourself, or let the script do it with their account.";
   if (system.tasks_waiting > 0) return "The agent is working on it";
   if (trouble) return "Everything is booked. Now let something go wrong and watch the agent find another way before the trucks load.";

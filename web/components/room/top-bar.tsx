@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Settings as Gear, SlidersHorizontal, Square } from "lucide-react";
+import { Check, ChevronDown, Pause, Play, Settings as Gear, Square, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { modelName } from "@/lib/format";
@@ -18,20 +18,20 @@ export function TopBar() {
   const { operation: op, system } = snap;
   const needs = snap.cases.filter((c) => c.state === "OPEN").length;
   return (
-    <header className="on-sign relative z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 bg-sign px-4 text-white lg:h-12 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-5">
+    <header className="on-sign relative z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 bg-sign px-4 text-white lg:px-5 xl:h-12 xl:grid-cols-[minmax(0,1fr)_auto_auto] min-[1440px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <div className="flex h-12 min-w-0 items-center gap-4 max-sm:gap-3">
         <Brand short />
         <span aria-hidden className="h-5 w-px bg-white/25 max-sm:hidden" />
         <Evenings label={scenario?.place ?? "Venue"} />
       </div>
-      <nav aria-label="Views" className="flex h-full gap-1 overflow-x-auto max-lg:order-last max-lg:col-span-2 max-lg:-mx-4 max-lg:px-2">
+      <nav aria-label="Views" className="flex h-full gap-1 overflow-x-auto max-xl:order-last max-xl:col-span-2 max-xl:-mx-4 max-xl:px-2">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
             aria-current={tab === t ? "page" : undefined}
             onClick={() => setTab(t)}
-            className={`relative h-11 px-3 whitespace-nowrap transition-colors lg:h-12 ${tab === t ? "font-semibold" : "text-sign-soft hover:text-white"}`}
+            className={`relative h-11 px-3 whitespace-nowrap transition-colors xl:h-12 ${tab === t ? "font-semibold" : "text-sign-soft hover:text-white"}`}
           >
             {t}
             {tab === t && <span aria-hidden className="absolute inset-x-2 bottom-1 h-[3px] bg-tape" />}
@@ -39,9 +39,9 @@ export function TopBar() {
         ))}
       </nav>
       <div className="flex min-w-0 items-center justify-end gap-3">
-        <AgentLight snap={snap} className="max-sm:hidden">
-          {needs > 0 && <span className="text-sign-soft max-xl:hidden">{needs === 1 ? "1 question for you" : `${needs} questions for you`}</span>}
-        </AgentLight>
+        {needs > 0 && <span className="text-sm whitespace-nowrap text-amber max-2xl:hidden">{needs === 1 ? "1 thing needs you" : `${needs} things need you`}</span>}
+        <AgentLight snap={snap} className="max-sm:hidden" />
+        <PauseButton />
         {play.on ? (
           <button type="button" onClick={play.stop} className="flex h-9 items-center gap-2 rounded-control bg-tape px-3 font-medium text-ink">
             <Square size={12} fill="currentColor" aria-hidden />
@@ -54,8 +54,8 @@ export function TopBar() {
             onClick={() => studio.set(!studio.open)}
             className="flex h-9 items-center gap-2 rounded-control border border-white/50 px-3 whitespace-nowrap transition-colors hover:bg-sign-raised"
           >
-            <SlidersHorizontal {...ICON} />
-            Synthetic demo
+            <Users {...ICON} />
+            Play a person
           </button>
         )}
         <Menu label="Settings" button={<Gear size={20} strokeWidth={1.5} aria-hidden />}>
@@ -67,6 +67,30 @@ export function TopBar() {
         {system.llm_mode === "live" ? `Messages read by ${modelName(system.llm_model)}` : "Messages read by fixed rules, no model"}
       </p>
     </header>
+  );
+}
+
+/** One click stops the agent. Nothing new is offered, asked or booked until a person lets it go on. */
+function PauseButton() {
+  const { snap, session } = useOperation();
+  const { play } = useRoom();
+  const { send, busy } = useWrite();
+  const { state } = snap.operation;
+  if (play.on || (state !== "ACTIVE" && state !== "PAUSED")) return null;
+  const paused = state === "PAUSED";
+  const label = paused ? "Resume the agent" : "Pause the agent";
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={busy}
+      onClick={() => void send(`/operations/${session.operation_id}/${paused ? "activate" : "pause"}`, paused ? undefined : { reason: "Paused in the control room" })}
+      className={`-ml-1 flex h-9 items-center gap-1.5 rounded-control px-2 text-sm transition-colors ${paused ? "bg-tape font-medium text-ink" : "text-sign-soft hover:bg-sign-raised hover:text-white"}`}
+    >
+      {paused ? <Play size={14} fill="currentColor" aria-hidden /> : <Pause size={14} fill="currentColor" aria-hidden />}
+      {paused ? "Resume" : "Pause"}
+    </button>
   );
 }
 
@@ -123,14 +147,8 @@ function SettingsMenu() {
         <input type="checkbox" className="size-5 accent-ink" checked={!settings.picture} onChange={(e) => settings.setPicture(!e.target.checked)} />
       </label>
       {op.state === "ACTIVE" && (
-        <div className="grid grid-cols-2 gap-2 border-t border-line py-3">
-          <MenuButton busy={busy} onClick={() => void send(`${base}/plan`)}>Plan again now</MenuButton>
-          <MenuButton busy={busy} onClick={() => void send(`${base}/pause`, { reason: "Paused in the control room" })}>Pause the agent</MenuButton>
-        </div>
-      )}
-      {op.state === "PAUSED" && (
         <div className="border-t border-line py-3">
-          <MenuButton busy={busy} onClick={() => void send(`${base}/activate`)}>Resume the agent</MenuButton>
+          <MenuButton busy={busy} onClick={() => void send(`${base}/plan`)}>Plan again now</MenuButton>
         </div>
       )}
       <p className="border-t border-line pt-3 text-sm text-soft">

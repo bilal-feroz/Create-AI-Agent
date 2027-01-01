@@ -1,10 +1,11 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Clock, FastForward } from "lucide-react";
 import type { ReactNode } from "react";
 import { clock, kg, minutesBetween, span } from "@/lib/format";
 import { LIVE } from "@/lib/twin";
-import { useOperation } from "@/lib/use-operation";
+import { useRoom } from "@/lib/room";
+import { useOperation, useWrite } from "@/lib/use-operation";
 import { ICON } from "../ui";
 import { ClosingTime } from "./closing-time";
 import { Rolling } from "./rolling";
@@ -21,7 +22,10 @@ export function Strip() {
       className="grid shrink-0 grid-cols-3 gap-y-3 rounded-card border border-line bg-card py-3 sm:grid-cols-6 lg:h-[72px] lg:grid-cols-[repeat(6,minmax(0,1fr))_minmax(280px,2.2fr)] lg:items-center lg:py-0"
     >
       <Figure label="Scenario time">
-        <Rolling value={Date.parse(op.now)} show={(n) => clock(new Date(n).toISOString(), zone)} />
+        <span className="flex items-center gap-2">
+          <Rolling value={Date.parse(op.now)} show={(n) => clock(new Date(n).toISOString(), zone)} />
+          <Ahead />
+        </span>
       </Figure>
       <Figure label="Awaiting answers">
         <Rolling value={sum("held")} show={kg0} />
@@ -40,6 +44,28 @@ export function Strip() {
       </Figure>
       <Countdown />
     </section>
+  );
+}
+
+/** The scenario clock only moves when someone moves it. */
+function Ahead() {
+  const { snap } = useOperation();
+  const { play } = useRoom();
+  const { send, busy } = useWrite();
+  const { operation: op, system } = snap;
+  if (!op.next_due || op.state !== "ACTIVE" || op.clock_mode !== "simulated" || system.app_mode !== "demo" || play.on) return null;
+  const label = `Go to ${clock(op.next_due.at, op.timezone)}: ${op.next_due.label}`;
+  return (
+    <button
+      type="button"
+      aria-label={`Move the clock. ${label}`}
+      title={label}
+      disabled={busy}
+      onClick={() => void send("/demo/clock/advance", { operation_id: op.id, to_next_due: true })}
+      className="rounded-control p-1 text-muted transition-colors enabled:hover:bg-wash enabled:hover:text-ink"
+    >
+      <FastForward size={16} aria-hidden />
+    </button>
   );
 }
 

@@ -6,8 +6,6 @@
 @import "@fontsource/barlow-condensed/600.css";
 @import "@fontsource/barlow-condensed/700.css";
 
-@custom-variant tall (@media (min-height: 900px));
-@custom-variant short (@media (max-height: 899px));
 
 /* The look comes from a hall at closing time: concrete, black hanging signs, yellow floor tape, freight tags. */
 @theme {
