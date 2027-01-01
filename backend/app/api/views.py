@@ -83,7 +83,7 @@ class SnapshotBuilder:
         self.demands = {x.id: x for x in rows(m.Demand, m.Demand.code)}
         self.slots = {x.id: x for x in rows(m.CarrierSlot, m.CarrierSlot.code)}
         self.offers = {x.id: x for x in rows(m.Offer, func.length(m.Offer.code), m.Offer.code)}
-        self.shipments = {x.id: x for x in rows(m.Shipment, m.Shipment.created_at)}
+        self.shipments = {x.id: x for x in rows(m.Shipment, m.Shipment.created_at, m.Shipment.id)}
         self.holds = rows(m.Hold)
         self.submissions = {x.id: x for x in rows(m.RawSubmission)}
         self.members = {x.user_id: x.user for x in rows(m.Membership)}
@@ -295,7 +295,7 @@ class SnapshotBuilder:
         rows = self.s.scalars(
             select(m.ExceptionCase)
             .where(m.ExceptionCase.operation_id == self.op.id)
-            .order_by(m.ExceptionCase.state, m.ExceptionCase.opened_at)
+            .order_by(m.ExceptionCase.state, m.ExceptionCase.opened_at, m.ExceptionCase.id)
         )
         return [
             v.CaseView(
