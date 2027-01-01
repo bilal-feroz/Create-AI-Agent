@@ -7,12 +7,12 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 
 | Check | Result |
 |---|---|
-| Backend tests on a real PostgreSQL 16 | 327 passed |
-| Browser tests, production build, separate session per person, phones at 360 px | 17 passed |
+| Backend tests on a real PostgreSQL 16, once with a worker and once without | 338 passed each time |
+| Browser tests, production build, separate session per person, phones at 360 px, with and without a worker | 18 passed each time |
 | All four venues played in 3D from the first offer to the closed venue | No page errors, 89 to 115 s each |
 | Pictures per second of the 3D view, on one laptop | 132 with its graphics card, 14 without |
 | Migrations up, down, up again, and compared with the models | No difference |
-| 5 hard crashes of the API and the worker in the middle of one scenario, and 15 in three before the 3D view | Nothing lost, nothing booked twice |
+| 5 hard crashes of the API and the worker while steps were being sent, and 10 of the API without a worker | Nothing lost, nothing booked twice |
 | Clean checkout on Linux: tests, builds, and the whole app in Docker | See the CI run of each commit |
 
 ## Recovery time
@@ -21,12 +21,12 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 
 Recipient A cancels a booked trip, and the agent has to find another recipient for the same panels.
 
-| From the cancellation to | Median | Slowest |
-|---|---|---|
-| The new offer is sent | 0.61 s | 0.68 s |
-| The new trip is booked | 1.17 s | 1.22 s |
+| From the cancellation to | Median | Slowest | Without a worker |
+|---|---|---|---|
+| The new offer is sent | 0.61 s | 0.68 s | 0.20 s, 0.23 s |
+| The new trip is booked | 1.17 s | 1.22 s | 0.45 s, 0.52 s |
 
-All 30 runs recovered, each in its own demo, one after the other on one laptop. The people in it are scripts that accept
+Without a worker the agent does not wait for its next look at the queue. All 30 runs recovered both times, each in its own demo, one after the other on one laptop. The people in it are scripts that accept
 at once. With real people, the time until they answer is added, and it will be far longer than the software needs.
 
 ## Reading with the real model
@@ -123,6 +123,7 @@ the venue stayed empty there. The image now has them.
 - Scanning the code with a real phone. A separate program decoded it, and the page behind it was tested at phone size.
 - Load beyond one operation with parallel writers.
 - Safari and Firefox.
-- A hosted deployment. [railway.ts](../.railway/railway.ts) was checked with Railway's own package, not applied.
+- A hosted deployment. The Vercel setup ran with Vercel's own tool on one computer, and
+  [railway.ts](../.railway/railway.ts) was checked with Railway's own package. Neither is online yet.
 - Sign-in for real users, which does not exist yet.
 - Anything with a real venue, vehicle or person.
