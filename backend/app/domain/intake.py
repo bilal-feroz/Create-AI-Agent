@@ -218,6 +218,23 @@ def create_slot(
     return slot
 
 
+def change_slot(ctx: Ctx, slot: CarrierSlot, values: dict) -> None:
+    """A late vehicle is late for every trip it could have made at that time. A price is for one trip."""
+    ctx.require_role(Role.CARRIER)
+    owned(ctx, slot, "carrier_org_id", "slot")
+    if start := values.get("loading_start"):
+        same = select(CarrierSlot).where(
+            CarrierSlot.vehicle_id == slot.vehicle_id, CarrierSlot.loading_start == slot.loading_start
+        )
+        for other in ctx.session.scalars(same).all():
+            if not other.block_start <= start < other.block_end:
+                raise Conflict(Reason.SLOT_UNAVAILABLE, "That is outside the hours this vehicle is free")
+            other.loading_start = start
+    if "quote_fils" in values:
+        slot.quote_fils = values["quote_fils"]
+    ctx.emit("SLOT_CHANGED", slot, f"Slot {slot.code} changed by {ctx.actor.name}")
+
+
 def confirm_slot(ctx: Ctx, slot: CarrierSlot, expected_version: int | None = None) -> CarrierSlot:
     actor = ctx.require_role(Role.CARRIER)
     owned(ctx, slot, "carrier_org_id", "slot")

@@ -4,7 +4,8 @@ from datetime import datetime
 
 from sqlalchemy import func, select, text
 
-from app.domain import custody, offers, operations
+from app.agent.replies import by_rules
+from app.domain import custody, inbox, offers, operations, proposals
 from app.domain.codes import handover_code
 from app.domain.context import Actor, Ctx, lock_operation
 from app.domain.enums import ActorKind, Decision, Role
@@ -17,8 +18,10 @@ from app.persistence.models import (
     Hold,
     MaterialLot,
     Membership,
+    Message,
     Offer,
     Operation,
+    Proposal,
     Shipment,
     User,
 )
@@ -89,6 +92,36 @@ class Driver:
             offer = self.offer(lot)
             for handle in self.parties(offer):
                 self.decide(handle, offer)
+        if work:
+            self.work()
+
+    def write(self, handle: str, lot: str, text: str) -> Proposal | None:
+        """Answer the newest message about a lot in free text. Returns what the agent suggests, if anything."""
+        offer, org = self.offer(lot), self.actor(handle).org_id
+
+        def reply(ctx):
+            about = select(Message).where(Message.offer_id == offer.id, Message.target_org_id == org)
+            note = ctx.session.scalars(about.order_by(Message.recorded_at.desc()).limit(1)).one()
+            earlier = inbox.unfinished(ctx, offer)
+            read = by_rules(f"{earlier}\n{text}" if earlier else text, proposals.situation(ctx, offer))
+            written = inbox.reply(ctx, note, text, read)
+            ctx.session.flush()
+            answer = select(Message.id).where(Message.reply_to_id == written.id)
+            return ctx.session.scalars(select(Proposal).where(Proposal.message_id.in_(answer))).one_or_none()
+
+        return self.act(handle, reply)
+
+    def last_answer(self, handle: str) -> str:
+        """What the agent last wrote back to this person."""
+        org = self.actor(handle).org_id
+        with unit_of_work() as s:
+            query = select(Message.body).where(
+                Message.operation_id == self.op_id, Message.target_org_id == org, Message.template == "reply_info"
+            )
+            return s.scalars(query.order_by(Message.recorded_at.desc()).limit(1)).one()
+
+    def confirm(self, handle: str, proposal: Proposal, *, work: bool = True) -> None:
+        self.act(handle, lambda ctx: proposals.confirm(ctx, ctx.session.get(Proposal, proposal.id)))
         if work:
             self.work()
 

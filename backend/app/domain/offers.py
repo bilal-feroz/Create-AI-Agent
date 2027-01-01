@@ -133,7 +133,7 @@ def create_offer(ctx: Ctx, edge: Edge, run: PlanRun) -> Offer:
         plan_run_id=run.id,
         supersedes_id=previous.id if previous else None,
         state=OfferState.PENDING_ACCEPTANCES,
-        attempt=lot.offer_attempts + 1,
+        attempt=previous.attempt + 1 if previous else 1,
         policy_version=ctx.policy.version,
         terms=terms,
         terms_hash=hash_terms(terms),
@@ -211,7 +211,8 @@ def release(ctx: Ctx, offer: Offer, offer_state: OfferState, hold_state: HoldSta
     offer.closed_at = hold.released_at = ctx.now
     offer.close_reason = reason
     demand.reserved_quantity -= hold.quantity
-    cases.settle(ctx, CaseType.COST_REVIEW, offer.id, "The offer closed")
+    for case_type in (CaseType.COST_REVIEW, CaseType.MESSAGE_NEEDS_ACTION):
+        cases.settle(ctx, case_type, offer.id, "The offer closed")
     ctx.session.flush()
 
 
@@ -390,10 +391,37 @@ def cancel(ctx: Ctx, offer: Offer, reason: str) -> Offer:
     role = require_party(ctx, offer)
     if offer.state in (OfferState.CANCELLED_PRE_PICKUP, OfferState.DECLINED):
         return offer
+    _undo(ctx, offer, OfferState.DECLINED, f"{'withdrawn' if offer.state in OPEN else 'cancelled'} by {role}")
+    _step_back(ctx, offer, role, reason)
+    ctx.emit(
+        "OFFER_CANCELLED", offer, f"{ctx.actor.name} cancelled {offer.code}: {reason}",
+        lot_id=offer.lot_id, reason=Reason.COUNTERPARTY_CANCELLED, role=role,
+    )  # fmt: skip
+    _tell_parties(ctx, offer, "closed", reason=f"cancelled by the {role}")
+    ctx.request_replan(f"{offer.code} cancelled by {role}", urgent=True)
+    return offer
+
+
+def reopen(ctx: Ctx, offer: Offer, what: str) -> Role:
+    """Close an offer because one side's facts changed. Nobody steps back, so they can all be asked again."""
+    role = require_party(ctx, offer)
+    _undo(ctx, offer, OfferState.SUPERSEDED, f"changed by {role}")
+    # Someone asked for this change, so it does not use up one of the tries for the lot.
+    ctx.session.get(MaterialLot, offer.lot_id).offer_attempts -= 1
+    ctx.emit(
+        "OFFER_REOPENED", offer, f"{ctx.actor.name} changed {offer.code}: {what}",
+        lot_id=offer.lot_id, role=role,
+    )  # fmt: skip
+    _tell_parties(ctx, offer, "closed", reason=f"the {role} changed a time, a price or a number")
+    return role
+
+
+def _undo(ctx: Ctx, offer: Offer, if_open: OfferState, reason: str) -> None:
+    """Free everything before pickup. Once a handover has started, a person has to settle it."""
     if offer.state == OfferState.COMPLETED:
         raise Conflict(Reason.CUSTODY_ALREADY_TRANSFERRED, "This delivery is already complete")
     if offer.state in OPEN:
-        release(ctx, offer, OfferState.DECLINED, HoldState.RELEASED_PRE_PICKUP, f"withdrawn by {role}")
+        release(ctx, offer, if_open, HoldState.RELEASED_PRE_PICKUP, reason)
     elif offer.state == OfferState.COMMITTED:
         shipment = ctx.session.scalars(select(Shipment).where(Shipment.offer_id == offer.id)).one()
         started = ctx.session.scalar(select(Evidence.id).where(Evidence.shipment_id == shipment.id).limit(1))
@@ -409,20 +437,19 @@ def cancel(ctx: Ctx, offer: Offer, reason: str) -> Offer:
                 "The items are already being handed over. A coordinator has been asked to step in.",
                 keep=True,
             )
-        release(ctx, offer, OfferState.CANCELLED_PRE_PICKUP, HoldState.RELEASED_PRE_PICKUP,
-                f"cancelled by {role}")  # fmt: skip
+        release(ctx, offer, OfferState.CANCELLED_PRE_PICKUP, HoldState.RELEASED_PRE_PICKUP, reason)
         move(shipment, ShipmentState.CANCELLED_PRE_PICKUP)
     else:
         raise Conflict("OFFER_CLOSED", f"Offer {offer.code} is {offer.state}", state=offer.state)
 
-    _step_back(ctx, offer, role, reason)
-    ctx.emit(
-        "OFFER_CANCELLED", offer, f"{ctx.actor.name} cancelled {offer.code}: {reason}",
-        lot_id=offer.lot_id, reason=Reason.COUNTERPARTY_CANCELLED, role=role,
-    )  # fmt: skip
-    _tell_parties(ctx, offer, "closed", reason=f"cancelled by the {role}")
-    ctx.request_replan(f"{offer.code} cancelled by {role}", urgent=True)
-    return offer
+
+def can_undo(ctx: Ctx, offer: Offer) -> bool:
+    """Still open or booked, and no handover has started."""
+    if offer.state != OfferState.COMMITTED:
+        return offer.state in OPEN
+    shipment = ctx.session.scalars(select(Shipment).where(Shipment.offer_id == offer.id)).one()
+    started = ctx.session.scalar(select(Evidence.id).where(Evidence.shipment_id == shipment.id).limit(1))
+    return shipment.state == ShipmentState.READY_FOR_PICKUP and started is None
 
 
 def expire(ctx: Ctx, offer: Offer) -> bool:
