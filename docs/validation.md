@@ -114,6 +114,9 @@ Building the 3D view showed three more. A log line for a declined offer left out
 at the same minute, a cancelled one could move the other trucks to new gates. The first bake came out black, because
 the renderer skips an object that nothing can see; the bake now stops with an error when that happens.
 
+The browser test on GitHub then found one that no test on a laptop could: the Docker image left out the 3D files, so
+the venue stayed empty there. The image now has them.
+
 ## Not tested
 
 - Messages and photos from real people. All texts and pictures were made for this test.
