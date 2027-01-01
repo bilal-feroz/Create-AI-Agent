@@ -220,6 +220,8 @@ export interface paths {
         /**
          * Snapshot
          * @description Everything the viewer may see, read from the database at this moment.
+         *
+         *     `have` is the tag of the snapshot the page already shows. If that is still right, the answer is empty.
          */
         get: operations["snapshot"];
         put?: never;
@@ -2216,6 +2218,8 @@ export interface components {
         };
         /** Snapshot */
         Snapshot: {
+            /** Tag */
+            tag: string | null;
             viewer: components["schemas"]["ViewerView"];
             operation: components["schemas"]["OperationView"];
             system: components["schemas"]["SystemView"];
@@ -2269,11 +2273,13 @@ export interface components {
         };
         /**
          * SystemView
-         * @description Real health of the agent process, not of the scenario.
+         * @description Real health of the agent, not of the scenario.
          */
         SystemView: {
             /** App Mode */
             app_mode: string;
+            /** Agent Runs */
+            agent_runs: string;
             /** Llm Mode */
             llm_mode: string;
             /** Llm Model */
@@ -2707,7 +2713,9 @@ export interface operations {
     };
     snapshot: {
         parameters: {
-            query?: never;
+            query?: {
+                have?: string | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -2726,6 +2734,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Snapshot"];
                 };
+            };
+            /** @description Nothing new since `have` */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Refused, with a stable code */
             default: {

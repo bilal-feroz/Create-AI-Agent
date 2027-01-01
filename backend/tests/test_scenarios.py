@@ -6,6 +6,9 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+from app.api.access import read
+from app.api.tokens import Who
+from app.api.views import SnapshotBuilder
 from app.domain.enums import LotState
 from app.fixtures.parts import at
 from app.fixtures.scenarios import DATA, SCENARIOS
@@ -60,7 +63,10 @@ def evening(database, request):
 
 @pytest.mark.parametrize("evening", list(DATA), indirect=True, ids=list(DATA))
 def test_scenario_plays_from_plan_to_receipt(evening):
-    key, demo = evening
+    play(*evening)
+
+
+def play(key: str, demo: Evening):
     trouble, (first, second) = TROUBLE[key], TRIPS[key]
     start = DATA[key].START
 
@@ -117,3 +123,42 @@ def test_every_trouble_names_a_person_and_lot_of_its_scenario(key):
     assert people[TROUBLE[key].handle] in ("supplier", "recipient", "carrier")
     assert TROUBLE[key].lot in PLACED[key]
     assert DATA[key].START < DATA[key].DEADLINE <= at("23:59")
+
+
+class Watched(Evening):
+    """Looks at the page before and after every step. One tag must never stand for two different pages."""
+
+    def __init__(self, op_id):
+        super().__init__(op_id)
+        self.pages: dict[tuple, str] = {}
+
+    def look(self, handle: str):
+        who = Who(self.actor(handle).user_id, self.op_id)
+        with read(who, self.op_id) as view:
+            page = SnapshotBuilder(view).build()
+        page.system.worker_seen_seconds_ago = None
+        body = page.model_dump_json()
+        assert self.pages.setdefault((handle, page.tag), body) == body
+
+    def act(self, handle: str, *args, **kwargs):
+        self.look(handle)
+        try:
+            return super().act(handle, *args, **kwargs)
+        finally:
+            self.look(handle)
+            self.look("coordinator")
+
+    def work(self) -> int:
+        count = 0
+        while self.worker.run_one():
+            self.look("coordinator")
+            count += 1
+        return count
+
+
+@pytest.mark.parametrize("evening", ["hall", "majlis"], indirect=True)
+def test_one_tag_never_stands_for_two_pages(evening):
+    key, demo = evening
+    watched = Watched(demo.op_id)
+    play(key, watched)
+    assert len(watched.pages) > 30

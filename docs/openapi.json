@@ -573,7 +573,7 @@
      "operations"
     ],
     "summary": "Snapshot",
-    "description": "Everything the viewer may see, read from the database at this moment.",
+    "description": "Everything the viewer may see, read from the database at this moment.\n\n`have` is the tag of the snapshot the page already shows. If that is still right, the answer is empty.",
     "operationId": "snapshot",
     "parameters": [
      {
@@ -584,6 +584,22 @@
        "type": "string",
        "format": "uuid",
        "title": "Operation Id"
+      }
+     },
+     {
+      "name": "have",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Have"
       }
      },
      {
@@ -623,6 +639,9 @@
         }
        }
       }
+     },
+     "204": {
+      "description": "Nothing new since `have`"
      }
     }
    }
@@ -6765,6 +6784,17 @@
    },
    "Snapshot": {
     "properties": {
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tag"
+     },
      "viewer": {
       "$ref": "#/components/schemas/ViewerView"
      },
@@ -6846,6 +6876,7 @@
     },
     "type": "object",
     "required": [
+     "tag",
      "viewer",
      "operation",
      "system",
@@ -6933,6 +6964,10 @@
       "type": "string",
       "title": "App Mode"
      },
+     "agent_runs": {
+      "type": "string",
+      "title": "Agent Runs"
+     },
      "llm_mode": {
       "type": "string",
       "title": "Llm Mode"
@@ -6975,6 +7010,7 @@
     "type": "object",
     "required": [
      "app_mode",
+     "agent_runs",
      "llm_mode",
      "llm_model",
      "worker_alive",
@@ -6983,7 +7019,7 @@
      "tasks_failed"
     ],
     "title": "SystemView",
-    "description": "Real health of the agent process, not of the scenario."
+    "description": "Real health of the agent, not of the scenario."
    },
    "Trouble": {
     "properties": {

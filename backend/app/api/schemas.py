@@ -40,9 +40,10 @@ class OperationView(BaseModel):
 
 
 class SystemView(BaseModel):
-    """Real health of the agent process, not of the scenario."""
+    """Real health of the agent, not of the scenario."""
 
     app_mode: str
+    agent_runs: str
     llm_mode: str
     llm_model: str | None
     worker_alive: bool
@@ -325,6 +326,7 @@ class MessageView(BaseModel):
 
 
 class Snapshot(BaseModel):
+    tag: str | None
     viewer: ViewerView
     operation: OperationView
     system: SystemView

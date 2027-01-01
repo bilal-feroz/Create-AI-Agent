@@ -1,13 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from app.api import schemas as v
 from app.api.access import Ack, CurrentUser, operation_of, read, write
-from app.api.views import SnapshotBuilder
+from app.api.views import SnapshotBuilder, system_view, tag_of
 from app.config import get_settings
 from app.domain import metrics, operations
 from app.domain.context import Ctx, operation_now
@@ -29,6 +29,7 @@ from app.persistence.models import (
     RouteAssumption,
     User,
 )
+from app.worker import on_request
 
 router = APIRouter(tags=["operations"])
 
@@ -164,11 +165,23 @@ def get_operation(operation_id: uuid.UUID, who: CurrentUser) -> v.OperationView:
         return SnapshotBuilder(view).operation()
 
 
-@router.get("/operations/{operation_id}/snapshot")
-def snapshot(operation_id: uuid.UUID, who: CurrentUser) -> v.Snapshot:
-    """Everything the viewer may see, read from the database at this moment."""
-    with read(who, operation_id) as view:
-        return SnapshotBuilder(view).build()
+@router.get("/operations/{operation_id}/snapshot", responses={204: {"description": "Nothing new since `have`"}})
+def snapshot(operation_id: uuid.UUID, who: CurrentUser, have: str | None = None) -> v.Snapshot:
+    """Everything the viewer may see, read from the database at this moment.
+
+    `have` is the tag of the snapshot the page already shows. If that is still right, the answer is empty.
+    """
+
+    def look() -> tuple[int, v.Snapshot | None]:
+        with read(who, operation_id) as view:
+            system = system_view(view.session, operation_id)
+            same = have is not None and have == tag_of(view.op, system)
+            return system.tasks_waiting, None if same else SnapshotBuilder(view).build(system)
+
+    waiting, found = look()
+    if waiting and on_request.catch_up(operation_id):
+        _, found = look()
+    return found or Response(status_code=204)
 
 
 @router.get("/operations/{operation_id}/metrics")

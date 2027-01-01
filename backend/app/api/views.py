@@ -1,9 +1,10 @@
 """Builds the current state of one operation, cut down to what the viewer may see."""
 
+import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 
 from app.api import schemas as v
 from app.api.access import View
@@ -31,26 +32,41 @@ WORKER_TIMEOUT = 10
 
 def system_view(session, operation_id: uuid.UUID | None = None) -> v.SystemView:
     settings = get_settings()
-    seen = session.scalar(select(func.max(m.WorkerHeartbeat.seen_at)))
+    # Inside the requests there is no process that could be down.
+    own_process = settings.agent_runs == "worker"
+    seen = session.scalar(select(func.max(m.WorkerHeartbeat.seen_at))) if own_process else None
     ago = (datetime.now(UTC) - seen).total_seconds() if seen else None
 
-    def tasks(*where) -> int:
-        query = select(func.count()).select_from(m.OutboxTask).join(m.Operation).where(*where)
-        return session.scalar(query.where(m.Operation.id == operation_id) if operation_id else query)
-
     clock = func.coalesce(m.Operation.simulated_now, func.now())
+    due = and_(m.OutboxTask.state.in_((TaskState.PENDING, TaskState.LEASED)), m.OutboxTask.due_at <= clock)
+    counts = select(
+        func.count().filter(due), func.count().filter(m.OutboxTask.state == TaskState.FAILED)
+    ).join_from(m.OutboxTask, m.Operation)
+    if operation_id:
+        counts = counts.where(m.Operation.id == operation_id)
+    waiting, failed = session.execute(counts).one()
     live = settings.llm_mode == "live"
     return v.SystemView(
         app_mode=settings.app_mode,
+        agent_runs=settings.agent_runs,
         llm_mode=settings.llm_mode,
         llm_model=settings.llm_model if live else None,
-        worker_alive=ago is not None and ago < WORKER_TIMEOUT,
+        worker_alive=not own_process or (ago is not None and ago < WORKER_TIMEOUT),
         worker_seen_seconds_ago=round(ago, 1) if ago is not None else None,
-        tasks_waiting=tasks(
-            m.OutboxTask.state.in_((TaskState.PENDING, TaskState.LEASED)), m.OutboxTask.due_at <= clock
-        ),
-        tasks_failed=tasks(m.OutboxTask.state == TaskState.FAILED),
+        tasks_waiting=waiting,
+        tasks_failed=failed,
     )
+
+
+def tag_of(op: m.Operation, system: v.SystemView) -> str | None:
+    """Stays the same as long as a snapshot would. None when the time itself moves it.
+
+    Every stored change adds a line to the history, and that counts up the version of the operation.
+    """
+    if op.clock_mode != "simulated":
+        return None
+    parts = (op.created_at, op.version, system.model_dump_json(exclude={"worker_seen_seconds_ago"}))
+    return hashlib.sha256(repr(parts).encode()).hexdigest()[:16]
 
 
 class SnapshotBuilder:
@@ -341,14 +357,16 @@ class SnapshotBuilder:
             next_due=v.DueView(at=due.at, label=due.label) if due else None,
         )
 
-    def build(self) -> v.Snapshot:
+    def build(self, system: v.SystemView | None = None) -> v.Snapshot:
+        system = system or system_view(self.s, self.op.id)
         user = self.members[self.actor.user_id]
         return v.Snapshot(
+            tag=tag_of(self.op, system),
             viewer=v.ViewerView(
                 name=user.display_name, handle=user.handle, role=self.role, organization=user.organization.name
             ),
             operation=self.operation(),
-            system=system_view(self.s, self.op.id),
+            system=system,
             policy=v.PolicyView(**self.shared(self.policy, v.PolicyView)) if self.oversees else None,
             lots=[self.lot(x) for x in self.lots.values() if self.mine_lot(x)],
             demands=[self.demand(x) for x in self.demands.values() if self.mine_demand(x)],
