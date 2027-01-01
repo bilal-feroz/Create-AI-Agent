@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.api import tokens
 from app.api.tokens import Who
 from app.config import get_settings
-from app.domain.context import Actor, Ctx, actor_in, lock_operation
+from app.domain.context import Actor, Ctx, active_policy, actor_in, lock_operation, operation_now
 from app.domain.enums import ActorKind, Role
 from app.domain.errors import Conflict, Forbidden, Invalid, NotFound, Unauthenticated
 from app.persistence.db import new_session, unit_of_work
@@ -56,6 +56,13 @@ class View:
     @property
     def oversees(self) -> bool:
         return self.actor.role in (Role.COORDINATOR, Role.REVIEWER)
+
+    def ctx(self) -> Ctx:
+        """For the same checks a write uses. Nothing is stored: this session is never committed."""
+        now = operation_now(self.op)
+        return Ctx(
+            self.session, self.op, active_policy(self.session, self.op.id), now, ActorKind.PARTICIPANT, self.actor
+        )
 
     def require_overseer(self) -> None:
         if not self.oversees:

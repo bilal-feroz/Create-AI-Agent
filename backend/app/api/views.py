@@ -11,7 +11,16 @@ from app.config import get_settings
 from app.domain import metrics, schedule
 from app.domain.codes import handover_code
 from app.domain.context import active_policy, operation_now
-from app.domain.enums import ACTIVE_HOLDS, LotState, OfferState, Role, ShipmentState, TaskState
+from app.domain.enums import (
+    ACTIVE_HOLDS,
+    LotState,
+    OfferState,
+    ProposalKind,
+    ProposalState,
+    Role,
+    ShipmentState,
+    TaskState,
+)
 from app.domain.offers import OPEN
 from app.domain.resolution import NEEDS_DISPOSITION
 from app.persistence import models as m
@@ -287,9 +296,11 @@ class SnapshotBuilder:
         rows = self.s.scalars(
             select(m.Message)
             .where(m.Message.operation_id == self.op.id)
-            .order_by(m.Message.created_at.desc(), m.Message.id)
+            .order_by(m.Message.created_at.desc(), m.Message.recorded_at.desc())
             .limit(200)
         )
+        made = self.s.scalars(select(m.Proposal).where(m.Proposal.operation_id == self.op.id))
+        proposals = {p.message_id: p for p in made}
         out = []
         for x in rows:
             sender = self.members.get(x.sender_id)
@@ -306,9 +317,19 @@ class SnapshotBuilder:
                     sender=sender.display_name if sender else None,
                     offer=offer.code if offer else None,
                     mine=mine,
+                    proposal=self.proposal(proposals[x.id]) if x.id in proposals else None,
                 )
             )
         return out
+
+    def proposal(self, p: m.Proposal) -> v.ProposalView:
+        offer = self.offer(self.offers[p.offer_id])
+        answers = p.kind in (ProposalKind.ACCEPT, ProposalKind.DECLINE)
+        possible = offer.can_answer if answers else offer.can_cancel
+        return v.ProposalView(
+            **{k: getattr(p, k) for k in ("id", "kind", "state", "changes", "works", "reader")},
+            can_confirm=p.state == ProposalState.OPEN and (p.org_id, p.role) == (self.org, self.role) and possible,
+        )
 
     def operation(self) -> v.OperationView:
         due = schedule.next_due(self.s, self.op, self.now)

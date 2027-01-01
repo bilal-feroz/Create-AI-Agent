@@ -286,6 +286,25 @@ class CaseView(BaseModel):
     needs_disposition: bool
 
 
+class ChangeView(BaseModel):
+    label: str
+    before: str
+    after: str
+
+
+class ProposalView(BaseModel):
+    """What the agent understood from someone's own words, until they confirm it."""
+
+    id: uuid.UUID
+    kind: str
+    state: str
+    changes: list[ChangeView]
+    # Whether a trip was found when the change was tried out. Null when nothing was tried.
+    works: bool | None
+    reader: str
+    can_confirm: bool
+
+
 class MessageView(BaseModel):
     id: uuid.UUID
     template: str
@@ -298,6 +317,7 @@ class MessageView(BaseModel):
     reply_to_id: uuid.UUID | None
     created_at: datetime
     mine: bool
+    proposal: ProposalView | None
 
 
 class Snapshot(BaseModel):

@@ -34,7 +34,8 @@ def once_more(request: Request, what: str, per_hour: int, message: str) -> None:
         while times and now - times[0] > HOUR:
             times.popleft()
         if len(times) >= per_hour:
-            raise TooMany("TOO_MANY_REQUESTS", message, retry_after_seconds=round(HOUR - (now - times[0])))
+            oldest = times[0] if times else now
+            raise TooMany("TOO_MANY_REQUESTS", message, retry_after_seconds=round(HOUR - (now - oldest)))
         times.append(now)
 
 
