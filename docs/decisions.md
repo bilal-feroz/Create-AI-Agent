@@ -10,6 +10,14 @@ another one takes the task over. Every handler can run twice without acting twic
 A value whose quote is not in the text is dropped. It cannot confirm, plan, approve or change a state. The planner
 works the same with no model at all.
 
+**A time has to be clear.** "6:45pm", "6:45 مساءً" and "18:45" are read. "6:45" alone could be morning or evening, so it
+becomes a question and never a guess.
+
+**The model's cost has a ceiling.** Every reading is booked before it starts, as a time, a duration and a number of
+tokens, without the text or the person. When the day's limit is used up, fixed rules read the messages. A message that
+is sent twice is paid for once. If the model declines a message, the provider may let another Claude model read it in
+the same call, and the draft names the model that answered.
+
 **Free text never changes a booking.** Accepting, declining and cancelling are buttons. If a reply sounds like a
 cancellation, the agent says that nothing changed and opens a case for the coordinator.
 
@@ -61,5 +69,6 @@ The picture on the start page is generated. It shows no real venue or event, and
 
 - Travel times are entered by hand for each gate and destination. There is no live traffic or map.
 - One lot goes to one recipient on one trip. Lots are not split.
+- The limits for each visitor are counted in the memory of one API process. They start again when it restarts.
 - Messages stay inside the app. No email, SMS or WhatsApp is sent, and nothing claims to be.
 - The operation clock is simulated in the demo. In pilot mode it is the real clock and cannot be moved.
