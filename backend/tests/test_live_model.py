@@ -129,8 +129,11 @@ def test_the_check_command_compares_the_model_with_the_examples(model, capsys):
     with pytest.raises(SystemExit) as end:
         check.main([])
     out = capsys.readouterr().out
-    assert end.value.code == 0 and len(model.requests) == len(EXAMPLES)
-    assert "900 tokens in and 120 out" in out and "USD 0.0030" in out
+    assert end.value.code == 0 and len(model.requests) == len(check.MESSAGES)
+    # 900 tokens in and 120 out cost USD 0.0030 each time.
+    assert f"USD {0.003 * len(check.MESSAGES):.4f} together" in out
+    # The stand-in always quotes "8 plywood panels", which none of the messages says.
+    assert "0 made up" in out and f"all {1} times" in out
 
 
 def test_without_a_key_or_a_sign_in_the_form_stays_usable(model, empty_ledger, monkeypatch, tmp_path):
