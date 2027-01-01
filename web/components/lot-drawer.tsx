@@ -1,21 +1,22 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { call, type Candidate, type Event, type Lot, type Offer, type Plan } from "@/lib/api";
+import { useEffect, useMemo, useRef } from "react";
+import type { Event, Lot, Offer } from "@/lib/api";
 import { aed, kg, minutesBetween, span, word } from "@/lib/format";
 import { useOperation } from "@/lib/use-operation";
-import { EventList } from "./feed";
+import { rejected, type Looked } from "@/lib/use-plans";
+import { EventList } from "./events";
 import { EvidenceList } from "./handover";
 import { SourceText } from "./intake";
 import { useZoneClock } from "./screen";
 import { Button, Facts, ICON, LotTag, State } from "./ui";
 
 /** Everything recorded about one lot: facts, the reason for its match, offers, handovers and plans. */
-export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[]; onClose: () => void }) {
+export function LotDrawer({ lot, events, plans: all, onClose }: { lot: Lot; events: Event[]; plans: Looked[]; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const { snap } = useOperation();
-  const plans = usePlans(lot.id);
+  const plans = useMemo(() => all.map(({ plan, rows }) => ({ plan, rows: rows.filter((r) => r.lot_id === lot.id) })), [all, lot.id]);
   const time = useZoneClock();
   useEffect(() => box.current?.showModal(), []);
   const offers = snap.offers.filter((o) => o.lot_id === lot.id);
@@ -117,8 +118,8 @@ export function LotDrawer({ lot, events, onClose }: { lot: Lot; events: Event[];
           <EventList events={events.filter((e) => e.lot_id === lot.id)} />
         </Part>
         <Part title="Plans that looked at this lot">
-          {plans === null ? (
-            <p className="text-soft">Loading</p>
+          {plans.length === 0 ? (
+            <p className="text-soft">None so far</p>
           ) : (
             <ul className="space-y-2">
               {[...plans].reverse().map(({ plan, rows }) => {
@@ -149,34 +150,13 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-type Looked = { plan: Plan; rows: Candidate[] };
-
-function usePlans(lotId: string): Looked[] | null {
-  const { session, snap } = useOperation();
-  const [plans, setPlans] = useState<Looked[] | null>(null);
-  const version = snap.operation.event_seq;
-  useEffect(() => {
-    let stopped = false;
-    async function load() {
-      const all = await call<Plan[]>(session.token, `/operations/${session.operation_id}/plans`);
-      const rows = await Promise.all(all.map((p) => call<Candidate[]>(session.token, `/plans/${p.id}/candidates`)));
-      if (!stopped) setPlans(all.map((plan, i) => ({ plan, rows: rows[i]!.filter((r) => r.lot_id === lotId) })));
-    }
-    load().catch(() => undefined);
-    return () => {
-      stopped = true;
-    };
-  }, [session, lotId, version]);
-  return plans;
-}
-
 /** The answer to "why this one", built only from stored records. */
-function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Offer[]; plans: Looked[] | null }) {
+function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Offer[]; plans: Looked[] }) {
   const { snap } = useOperation();
   const time = useZoneClock();
   const need = snap.demands.find((d) => d.code === offer.need);
   const before = offers.find((o) => o.code === offer.supersedes);
-  const chosen = plans?.findLast((p) => p.rows.some((r) => r.selected && r.need === offer.need && r.slot === offer.slot));
+  const chosen = plans.findLast((p) => p.rows.some((r) => r.selected && r.need === offer.need && r.slot === offer.slot));
   const row = chosen?.rows.find((r) => r.selected);
   const spare = minutesBetween(offer.pickup_end, snap.operation.latest_egress);
   const points: string[] = [];
@@ -204,23 +184,14 @@ function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Of
 }
 
 /** One line per need and reason, from the newest plan that looked at this lot. */
-function Rejected({ plans }: { plans: Looked[] | null }) {
-  const newest = plans?.findLast((p) => p.rows.length > 0);
-  if (!newest) return null;
-  const lines = new Map<string, string>();
-  for (const r of newest.rows) {
-    if (r.selected) continue;
-    if (r.feasible && r.note) lines.set(`${r.need}-${r.slot}-note`, `Need ${r.need} by ${r.slot}: ${r.note}`);
-    for (const f of r.findings) {
-      const key = `${r.need}-${f.code}`;
-      if (!lines.has(key)) lines.set(key, `${r.need ? `Need ${r.need}` : "All needs"}${r.slot ? ` by ${r.slot}` : ""}: ${f.message}`);
-    }
-  }
-  if (!lines.size) return null;
+function Rejected({ plans }: { plans: Looked[] }) {
+  const newest = plans.findLast((p) => p.rows.length > 0);
+  const lines = rejected(newest?.rows ?? []);
+  if (!newest || !lines.length) return null;
   return (
     <Part title={`Other options in plan ${newest.plan.number}`}>
       <ul className="list-disc space-y-2 marker:text-muted pl-5">
-        {[...lines.entries()].map(([key, text]) => (
+        {lines.map(([key, text]) => (
           <li key={key}>{text}</li>
         ))}
       </ul>
