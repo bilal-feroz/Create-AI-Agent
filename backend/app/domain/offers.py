@@ -376,11 +376,14 @@ def commit(ctx: Ctx, offer: Offer) -> bool:
     )  # fmt: skip
     _tell_parties(ctx, offer, "committed")
     ctx.enqueue(TaskType.PREPARE_PICKUP, f"prepare:{shipment.id}", entity_id=shipment.id)
-    ctx.enqueue(
-        TaskType.CHECK_PICKUP, f"check-pickup:{shipment.id}",
-        due_at=latest_pickup(ctx, offer) + timedelta(minutes=1), entity_id=shipment.id,
-    )  # fmt: skip
+    watch_pickup(ctx, offer, shipment)
     return True
+
+
+def watch_pickup(ctx: Ctx, offer: Offer, shipment: Shipment) -> None:
+    """Look again right after the last moment this load could still leave."""
+    due = latest_pickup(ctx, offer) + timedelta(minutes=1)
+    ctx.enqueue(TaskType.CHECK_PICKUP, f"check-pickup:{shipment.id}:{due:%H%M}", due_at=due, entity_id=shipment.id)
 
 
 def latest_pickup(ctx: Ctx, offer: Offer):
@@ -419,6 +422,28 @@ def reopen(ctx: Ctx, offer: Offer, what: str) -> Role:
     )  # fmt: skip
     _tell_parties(ctx, offer, "closed", reason=f"the {role} changed a time, a price or a number")
     return role
+
+
+def drop_too_late(ctx: Ctx, reason: str) -> tuple[list[Offer], list[Offer]]:
+    """After the closing time changed: keep every trip that still gets out in time and free the others."""
+    live = select(Offer).where(Offer.operation_id == ctx.op.id, Offer.state.in_((*OPEN, OfferState.COMMITTED)))
+    cutoff = ctx.op.clearance_deadline - timedelta(minutes=ctx.policy.clearance_buffer_minutes)
+    kept, dropped = [], []
+    for offer in ctx.session.scalars(live.order_by(Offer.code)).all():
+        if not can_undo(ctx, offer):
+            continue
+        if offer.pickup_end <= cutoff:
+            kept.append(offer)
+            if offer.state == OfferState.COMMITTED:
+                shipment = ctx.session.scalars(select(Shipment).where(Shipment.offer_id == offer.id)).one()
+                watch_pickup(ctx, offer, shipment)
+            continue
+        _undo(ctx, offer, OfferState.SUPERSEDED, reason)
+        # Nobody here pulled out, so it does not use up one of the tries for the lot.
+        ctx.session.get(MaterialLot, offer.lot_id).offer_attempts -= 1
+        _tell_parties(ctx, offer, "closed", reason=reason)
+        dropped.append(offer)
+    return kept, dropped
 
 
 def _undo(ctx: Ctx, offer: Offer, if_open: OfferState, reason: str) -> None:

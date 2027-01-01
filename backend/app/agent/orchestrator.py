@@ -44,8 +44,10 @@ def prepare_pickup(ctx: Ctx, task: OutboxTask) -> None:
 
 def check_pickup(ctx: Ctx, task: OutboxTask) -> None:
     shipment = ctx.session.get(Shipment, task.entity_id)
-    if shipment.state == ShipmentState.READY_FOR_PICKUP:
-        custody.pickup_missed(ctx, shipment, ctx.session.get(Offer, shipment.offer_id))
+    offer = ctx.session.get(Offer, shipment.offer_id)
+    # The closing time may have moved since this was queued. Then a later check is waiting as well.
+    if shipment.state == ShipmentState.READY_FOR_PICKUP and ctx.now > offers.latest_pickup(ctx, offer):
+        custody.pickup_missed(ctx, shipment, offer)
 
 
 def check_receipt(ctx: Ctx, task: OutboxTask) -> None:

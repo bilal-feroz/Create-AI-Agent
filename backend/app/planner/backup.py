@@ -9,7 +9,7 @@ from enum import StrEnum
 
 from app.domain.reasons import Reason
 from app.planner.candidates import closest, feasible_edges, generate
-from app.planner.feasibility import last_call, minutes
+from app.planner.feasibility import last_call, latest_egress, minutes
 from app.planner.solver import solve_exact
 from app.planner.types import Candidate, Edge, LockedUse, Snapshot
 
@@ -60,6 +60,22 @@ def find(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Backup:
     slot = next(x for x in broken.slots if x.id == edge.slot_id)
     until = last_call(broken.policy, lot, slot) - minutes(broken.policy.min_decision_minutes)
     return Backup(trip.lot_id, failure, edge, until)
+
+
+def with_deadline(snapshot: Snapshot, deadline: datetime) -> tuple[list[LockedUse], dict[str, Edge | None]]:
+    """If the venue closed at another time: the trips that stay, and what becomes of the lots that are too late."""
+    moved = replace(snapshot, deadline=deadline)
+    here = {x.id for x in snapshot.lots}
+    late = [u for u in snapshot.locked if u.lot_id in here and u.pickup_end > latest_egress(moved)]
+    freed = {d.id: sum(u.quantity for u in late if u.demand_id == d.id) for d in snapshot.demands}
+    moved = replace(
+        moved,
+        demands=tuple(replace(d, remaining=d.remaining + freed[d.id]) for d in snapshot.demands),
+        locked=tuple(u for u in snapshot.locked if u not in late),
+    )
+    plan = solve_exact(moved, feasible_edges(generate(moved)), time_limit_s=0.2)
+    edges = {e.lot_id: e for e in plan.edges}
+    return [u for u in moved.locked if u.lot_id in here], {u.lot_id: edges.get(u.lot_id) for u in late}
 
 
 def find_all(snapshot: Snapshot) -> list[Backup]:

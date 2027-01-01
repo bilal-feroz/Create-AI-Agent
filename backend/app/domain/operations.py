@@ -19,12 +19,13 @@ from app.domain.enums import (
     TaskType,
 )
 from app.domain.errors import Conflict, Forbidden, Invalid
-from app.domain.offers import OPEN, release
+from app.domain.offers import OPEN, drop_too_late, release
 from app.domain.reasons import Reason
 from app.domain.transitions import move
 from app.persistence.models import Evidence, ExceptionCase, MaterialLot, Offer, OperationPolicy, Shipment
 
 MAX_ADVANCE = timedelta(minutes=120)
+MAX_MOVE = timedelta(hours=4)
 
 
 def activate(ctx: Ctx) -> None:
@@ -36,10 +37,7 @@ def activate(ctx: Ctx) -> None:
     move(ctx.op, OperationState.ACTIVE)
     verb = "resumed" if resuming else "activated"
     ctx.emit(f"OPERATION_{verb.upper()}", ctx.op, f"Operation {verb}")
-    ctx.enqueue(
-        TaskType.CLOSE_CLEARANCE, "close-clearance", due_at=ctx.op.clearance_deadline, entity_id=ctx.op.id,
-        priority=3,
-    )  # fmt: skip
+    _close_at_deadline(ctx)
     ctx.request_replan(f"Operation {verb}")
     waiting = ctx.session.scalars(
         select(Offer).where(Offer.operation_id == ctx.op.id, Offer.state == OfferState.ACCEPTED_ALL)
@@ -47,6 +45,38 @@ def activate(ctx: Ctx) -> None:
     for offer in waiting:
         key = f"commit:{offer.id}:resume:{ctx.op.snapshot_version}"
         ctx.enqueue(TaskType.COMMIT_OFFER, key, entity_id=offer.id, priority=0)
+
+
+def _close_at_deadline(ctx: Ctx) -> None:
+    due = ctx.op.clearance_deadline
+    key = f"close-clearance:{due:%Y%m%d%H%M}"
+    ctx.enqueue(TaskType.CLOSE_CLEARANCE, key, due_at=due, entity_id=ctx.op.id, priority=3)
+
+
+def move_deadline(ctx: Ctx, target: datetime) -> None:
+    """The venue wants the floor back at another time. Every booked trip that still fits stays as it is."""
+    ctx.require_role(Role.COORDINATOR)
+    if ctx.op.state not in (OperationState.ACTIVE, OperationState.PAUSED):
+        raise Conflict("NOT_RUNNING", "The closing time can change while the agent works", state=ctx.op.state)
+    before = ctx.op.clearance_deadline
+    if target == before:
+        raise Invalid("SAME_TIME", "That is already the closing time")
+    if target - timedelta(minutes=ctx.policy.clearance_buffer_minutes) <= ctx.now:
+        raise Invalid("DEADLINE_TOO_SOON", "Nothing could leave before that time")
+    if abs(target - before) > MAX_MOVE:
+        raise Invalid("DEADLINE_TOO_FAR", "Move the closing time by four hours or less")
+    ctx.op.clearance_deadline = target
+    _close_at_deadline(ctx)
+    kept, dropped = drop_too_late(ctx, f"the venue now closes at {ctx.local(target)}")
+    outcome = (
+        f"{len(kept)} of {len(kept) + len(dropped)} trips still fit" if kept or dropped else "No trip is open"
+    )
+    ctx.emit(
+        "DEADLINE_MOVED", ctx.op,
+        f"Closing time moved from {ctx.local(before)} to {ctx.local(target)}. {outcome}.",
+        kept=[o.code for o in kept], dropped=[o.code for o in dropped],
+    )  # fmt: skip
+    ctx.request_replan(f"The venue now closes at {ctx.local(target)}", urgent=True)
 
 
 def pause(ctx: Ctx, reason: str) -> None:

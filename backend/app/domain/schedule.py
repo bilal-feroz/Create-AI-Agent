@@ -32,7 +32,7 @@ def next_due(session: Session, op: Operation, now: datetime) -> NextDue | None:
                 OutboxTask.operation_id == op.id, OutboxTask.state == TaskState.PENDING, OutboxTask.due_at > now
             )
         )
-        if _still_matters(session, t)
+        if _still_matters(session, op, t)
     ]
     trips = session.execute(
         select(Shipment, Offer).join(Offer, Offer.id == Shipment.offer_id).where(Shipment.operation_id == op.id)
@@ -46,8 +46,10 @@ def next_due(session: Session, op: Operation, now: datetime) -> NextDue | None:
     return min(due, key=lambda d: d.at, default=None)
 
 
-def _still_matters(session: Session, task: OutboxTask) -> bool:
-    """Skip timers for offers and shipments that were already settled."""
+def _still_matters(session: Session, op: Operation, task: OutboxTask) -> bool:
+    """Skip timers for offers and shipments that were already settled, and for an old closing time."""
+    if task.type == TaskType.CLOSE_CLEARANCE:
+        return task.due_at == op.clearance_deadline
     if task.type in (TaskType.EXPIRE_OFFER, TaskType.REMIND_ACCEPTANCES):
         return session.get(Offer, task.entity_id).state == "PENDING_ACCEPTANCES"
     if task.type == TaskType.CHECK_PICKUP:
