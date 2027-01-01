@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { homeOf, type Persona, type Snapshot } from "@/lib/api";
+import { enterLink, homeOf, type Persona, type Snapshot } from "@/lib/api";
 import { aed, clock, modelName } from "@/lib/format";
 import { OperationContext, useOperation, usePolledOperation, useSession } from "@/lib/use-operation";
 import { Brand } from "./brand";
@@ -17,7 +17,21 @@ export function Screen({ role, operationId, bare, children }: { role: string; op
   if (session === undefined) return <Message title="Loading" />;
   if (session === null) {
     return (
-      <Message title="You are not signed in" action={<LinkButton href="/" look="primary">Go to the start page</LinkButton>}>
+      <Message
+        title="You are not signed in"
+        action={
+          <span className="flex flex-wrap gap-3">
+            {operationId && (
+              <LinkButton href={enterLink(operationId, role)} look="primary">
+                Open this control room
+              </LinkButton>
+            )}
+            <LinkButton href="/" look={operationId ? "plain" : "primary"}>
+              Go to the start page
+            </LinkButton>
+          </span>
+        }
+      >
         Each browser tab signs in separately.
       </Message>
     );

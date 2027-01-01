@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { Event, Lot, Offer } from "@/lib/api";
 import { aed, kg, minutesBetween, span, word } from "@/lib/format";
+import { ENDED } from "@/lib/twin";
 import { useOperation } from "@/lib/use-operation";
 import { rejected, type Looked } from "@/lib/use-plans";
 import { EventList } from "./events";
@@ -63,7 +64,7 @@ export function LotDrawer({ lot, events, plans: all, onClose }: { lot: Lot; even
               ["Ready", lot.ready_from && lot.available_until ? `${time(lot.ready_from)} to ${time(lot.available_until)}, gate ${lot.gate_code}` : "Not given"],
               ["Released by owner", lot.release_confirmed ? "Yes" : "No"],
               ["Confirmed by", lot.confirmed_by && lot.confirmed_at ? `${lot.confirmed_by}, ${time(lot.confirmed_at)}` : "Nobody yet"],
-              ["Offers made", `${lot.offer_attempts}`],
+              ["Offers made", `${offers.length}`],
             ]}
           />
           {lot.blocked_by.map((b) => (
@@ -159,7 +160,9 @@ function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Of
   const chosen = plans.findLast((p) => p.rows.some((r) => r.selected && r.need === offer.need && r.slot === offer.slot));
   const row = chosen?.rows.find((r) => r.selected);
   const spare = minutesBetween(offer.pickup_end, snap.operation.latest_egress);
+  const over = ENDED.includes(offer.state);
   const points: string[] = [];
+  if (over) points.push(`This offer ended${offer.closed_at ? ` at ${time(offer.closed_at)}` : ""}: ${offer.close_reason ?? word(offer.state)}. It was chosen for these reasons.`);
   if (before) points.push(`${before.code} to ${before.need} ended at ${before.closed_at ? time(before.closed_at) : "an earlier time"}: ${before.close_reason ?? word(before.state)}.`);
   if (need) {
     points.push(
@@ -173,7 +176,7 @@ function Why({ lot, offer, offers, plans }: { lot: Lot; offer: Offer; offers: Of
   if (row?.note) points.push(row.note);
   if (before) points.push(`Everyone had to answer again. No answer to ${before.code} was reused.`);
   return (
-    <Part title={`Why ${offer.need}?`}>
+    <Part title={over ? `Why ${offer.need} was chosen` : `Why ${offer.need}?`}>
       <ul className="list-disc space-y-2 marker:text-muted pl-5">
         {points.map((p) => (
           <li key={p}>{p}</li>
