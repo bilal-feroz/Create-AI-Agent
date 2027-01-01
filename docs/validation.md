@@ -7,10 +7,11 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 
 | Check | Result |
 |---|---|
-| Backend tests on a real PostgreSQL 16, once with a worker and once without | 338 passed each time |
-| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 19 passed |
-| The same tests with a worker, before the last one was added | 18 passed |
-| The same tests against the public site on Vercel | 19 passed |
+| Backend tests on a real PostgreSQL 16, once with a worker and once without | 534 passed each time |
+| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 23 passed |
+| An earlier set of them with a worker | 18 passed |
+| An earlier set of them against the public site on Vercel | 19 passed |
+| Ten attacks on a private copy, with real requests, as part of the browser tests | 10 stopped, the records unchanged |
 | All four venues played in 3D from the first offer to the closed venue | No page errors, 89 to 115 s each |
 | Pictures per second of the 3D view, on one laptop | 132 with its graphics card, 14 without |
 | Migrations up, down, up again, and compared with the models | No difference |
@@ -25,8 +26,8 @@ Recipient A cancels a booked trip, and the agent has to find another recipient f
 
 | From the cancellation to | Median | Slowest | Without a worker |
 |---|---|---|---|
-| The new offer is sent | 0.61 s | 0.68 s | 0.20 s, 0.23 s |
-| The new trip is booked | 1.17 s | 1.22 s | 0.45 s, 0.52 s |
+| The new offer is sent | 0.61 s | 0.68 s | 0.18 s, 0.23 s |
+| The new trip is booked | 1.17 s | 1.22 s | 0.40 s, 0.50 s |
 
 On the public site, over the internet, it took 0.95 s and 2.98 s (median of 5 runs, slowest 1.00 s and 3.09 s).
 
@@ -53,6 +54,31 @@ All texts were written for this test, in English and Arabic, with slang, correct
 photo took 22 s while the browser tests kept the same laptop busy.
 After a first look at the answers to offers and at the photo we made one instruction clearer each, so those two rows
 are not a blind test. Both pictures are computer-made, and no photo of a real hall was tried.
+
+Without a key, fixed rules read the answers to an offer. They got 37 of the same 40 right. Twice they understood
+nothing and said so. The third is the text with the injected command: they took its "AED 1" for a price that the writer
+wants, which stays a suggestion to that writer. We wrote the rules with these texts in view, so this is not a blind
+test either.
+
+## Many evenings
+
+The *Stress test* page runs them, and so does `GET /demo/evenings`. Each of 60 made-up evenings has 10 lots, 12 buyers
+and 5 vans. Every buyer and van drops out with the chance in the first column, at a random moment. The table shows the
+average weight that left in time, of 585 kg planned.
+
+| Chance | Plan once | Cheapest trip first, planned again | This agent | Knowing it all before |
+|---|---|---|---|---|
+| 10% | 537 kg | 488 kg | 547 kg | 569 kg |
+| 20% | 470 kg | 452 kg | 497 kg | 545 kg |
+| 30% | 416 kg | 419 kg | 451 kg | 519 kg |
+
+Against planning once, the agent was better in 11, 22 and 27 of the 60 evenings and never worse. Against the cheapest
+trip first it was better in 41, 39 and 38, and worse in 5, 10 and 11: a plan that is best now can leave less room for
+what happens later. The separate validator found no broken rule in 456 plans.
+
+This is a simulation. The chance is our assumption, because we found no measured rate for events. Everyone who has not
+dropped out says yes, and the agent asks nobody for a small change. In the four small demo venues the three ways end
+almost the same, because there is little to choose from.
 
 ## Planner benchmark
 
@@ -84,7 +110,7 @@ of real gains. "Greedy" is a simple baseline, not a competitor or a model of how
 | AT10 Cancelling after pickup | `test_custody` | Pass |
 | AT11 Nobody left is reported, not invented | `test_replanning`, `test_worker` | Pass |
 | AT12 Expiry, late pickups, late deliveries | `test_custody`, `test_offers` | Pass |
-| AT13 Injected text, other companies' records | `test_extraction`, `test_api`, `test_metrics`, browser | Pass |
+| AT13 Injected text, other companies' records | `test_extraction`, `test_api`, `test_metrics`, `test_reply_rules`, browser | Pass |
 | AT14 Wrong person, code, lot or count | `test_custody`, browser | Pass |
 | AT15 Final numbers | `test_metrics`, `test_canonical_flow`, browser | Pass: 156 of 236 kg (66.1%), 80 unplaced, 18 excluded, 0 installed, AED 455 |
 | AT16 Model failure falls back to the form | `test_extraction`, `test_live_model` | Pass, with a stand-in for the model |
@@ -134,5 +160,6 @@ booked. Now it waits for them, and a test loses a request on purpose.
 - Safari and Firefox.
 - The Railway setup. [railway.ts](../.railway/railway.ts) was checked with Railway's own package, not applied.
 - The public site with the real model. Fixed rules read the messages in the tests there.
+- Whether anyone would pay the price on the start page. It is our estimate.
 - Sign-in for real users, which does not exist yet.
 - Anything with a real venue, vehicle or person.
