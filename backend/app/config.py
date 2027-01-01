@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     # auto means live when there is a key and fixture when there is none.
     llm_mode: Literal["auto", "fixture", "live"] = "fixture"
     llm_provider: Literal["anthropic"] = "anthropic"
-    llm_model: str = "claude-opus-5-6"
+    llm_model: str = "claude-sonnet-5-6"
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
     llm_api_key: str = ""
     # The web app gives up after 60 seconds, and one failed call is tried twice.
     llm_timeout_seconds: float = 25.0

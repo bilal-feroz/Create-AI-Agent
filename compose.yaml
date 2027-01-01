@@ -15,7 +15,8 @@ x-backend: &backend
     SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
     LLM_MODE: ${LLM_MODE:-auto}
     LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
-    LLM_MODEL: ${LLM_MODEL:-claude-opus-5-6}
+    LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-6}
+    LLM_EFFORT: ${LLM_EFFORT:-high}
     LLM_API_KEY: ${LLM_API_KEY:-}
     LLM_READINGS_PER_DAY: ${LLM_READINGS_PER_DAY:-200}
     LLM_READINGS_PER_VISITOR: ${LLM_READINGS_PER_VISITOR:-20}
