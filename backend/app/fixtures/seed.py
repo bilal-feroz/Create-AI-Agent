@@ -11,7 +11,7 @@ import sys
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ from app.config import get_settings
 from app.domain import intake
 from app.domain.context import Actor, lock_operation
 from app.domain.enums import ActorKind, OperationState, Role
-from app.domain.errors import Forbidden
+from app.domain.errors import Forbidden, TooMany
 from app.domain.facts import DemandFacts, LotFacts, SlotFacts
 from app.fixtures import canonical as fx
 from app.persistence import models as m
@@ -31,6 +31,7 @@ NAMESPACE = uuid.UUID("6f1b0a52-6d0f-4c55-9a53-0f5a3e1f2027")
 
 
 KEEP_FOR = timedelta(hours=24)
+IDLE_AFTER = timedelta(hours=1)
 MAX_COPIES = 200
 
 
@@ -166,17 +167,38 @@ def seed_canonical(
     return operation_id
 
 
-def new_copy(session: Session) -> uuid.UUID:
-    """A private copy of the demo, so two visitors never disturb each other. Old copies are removed."""
-    copies = session.execute(
-        select(m.Operation.id, m.Operation.created_at)
-        .where(m.Operation.synthetic, m.Operation.label == fx.LABEL, m.Operation.id != OPERATION_ID)
-        .order_by(m.Operation.created_at.desc())
-    ).all()
-    cutoff = datetime.now(UTC) - KEEP_FOR
-    stale = [row.id for n, row in enumerate(copies) if n >= MAX_COPIES or row.created_at < cutoff]
-    for operation_id in stale[-5:]:
+def _copies():
+    return select(m.Operation.id).where(
+        m.Operation.synthetic, m.Operation.label == fx.LABEL, m.Operation.id != OPERATION_ID
+    )
+
+
+def remove_old_copies(session: Session, limit: int = 20) -> int:
+    """Delete copies older than a day, with everything people wrote in them. The worker does this by itself."""
+    old = m.Operation.created_at < datetime.now(UTC) - KEEP_FOR
+    found = session.scalars(_copies().where(old).order_by(m.Operation.created_at).limit(limit)).all()
+    for operation_id in found:
         clear(session, operation_id)
+    return len(found)
+
+
+def new_copy(session: Session) -> uuid.UUID:
+    """A private copy of the demo, so two visitors never disturb each other.
+
+    When there are too many, a copy nobody has touched for an hour makes room. One in use is never deleted.
+    """
+    if session.scalar(select(func.count()).select_from(_copies().subquery())) >= MAX_COPIES:
+        touched = (
+            select(func.max(m.DomainEvent.recorded_at))
+            .where(m.DomainEvent.operation_id == m.Operation.id)
+            .correlate(m.Operation)
+            .scalar_subquery()
+        )
+        last = func.coalesce(touched, m.Operation.created_at)
+        idle = session.scalar(_copies().where(last < datetime.now(UTC) - IDLE_AFTER).order_by(last).limit(1))
+        if idle is None:
+            raise TooMany("DEMO_FULL", "All demo copies are in use. Please try again in a while.")
+        clear(session, idle)
     return seed_canonical(session, uuid.uuid4())
 
 
