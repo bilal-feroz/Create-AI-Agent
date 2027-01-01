@@ -43,7 +43,7 @@ export function Camera({ page, plan, ref }: { page: VenuePage; plan: boolean; re
     const [u, v] = [(l + r) / 2, (b + t) / 2 + (plan ? 0.7 : shape > 1 && shape < 1.7 ? 1.2 : 0)];
     const centre = [0, 1, 2].map((i) => right[i]! * u + up[i]! * v);
     // From a lot to the dock, a little closer than the whole venue.
-    const goal = spot ? [(spot[0] + 11) / 2, spot[1] / 2 - 0.2, 0.6] : centre;
+    const goal = spot ? [(spot[0] + 11) / 2, spot[1] / 2 - 0.2, 1.8] : centre;
     const reach = spot ? far * 0.82 : far;
     const at = goal.map((c, i) => c! + eye[i]! * reach);
     return [at[0]!, at[2]!, -at[1]!, goal[0]!, goal[2]!, -goal[1]!] as const;
