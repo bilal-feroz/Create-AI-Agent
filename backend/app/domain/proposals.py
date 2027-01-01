@@ -14,7 +14,7 @@ from sqlalchemy import select
 from app.agent.extraction.draft import Day
 from app.agent.replies import CHANGEABLE, Intent, Situation, Topic, Understanding
 from app.agent.whatif import Outlook, try_out
-from app.domain import cases, intake, messages, offers
+from app.domain import cases, changes, messages, offers
 from app.domain.context import Ctx
 from app.domain.enums import (
     CaseType,
@@ -23,26 +23,12 @@ from app.domain.enums import (
     ProposalKind,
     ProposalState,
     Role,
-    SlotState,
 )
 from app.domain.errors import Conflict, NotFound
-from app.domain.facts import DemandFacts, LotFacts, SlotFacts
 from app.domain.reasons import Reason
 from app.persistence.models import CarrierSlot, Demand, MaterialLot, Message, Offer, Proposal
 from app.planner.feasibility import aed
-from app.planner.types import Edge
 
-LABELS = {
-    "ready_from": "Ready from",
-    "available_until": "Collect before",
-    "asking_price_fils": "Price for the lot",
-    "receive_from": "Receive from",
-    "receive_until": "Receive until",
-    "max_landed_cost_fils": "Most you pay, with delivery",
-    "loading_start": "Loading starts",
-    "quote_fils": "Price for the trip",
-    "quantity": "Number of items",
-}
 MONEY = {
     Role.SUPPLIER: "You get {lot_price} for the whole lot.",
     Role.RECIPIENT: "The total is {landed}: {lot_price} for the items and {quote} for transport.",
@@ -188,56 +174,26 @@ def _too_late(ctx: Ctx, offer: Offer, intent: Intent) -> Response:
     return Response(text, "wrote during the handover")
 
 
-def _typed(name: str, value: object) -> object:
-    return datetime.fromisoformat(value) if name in _TIMES else value
-
-
-_TIMES = {"ready_from", "available_until", "receive_from", "receive_until", "loading_start"}
-
-
-def _shown(ctx: Ctx, name: str, value: object) -> str:
-    if value is None:
-        return "not given"
-    return ctx.local(value) if name in _TIMES else aed(value) if name.endswith("_fils") else str(value)
-
-
-def _with(row, values: dict):
-    """The facts of this record with the new values, checked like a form. ValidationError if they make no sense."""
-    model = {MaterialLot: LotFacts, Demand: DemandFacts, CarrierSlot: SlotFacts}[type(row)]
-    stored = {name: getattr(row, name) for name in model.model_fields}
-    if model is SlotFacts:
-        stored["vehicle"] = row.vehicle.code
-    return model(**{**stored, **values})
-
-
 def _change(ctx: Ctx, offer: Offer, at: Situation, read: Understanding) -> Response:
-    values = {name: _typed(name, r.value) for name, r in read.changes.items()}
+    values = {name: changes.typed(name, r.value) for name, r in read.changes.items()}
     values = {name: value for name, value in values.items() if value != at.current[name]}
     if not values:
         text = f"I understood that something has to be different, but not what. {UNCHANGED}"
         return Response(f"{text} Which time, price or number do you need?", "asks for a change, but not which")
-    changes = [
-        {
-            "field": name,
-            "label": LABELS[name],
-            "before": _shown(ctx, name, at.current[name]),
-            "after": _shown(ctx, name, value),
-            "value": value.isoformat() if isinstance(value, datetime) else value,
-        }
-        for name, value in values.items()
-    ]
-    what = ", ".join(f"{c['label'].lower()} {c['after']} instead of {c['before']}" for c in changes)
+    wanted = [changes.record(ctx, name, at.current[name], value) for name, value in values.items()]
+    what = changes.in_words(wanted)
     understood = f"I understood: {what}."
     row = _row(ctx, offer, at.role)
     try:
-        _with(row, values)
+        changes.merged(row, values)
     except ValidationError:
         fix, others = "Please check them.", [n for n in CHANGEABLE[at.role][:2] if n not in values]
         if at.role == Role.CARRIER:
             fix = f"The vehicle is free from {ctx.local(row.block_start)} to {ctx.local(row.block_end)}."
         elif len(others) == 1:
             other = others[0]
-            fix = f"{LABELS[other]} is still {_shown(ctx, other, at.current[other])}. What should that be instead?"
+            now = changes.shown(ctx, other, at.current[other])
+            fix = f"{changes.LABELS[other]} is still {now}. What should that be instead?"
         text = f"{understood} That does not fit with the other times or numbers I have. {fix} {UNCHANGED}"
         return Response(text, f"asks for {what}. The agent asked back, because that alone does not add up")
     if at.role == Role.RECIPIENT and (row.reserved_quantity > offer.quantity or row.fulfilled_quantity):
@@ -251,29 +207,21 @@ def _change(ctx: Ctx, offer: Offer, at: Situation, read: Understanding) -> Respo
         return Response(text, f"wrote: {what}. {offer.code} already fits")
     booked = f" {offer.code} is booked, so this ends that booking." if offer.state == OfferState.COMMITTED else ""
     if outlook.edge:
-        trip = _trip(ctx, outlook.edge, at.role)
+        trip = changes.trip(ctx, outlook.edge, at.role)
         text = f"{understood} That works: {trip}. Confirm, and everyone gets a new offer.{booked} {UNCHANGED}"
         note = (
             f"asks for a change: {what}. The agent tried it and found a trip for {aed(outlook.edge.landed_fils)}"
         )
     else:
         why = _obstacle(outlook, at.role)
-        text = (
-            f"{understood} No trip fits that right now: {why}. If you confirm, {offer.code} closes and the agent "
-            f"keeps looking.{booked} {UNCHANGED}"
-        )
+        then = f"{offer.code} closes and the agent keeps looking"
         note = f"asks for a change: {what}. The agent tried it and found no trip: {why}"
-    return Response(text, note, ProposalKind.CHANGE, changes, outlook.edge is not None)
-
-
-def _trip(ctx: Ctx, edge: Edge, role: Role) -> str:
-    pickup = f"{ctx.local(edge.pickup_start)} to {ctx.local(edge.pickup_end)}"
-    delivery = f"{ctx.local(edge.delivery_start)} to {ctx.local(edge.delivery_end)}"
-    return {
-        Role.SUPPLIER: f"pickup {pickup}, {aed(edge.lot_price_fils)} for the lot",
-        Role.RECIPIENT: f"delivery {delivery}, {aed(edge.landed_fils)} in total",
-        Role.CARRIER: f"load {pickup}, deliver {delivery}, {aed(edge.carrier_quote_fils)} for the trip",
-    }[role]
+        if gap := outlook.gap:
+            whom = "you" if gap.org_id == str(ctx.actor.org_id) else f"the {gap.role}"
+            then = f"{offer.code} closes and the agent asks {whom} for a small change that would make a trip work"
+            note += ". One small change would help"
+        text = f"{understood} No trip fits that right now: {why}. If you confirm, {then}.{booked} {UNCHANGED}"
+    return Response(text, note, ProposalKind.CHANGE, wanted, outlook.edge is not None)
 
 
 def _obstacle(outlook: Outlook, role: Role) -> str:
@@ -341,22 +289,10 @@ def confirm(ctx: Ctx, proposal: Proposal) -> Proposal:
     return proposal
 
 
-def _apply(ctx: Ctx, offer: Offer, changes: list[dict]) -> None:
+def _apply(ctx: Ctx, offer: Offer, wanted: list[dict]) -> None:
     """Close the offer, change only this side's own facts, and let the agent plan again."""
-    what = ", ".join(f"{c['label'].lower()} {c['after']} instead of {c['before']}" for c in changes)
-    role = offers.reopen(ctx, offer, what)
-    row = _row(ctx, offer, role)
-    values = {c["field"]: _typed(c["field"], c["value"]) for c in changes}
-    try:
-        facts = _with(row, values)
-    except ValidationError as err:
-        raise Conflict("CHANGE_OUTDATED", "This no longer fits. Please write it again.") from err
-    if role == Role.SUPPLIER:
-        intake.confirm_lot(ctx, row, facts)
-    elif role == Role.RECIPIENT:
-        intake.confirm_demand(ctx, row, facts)
-    elif row.state == SlotState.CONFIRMED:
-        intake.change_slot(ctx, row, values)
+    role = offers.reopen(ctx, offer, changes.in_words(wanted))
+    changes.apply(ctx, role, _row(ctx, offer, role), wanted)
     ctx.request_replan(f"{offer.code} changed by the {role}", urgent=True)
 
 

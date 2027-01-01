@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.domain import proposals
+from app.domain import changes, proposals
 from app.domain.errors import Conflict, NotFound
 from app.fixtures.canonical import at
 from app.persistence.models import CarrierSlot, Demand, Hold, MaterialLot, Offer, Proposal
@@ -171,7 +171,7 @@ def test_a_failed_change_leaves_everything_as_it_was(demo, monkeypatch):
     def fail(*_):
         raise RuntimeError("the connection broke")
 
-    monkeypatch.setattr(proposals.intake, "change_slot", fail)
+    monkeypatch.setattr(changes.intake, "change_slot", fail)
     with pytest.raises(RuntimeError):
         demo.confirm("driver", suggestion)
     demo.work()
