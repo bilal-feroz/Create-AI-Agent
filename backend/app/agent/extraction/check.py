@@ -119,9 +119,10 @@ def check_replies(times: int) -> int:
 
 def check_photo(path: str, times: int) -> int:
     data = base64.b64encode(Path(path).read_bytes()).decode()
+    kind = {".png": "image/png", ".webp": "image/webp"}.get(Path(path).suffix.lower(), "image/jpeg")
 
     def read(_, provider) -> tuple | None:
-        found = photo.read("image/jpeg", data, "", DAY, provider)
+        found = photo.read(kind, data, "", DAY, provider)
         if found is None:
             return None
         seen = lambda d: {k: f["value"] for k, f in d.fields.items() if f["value"] is not None}  # noqa: E731
