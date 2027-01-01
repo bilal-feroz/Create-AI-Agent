@@ -1,6 +1,6 @@
 # What was tested
 
-Results from 1 January 2027. Everything here ran on synthetic data. It shows that the software follows its rules.
+Results from 1 and 2 January 2027. Everything here ran on synthetic data. It shows that the software follows its rules.
 It does not show that venues, suppliers or recipients would use it, or how much material a real event would save.
 
 ## Results
@@ -8,7 +8,9 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 | Check | Result |
 |---|---|
 | Backend tests on a real PostgreSQL 16, once with a worker and once without | 338 passed each time |
-| Browser tests, production build, separate session per person, phones at 360 px, with and without a worker | 18 passed each time |
+| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 19 passed |
+| The same tests with a worker, before the last one was added | 18 passed |
+| The same tests against the public site on Vercel | 19 passed |
 | All four venues played in 3D from the first offer to the closed venue | No page errors, 89 to 115 s each |
 | Pictures per second of the 3D view, on one laptop | 132 with its graphics card, 14 without |
 | Migrations up, down, up again, and compared with the models | No difference |
@@ -26,8 +28,11 @@ Recipient A cancels a booked trip, and the agent has to find another recipient f
 | The new offer is sent | 0.61 s | 0.68 s | 0.20 s, 0.23 s |
 | The new trip is booked | 1.17 s | 1.22 s | 0.45 s, 0.52 s |
 
-Without a worker the agent does not wait for its next look at the queue. All 30 runs recovered both times, each in its own demo, one after the other on one laptop. The people in it are scripts that accept
-at once. With real people, the time until they answer is added, and it will be far longer than the software needs.
+On the public site, over the internet, it took 0.95 s and 2.98 s (median of 5 runs, slowest 1.00 s and 3.09 s).
+
+Without a worker the agent does not wait for its next look at the queue. All 30 runs recovered both times, each in its
+own demo, one after the other on one laptop. The people in it are scripts that accept at once. With real people, the
+time until they answer is added, and it will be far longer than the software needs.
 
 ## Reading with the real model
 
@@ -117,13 +122,17 @@ the renderer skips an object that nothing can see; the bake now stops with an er
 The browser test on GitHub then found one that no test on a laptop could: the Docker image left out the 3D files, so
 the venue stayed empty there. The image now has them.
 
+The first run of the tests against the public site found one that only a slow line shows: pressing *Watch the agent
+work* in the control room before the list of people had arrived. Nobody answered, and the evening ended with nothing
+booked. Now it waits for them, and a test loses a request on purpose.
+
 ## Not tested
 
 - Messages and photos from real people. All texts and pictures were made for this test.
 - Scanning the code with a real phone. A separate program decoded it, and the page behind it was tested at phone size.
 - Load beyond one operation with parallel writers.
 - Safari and Firefox.
-- A hosted deployment. The Vercel setup ran with Vercel's own tool on one computer, and
-  [railway.ts](../.railway/railway.ts) was checked with Railway's own package. Neither is online yet.
+- The Railway setup. [railway.ts](../.railway/railway.ts) was checked with Railway's own package, not applied.
+- The public site with the real model. Fixed rules read the messages in the tests there.
 - Sign-in for real users, which does not exist yet.
 - Anything with a real venue, vehicle or person.
