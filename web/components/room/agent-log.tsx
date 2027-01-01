@@ -8,7 +8,7 @@ import { logOf, type Entry } from "@/lib/log";
 import { useRoom } from "@/lib/room";
 import { useOperation } from "@/lib/use-operation";
 import { rejected } from "@/lib/use-plans";
-import { CaseCard } from "../case-card";
+import { CaseLine } from "../case-card";
 import { ICON } from "../ui";
 
 const LOOK: Record<Entry["kind"], [LucideIcon, string]> = {
@@ -35,18 +35,19 @@ export function AgentLog() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto" tabIndex={0} aria-label="Agent log entries" role="region">
         {cases.length > 0 && (
-          <details className="group border-b border-line bg-amber/45">
-            <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 font-medium">
+          <section aria-label="Needs a person" className="border-b border-line bg-amber/45">
+            <h3 className="flex items-center gap-2.5 px-4 pt-2.5 font-medium">
               <TriangleAlert {...ICON} className="shrink-0 text-warn" />
               {cases.length === 1 ? "1 thing needs a person" : `${cases.length} things need a person`}
-              <ChevronRight {...ICON} className="ml-auto text-soft transition-transform group-open:rotate-90" />
-            </summary>
-            <div className="space-y-2 bg-card p-3">
+            </h3>
+            <ul className="divide-y divide-ink/10 px-4 pb-1">
               {cases.map((c) => (
-                <CaseCard key={c.id} item={c} />
+                <li key={c.id}>
+                  <CaseLine item={c} />
+                </li>
               ))}
-            </div>
-          </details>
+            </ul>
+          </section>
         )}
         {entries.length === 0 && <p className="px-4 py-3 text-soft">Nothing yet. Every decision will be listed here with its reasons.</p>}
         <ul>
