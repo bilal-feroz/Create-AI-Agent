@@ -42,11 +42,13 @@ export function LinkButton({
   href,
   look = "plain",
   newTab,
+  className = "",
   children,
 }: {
   href: string;
   look?: Look;
   newTab?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -55,7 +57,7 @@ export function LinkButton({
       target={newTab ? "_blank" : undefined}
       rel={newTab ? "noopener" : undefined}
       prefetch={false}
-      className={`${SHAPE} ${LOOKS[look]}`.replaceAll("enabled:", "")}
+      className={`${SHAPE} ${LOOKS[look]} ${className}`.replaceAll("enabled:", "")}
     >
       {children}
     </Link>
@@ -90,7 +92,7 @@ export function Section({
           <h2 className="text-lg font-medium">{title}</h2>
           {note && <p className="text-soft">{note}</p>}
         </div>
-        {action && <div className="flex flex-wrap gap-3 max-sm:w-full">{action}</div>}
+        {action && <div className="flex flex-wrap gap-3 max-sm:w-full has-[form]:w-full">{action}</div>}
       </div>
       {children}
     </section>

@@ -5,7 +5,7 @@ import { aed, clock, span } from "@/lib/format";
 import { useRoom } from "@/lib/room";
 import { ENDED } from "@/lib/twin";
 import { useOperation } from "@/lib/use-operation";
-import { Empty, LotTag } from "../ui";
+import { Empty, LinkButton, LotTag } from "../ui";
 import { OfferChip } from "./chip";
 
 /** What every trip costs, and how much the agent may spend without asking. */
@@ -29,6 +29,9 @@ export function Costs() {
           <span className="bg-ink transition-[width] duration-500" style={{ width: share(metrics.committed_cost_fils) }} />
           <span className="bg-tape transition-[width] duration-500" style={{ width: share(metrics.held_cost_fils) }} />
         </div>
+        <LinkButton href={`/operations/${snap.operation.id}/report`} className="mt-4">
+          Report for the organiser
+        </LinkButton>
       </section>
       {metrics.recoveries.map((r) => (
         <p key={r.from_offer} className="num rounded-card border border-line bg-card px-4 py-3">

@@ -9,7 +9,7 @@ import { DRAWN, lotPicture, useRoom } from "@/lib/room";
 import { dropOut, organizationOf } from "@/lib/script";
 import { ENDED, LIVE, PENDING } from "@/lib/twin";
 import { useOperation, useWrite } from "@/lib/use-operation";
-import { Button, ICON, Problem } from "../ui";
+import { Button, ICON, LinkButton, Problem } from "../ui";
 import { Chip, LotChip, OfferChip } from "./chip";
 import { useEvening } from "./evening";
 
@@ -64,7 +64,7 @@ function Turn({ label, onClick, children }: { label: string; onClick: () => void
 
 function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
   const { snap } = useOperation();
-  const { venue, scenario, openLot, planned } = useRoom();
+  const { venue, scenario, openLot, planned, play, studio } = useRoom();
   const offer = offerOf(snap.offers, lot);
   const ways = snap.backups.filter((b) => b.offer_id === offer?.id);
   const before = snap.offers.find((o) => o.lot_id === lot.id && o.code === offer?.supersedes);
@@ -78,8 +78,8 @@ function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
         {shipment?.picked_up_at ? <LotChip state={lot.state} /> : offer ? <OfferChip state={offer.state} /> : <LotChip state={lot.state} />}
         <span className="ml-auto">{nav}</span>
       </div>
-      <div className="mt-3 flex items-center gap-3">
-        <img src={lotPicture(venue, lot.code, DRAWN[venue])} alt="" className="h-[60px] w-20 shrink-0 rounded-control bg-wash object-contain" />
+      <div className="mt-2 flex items-center gap-3">
+        <img src={lotPicture(venue, lot.code, DRAWN[venue])} alt="" className="h-12 w-16 shrink-0 rounded-control bg-wash object-contain" />
         <div className="min-w-0">
           <p className="truncate text-[17px] leading-6 font-semibold">{lot.title}</p>
           <p className="num text-soft">{[lot.quantity !== null && pieces(lot.quantity), lot.mass_g !== null && kg(lot.mass_g)].filter(Boolean).join(", ")}</p>
@@ -87,7 +87,7 @@ function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
       </div>
       {offer ? (
         <>
-          <div className="mt-3 flex items-center gap-2 font-medium">
+          <div className="mt-2 flex items-center gap-2 font-medium">
             <span className="truncate">{scenario?.place}</span>
             <span aria-label="to" className="flex min-w-8 flex-1 items-center text-ink">
               <span aria-hidden className="size-2 rounded-full border-2 border-ink" />
@@ -96,7 +96,7 @@ function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
             </span>
             <span className="truncate">{offer.destination}</span>
           </div>
-          <dl className="num mt-3 grid grid-cols-2 border-y border-line py-2">
+          <dl className="num mt-2 grid grid-cols-2 border-y border-line py-1.5">
             <Pair label="Cost">{offer.landed_cost_fils === null ? "Not shown" : aed(offer.landed_cost_fils)}</Pair>
             <Pair label={PENDING.includes(offer.state) ? "Reply by" : shipment?.picked_up_at ? "Arrives by" : "Loads at"} line>
               {clock(PENDING.includes(offer.state) ? offer.expires_at : shipment?.picked_up_at ? offer.delivery_end : offer.pickup_start, zone)}
@@ -112,10 +112,17 @@ function Focus({ lot, nav }: { lot: Lot; nav: ReactNode }) {
       ) : (
         <NoOffer lot={lot} />
       )}
-      <Button look={offer && PENDING.includes(offer.state) ? "primary" : "plain"} className="mt-3 w-full" onClick={() => openLot(lot.id)}>
-        {offer ? `Why ${offer.destination}?` : "See everything the agent checked"}
-        <ArrowUpRight {...ICON} />
-      </Button>
+      <div className="mt-3 flex gap-2">
+        {offer && PENDING.includes(offer.state) && !play.on && snap.system.app_mode === "demo" && (
+          <Button look="primary" className="flex-1" onClick={() => studio.set(true)}>
+            Answer for them
+          </Button>
+        )}
+        <Button className="min-w-0 flex-1" onClick={() => openLot(lot.id)}>
+          <span className="truncate">{offer ? `Why ${offer.destination}?` : "See everything the agent checked"}</span>
+          {!(offer && PENDING.includes(offer.state)) && <ArrowUpRight {...ICON} className="shrink-0" />}
+        </Button>
+      </div>
     </>
   );
 }
@@ -194,7 +201,9 @@ function IfItBreaks({ offer, ways }: { offer: Offer; ways: Backup[] }) {
                     {w.needs_review && ", a person approves"}. Ready until {clock(w.usable_until!, zone)}.
                   </p>
                 ) : (
-                  <p className="text-sm text-bad">No way out. {w.obstacle}.</p>
+                  <p className={`text-sm ${w.would_ask ? "text-warn" : "text-bad"}`}>
+                    {w.would_ask ? `No trip fits as it is. The agent would ask ${w.would_ask}.` : `No way out. ${w.obstacle}.`}
+                  </p>
                 )}
               </div>
               {step && (
@@ -227,9 +236,26 @@ function NoOffer({ lot }: { lot: Lot }) {
   const { snap } = useOperation();
   const lost = snap.offers.findLast((o) => o.lot_id === lot.id && ENDED.includes(o.state));
   const open = snap.cases.find((c) => c.state === "OPEN" && c.lot === lot.code);
+  const ask = snap.asks.findLast((a) => a.lot_id === lot.id && a.state === "OPEN");
   const why = lot.blocked_by[0]?.message ?? open?.summary;
   return (
     <div className="mt-3 space-y-1 border-t border-line pt-3">
+      {ask && (
+        <div className="num mb-3 rounded-control bg-wash p-3">
+          <p className="flex items-center justify-between gap-3 font-medium">
+            {ask.to}
+            <Chip tone="wait">Asked</Chip>
+          </p>
+          {ask.changes.map((c) => (
+            <p key={c.label}>
+              {c.label} <strong className="font-semibold">{c.after}</strong> instead of {c.before}
+            </p>
+          ))}
+          <p className="text-sm text-soft">
+            {ask.obstacle}. Answer by {clock(ask.expires_at, snap.operation.timezone)}.
+          </p>
+        </div>
+      )}
       {lost && (
         <p className="font-medium text-bad">
           {lost.code} to {lost.destination}: {lost.close_reason ?? "closed"}
@@ -243,7 +269,7 @@ function NoOffer({ lot }: { lot: Lot }) {
 
 function Begin() {
   const { snap, session } = useOperation();
-  const { scenario, play } = useRoom();
+  const { scenario, play, studio } = useRoom();
   const { send, busy, error } = useWrite();
   const lots = snap.lots.filter((l) => l.state === "ELIGIBLE_AVAILABLE");
   const total = lots.reduce((n, l) => n + (l.mass_g ?? 0), 0);
@@ -258,7 +284,7 @@ function Begin() {
         <Play size={14} fill="currentColor" aria-hidden />
         Watch the agent work
       </Button>
-      <Button className="mt-2 w-full" busy={busy} disabled={play.on} onClick={() => void send(`/operations/${session.operation_id}/activate`)}>
+      <Button className="mt-2 w-full" busy={busy} disabled={play.on} onClick={() => void send(`/operations/${session.operation_id}/activate`).then((ok) => ok && studio.set(true))}>
         Start the agent and do it myself
       </Button>
       <Problem error={error} />
@@ -279,7 +305,7 @@ function Result() {
     <>
       <h2 className="font-medium">Received for reuse</h2>
       <p className="num font-sign text-[56px] leading-[56px] font-bold text-good">{kg(received)}</p>
-      <p className="num text-soft">of {kg(m.eligible_mass_g)} that could be reused. Both sides confirmed every kilogram.</p>
+      <p className="num text-soft">of {kg(m.eligible_mass_g)} that could be reused.{received > 0 && " Both sides confirmed every kilogram."}</p>
       <ul className="num mt-3 divide-y divide-line border-y border-line">
         {saved.map((r) => (
           <li key={r.from_offer} className="py-2">
@@ -292,7 +318,10 @@ function Result() {
           <span className="font-semibold">{aed(m.committed_cost_fils)}</span>
         </li>
       </ul>
-      <Button look="primary" className="mt-3 w-full" onClick={() => setTab("Evidence")}>
+      <LinkButton href={`/operations/${snap.operation.id}/report`} look="primary" className="mt-3 w-full">
+        Closing report
+      </LinkButton>
+      <Button className="mt-2 w-full" onClick={() => setTab("Evidence")}>
         See the evidence
       </Button>
       <Button className="mt-2 w-full" busy={busy} onClick={() => void open(venue, true)}>
