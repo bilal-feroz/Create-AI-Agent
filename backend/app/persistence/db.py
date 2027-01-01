@@ -14,7 +14,10 @@ from app.domain.errors import DomainError
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=10)
+    url = get_settings().database_url
+    # A pooler like Neon's gives each transaction any connection, which may not know our prepared statements.
+    options = {"prepare_threshold": None} if "-pooler." in url else {}
+    return create_engine(url, pool_pre_ping=True, pool_size=10, connect_args=options)
 
 
 def new_session() -> Session:
