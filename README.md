@@ -6,7 +6,9 @@ supplier, the recipient and the carrier to accept, books the trip, and plans aga
 A lot counts as reused only after two people confirm the pickup and two confirm the delivery.
 
 It is not a chatbot. The agent is a separate program that works through the evening by itself: it does not wait for
-somebody to type. In the demo the clock stands still until you move it, so you can look at each step.
+somebody to type. People answer it the way they answer anyone, in English or Arabic: "we need 100 for the lot, not
+80". The agent works out what that means for the plan and asks for one tap before anything changes. In the demo the
+clock stands still until you move it, so you can look at each step.
 
 ![The control room after a recipient cancelled and the agent found another one](docs/control-room.png)
 
@@ -36,8 +38,16 @@ To stop: `docker compose down`. Add `-v` to delete the data too.
 3. **Make Recipient A cancel,** before you move the clock. The agent offers the same panels to B at AED 215, inside
    B's limit. The other two trips stay as they are, and everyone has to accept the new terms.
 4. **Move the clock through the pickups and deliveries.** Material counts as reused only once it is received.
-5. **Write a message yourself.** Open Supplier B's page, add a lot from an example in English or Arabic, and see
-   which words each fact came from.
+
+Then try what no script does for you:
+
+- **Answer in your own words.** On an offer, write that you will be late, want another price or have to cancel. The
+  agent says what it understood and what it would do. Nothing changes until you confirm.
+- **Play a part on your phone.** *Let someone join by phone* shows a code to scan. Cancel on the phone and watch the
+  big screen. The phone has to reach the address in the code, so `localhost` does not work for this.
+- **Take a photo of what is left.** With a model key, open Supplier B's page and use the example picture. Let
+  Supplier A cancel first, and the agent offers the panels from the photo to the recipient who lost theirs.
+- **Describe a lot in a message.** Supplier B's page has examples. Each fact shows the words it came from.
 
 At 22:00 the records say: 156 of 236 kg received for reuse, 80 kg unplaced, 18 kg excluded, 0 kg proven installed,
 AED 455 booked. The code computes these numbers from the stored records.
@@ -48,18 +58,19 @@ AED 455 booked. The code computes these numbers from the stored records.
 |---|---|
 | `backend/app/planner` | Feasibility checks, an exact solver, and a separate validator. No side effects |
 | `backend/app/domain` | The rules: holds, approvals, custody, expiry. One transaction per action |
-| `backend/app/agent` | Turns a plan into offers, reacts to changes, reads messages |
+| `backend/app/agent` | Turns a plan into offers, reacts to changes, reads messages, replies and photos |
 | `backend/app/worker` | Runs the agent's tasks from a queue in PostgreSQL, and survives restarts |
 | `backend/app/api` | FastAPI. What each role may see and do |
 | `web` | Next.js pages for the coordinator, supplier, recipient, carrier and reviewer |
 
-A language model is optional. It reads the messages you add for a lot or a need, in English or Arabic, and drafts
-facts from them. A person confirms every fact, and the model never plans, books or approves anything. Without a key,
-fixed rules read those messages. Fixed rules always read the messages that come with the scenario, and replies.
+Claude Sonnet 5.6 reads what people write and photograph: messages about a lot or a need, answers to an offer, and
+photos of leftovers. It only says what it read. The planner works out the consequences, and a person confirms them.
+The model never plans, books or approves anything. Without a key, fixed rules read messages and answers, they
+understand fewer ways to say something, and photos are off.
 
 To use Claude, put `LLM_API_KEY` in `.env` ([.env.example](.env.example)). When you run the backend directly you can
 also set `LLM_MODE=live` and sign in: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
-The bar at the top of every page says who reads new messages.
+The bar at the top of every page says who reads messages.
 
 ## Test it
 
