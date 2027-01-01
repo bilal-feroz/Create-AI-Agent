@@ -13,6 +13,7 @@ from app.agent.snapshot import build_snapshot
 from app.domain import cases, messages
 from app.domain.context import Ctx
 from app.domain.enums import (
+    ACTIVE_HOLDS,
     CaseType,
     Decision,
     DemandState,
@@ -230,7 +231,11 @@ def _step_back(ctx: Ctx, offer: Offer, role: Role, reason: str) -> None:
     elif role == Role.RECIPIENT:
         demand.state, demand.cancel_reason = DemandState.CANCELLED, reason
     elif role == Role.CARRIER:
-        slot.state = SlotState.WITHDRAWN
+        # The reason may be the vehicle itself, so none of its free runs is offered either.
+        held = select(Hold.slot_id).where(Hold.state.in_(ACTIVE_HOLDS))
+        runs = select(CarrierSlot).where(CarrierSlot.vehicle_id == slot.vehicle_id, CarrierSlot.id.not_in(held))
+        for run in ctx.session.scalars(runs.where(CarrierSlot.state == SlotState.CONFIRMED)):
+            run.state = SlotState.WITHDRAWN
 
 
 def decide(ctx: Ctx, offer: Offer, decision: Decision, terms_hash: str, reason: str | None) -> Offer:

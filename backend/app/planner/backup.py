@@ -7,10 +7,11 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
+from app.domain.reasons import Reason
 from app.planner.candidates import closest, feasible_edges, generate
 from app.planner.feasibility import last_call, minutes
 from app.planner.solver import solve_exact
-from app.planner.types import Edge, Finding, LockedUse, Snapshot
+from app.planner.types import Candidate, Edge, LockedUse, Snapshot
 
 
 class Failure(StrEnum):
@@ -26,7 +27,8 @@ class Backup:
     edge: Edge | None
     # After this moment the other trip cannot be agreed in time.
     usable_until: datetime | None = None
-    blocked_by: tuple[Finding, ...] = ()
+    # The nearest other trip and why it does not work. None when there is no other buyer or vehicle at all.
+    nearest: Candidate | None = None
 
 
 def after(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Snapshot:
@@ -35,7 +37,8 @@ def after(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Snapshot:
     if failure == Failure.BUYER:
         demands = tuple(replace(d, verified=False) if d.id == trip.demand_id else d for d in demands)
     else:
-        slots = tuple(replace(s, confirmed=False) if s.id == trip.slot_id else s for s in slots)
+        # The whole vehicle, not only this run. Its other booked runs are kept: nobody has cancelled those.
+        slots = tuple(replace(s, confirmed=False) if s.vehicle == trip.vehicle else s for s in slots)
     demands = tuple(
         replace(d, remaining=d.remaining + trip.quantity) if d.id == trip.demand_id else d for d in demands
     )
@@ -49,8 +52,10 @@ def find(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Backup:
     plan = solve_exact(broken, feasible_edges(candidates), time_limit_s=0.2)
     edge = next((e for e in plan.edges if e.lot_id == trip.lot_id), None)
     if edge is None:
-        near = closest(candidates, trip.lot_id)
-        return Backup(trip.lot_id, failure, None, blocked_by=near.findings if near else ())
+        open_ = [c for c in candidates if all(f.code != Reason.NO_VERIFIED_DEMAND for f in c.findings)]
+        runs = {s.id for s in broken.slots if s.confirmed}
+        others = [c for c in open_ if failure == Failure.BUYER or c.slot_id in runs]
+        return Backup(trip.lot_id, failure, None, nearest=closest(others, trip.lot_id))
     lot = next(x for x in broken.lots if x.id == edge.lot_id)
     slot = next(x for x in broken.slots if x.id == edge.slot_id)
     until = last_call(broken.policy, lot, slot) - minutes(broken.policy.min_decision_minutes)

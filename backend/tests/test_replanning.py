@@ -6,7 +6,7 @@ from app.domain import offers, operations
 from app.domain.codes import handover_code
 from app.domain.enums import Decision, LotState, OfferState
 from app.domain.errors import Conflict, DomainError
-from app.persistence.models import Offer, PlanRun, Shipment
+from app.persistence.models import CarrierSlot, Offer, PlanRun, Shipment
 
 
 @pytest.fixture
@@ -66,11 +66,15 @@ def test_no_buyer_left_is_reported_not_invented(booked):
     assert booked.count(Shipment, Shipment.state == "READY_FOR_PICKUP") == 2
 
 
-def test_a_carrier_that_declines_takes_only_its_slot_out(demo):
+def test_a_van_that_breaks_down_is_not_offered_again_for_a_later_run(demo):
     demo.activate()
     demo.decide("dispatcher", demo.offer("P"), Decision.DECLINE, reason="van broke down")
     demo.work()
-    assert demo.offer("P").terms["slot"] == "V1-B"
+    assert demo.offer("P").terms["slot"] == "V1-A"
+    assert demo.offer("P").state == OfferState.DECLINED
+    states = {slot.code: slot.state for slot in demo.rows(CarrierSlot)}
+    assert states["V1-A"] == states["V1-B"] == "WITHDRAWN"
+    assert states["V2-C"] == states["V3-D"] == "CONFIRMED"
 
 
 def test_a_supplier_that_declines_must_confirm_again(demo):

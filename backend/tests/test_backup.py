@@ -27,19 +27,33 @@ def trip(snapshot: Snapshot, lot: str):
     return next(u for u in snapshot.locked if u.lot_id == f"lot-{lot}")
 
 
-def test_the_plywood_has_a_second_buyer_and_a_second_vehicle():
+def test_the_plywood_has_a_second_buyer():
     evening = booked(canonical_snapshot())
-    for failure in Failure:
-        found = backup.find(evening, trip(evening, "P"), failure)
-        assert found.edge.key == ("P", "B", "V1-B")
-        assert found.usable_until == at("18:47")
+    found = backup.find(evening, trip(evening, "P"), Failure.BUYER)
+    assert found.edge.key == ("P", "B", "V1-B")
+    assert found.usable_until == at("18:47")
+
+
+def test_a_broken_vehicle_is_never_its_own_way_out():
+    evening = booked(canonical_snapshot())
+    assert backup.find(evening, trip(evening, "P"), Failure.VEHICLE).edge is None
+    for seed in range(60):
+        evening = booked(random_snapshot(seed))
+        for booking in evening.locked:
+            found = backup.find(evening, booking, Failure.VEHICLE)
+            assert found.edge is None or found.edge.vehicle != booking.vehicle
 
 
 def test_a_trip_without_a_way_out_says_what_is_missing():
     evening = booked(canonical_snapshot())
-    found = backup.find(evening, trip(evening, "S"), Failure.VEHICLE)
-    assert found.edge is None and found.usable_until is None
-    assert [f.message for f in found.blocked_by] == ["The carrier has not confirmed this slot"]
+    for failure in Failure:
+        found = backup.find(evening, trip(evening, "S"), failure)
+        assert found.edge is None and found.usable_until is None
+        assert found.nearest is None
+    late = replace(evening, now=at("18:48"))
+    near = backup.find(late, trip(late, "P"), Failure.BUYER).nearest
+    assert (near.demand_code, near.slot_code) == ("B", "V1-B")
+    assert near.findings[0].message == "Partners would have less than 3 minutes to answer"
 
 
 def test_the_other_trips_stay_as_they_are():
