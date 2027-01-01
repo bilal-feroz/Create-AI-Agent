@@ -65,6 +65,48 @@ def test_arabic_text_keeps_original_spans():
             assert ARABIC[f["start"] : f["end"]] == f["span"]
 
 
+@pytest.mark.parametrize(
+    ("written", "hhmm"),
+    [
+        ("Ready 18:45", "18:45"),
+        ("Ready 6:45pm", "18:45"),
+        ("ready at 6:45 P.M.", "18:45"),
+        ("Ready 6 pm", "18:00"),
+        ("Ready 06:45", "06:45"),
+        ("Ready 9:15 am", "09:15"),
+        ("Ready 12:30 am", "00:30"),
+        ("Ready 12 pm", "12:00"),
+        ("جاهزة الساعة ٦:٤٥ مساءً", "18:45"),
+        ("جاهزة الساعة ٩:١٥ ص", "09:15"),
+        ("Ready 6:45", None),  # morning or evening, so a person is asked
+    ],
+)
+def test_times_keep_their_half_of_the_day(written, hhmm):
+    text = f"8 plywood panels. {written}."
+    draft = bounded.read("lot", text, DAY)
+    ready = draft.fields["ready_from"]
+    assert ready["value"] == (hhmm and DAY.at(hhmm))
+    if hhmm:
+        assert ready["span"] in text and ready["span"][-1] != " "
+    else:
+        assert "From what time can they be collected?" in draft.questions
+
+
+@pytest.mark.parametrize(
+    ("written", "start", "end"),
+    [
+        ("19:35 to 20:10", "19:35", "20:10"),
+        ("7:35pm to 8:10pm", "19:35", "20:10"),
+        ("7:35 to 8:10 pm", "19:35", "20:10"),
+        ("7:35 to 8:10", None, None),
+    ],
+)
+def test_a_receiving_window_keeps_its_half_of_the_day(written, start, end):
+    got = values(bounded.read("demand", f"Need 8 plywood panels. Receive {written} at Workshop A.", DAY))
+    assert got["receive_from"] == (start and DAY.at(start))
+    assert got["receive_until"] == (end and DAY.at(end))
+
+
 def test_unknown_facts_stay_null_and_become_questions():
     draft = bounded.read("lot", "Some leftover stuff from the stand, come and look", DAY)
     assert set(values(draft).values()) == {None}
