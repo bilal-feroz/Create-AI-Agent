@@ -114,6 +114,6 @@ the agent booked something between two of them, the page failed. Now all queries
 - Scanning the code with a real phone. A separate program decoded it, and the page behind it was tested at phone size.
 - Load beyond one operation with parallel writers.
 - Safari and Firefox.
-- A hosted deployment. [render.yaml](../render.yaml) was compared with the published format, not deployed.
+- A hosted deployment. [railway.ts](../.railway/railway.ts) was checked with Railway's own package, not applied.
 - Sign-in for real users, which does not exist yet.
 - Anything with a real venue, vehicle or person.

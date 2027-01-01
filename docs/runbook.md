@@ -107,20 +107,33 @@ Take a backup before an update that adds a migration. To undo one: `docker compo
 
 ## Before you put it on the internet
 
-### On Render
+### On Railway
 
-[render.yaml](../render.yaml) describes the database, the API, the worker and the web app. It follows Render's
-published format, but nobody has deployed it yet. All four parts cost money: on 1 January 2027 Render listed USD 7 a
-month for each of the three services and USD 6.30 for the database, about USD 27 together, charged by the second.
-Reading with the model is paid to Anthropic on top, so set a spending limit there.
+[railway.ts](../.railway/railway.ts) describes the database, the API, the worker and the web app. It was checked with
+Railway's own package, but nobody has applied it yet.
 
-1. In the Render dashboard choose *New*, then *Blueprint*, and pick the repository.
-2. Paste the model key when it asks for `LLM_API_KEY`, or leave it empty for fixed rules.
-3. When all parts are live, open the address of `aftershow` with `/api/readyz` at the end. It should say `ok`.
-4. Play the main story once. With a key, also answer an offer in your own words and see that the
-   model's name is on it.
+On 1 January 2027 a new Railway account got USD 5 of credit for 30 days without a card, and the smallest paid plan cost
+USD 5 a month with USD 5 of use in it. On a laptop the three programs took about 310 MB together, so expect USD 4 to 5
+a month with the database. When the credit is used up, everything stops, so look at *Usage* after the first day.
+Reading with the model is paid to Anthropic on top. Set a spending limit there.
 
-Only the web app is public. Render makes the session secret, and a push to `main` goes live when its checks pass.
+Sign in to Railway with GitHub and let it see this repository. Then:
+
+```bash
+npm install --prefix .railway
+npx @railway/cli login
+npx @railway/cli init --name aftershow
+npx @railway/cli config plan
+npx @railway/cli config apply
+npx @railway/cli domain --service web
+```
+
+1. Type the model key into the variables of `api` as `LLM_API_KEY`, on Railway's own page. Without it fixed rules read
+   the messages.
+2. Open the address of `web` with `/api/readyz` at the end. It should say `ok`.
+3. Play the main story once. With a key, also answer an offer in your own words and see that the model's name is on it.
+
+Only the web app is public. Railway makes the session secret, and a push to `main` goes live when its checks pass.
 
 ### On your own server
 
