@@ -10,6 +10,16 @@ another one takes the task over. Every handler can run twice without acting twic
 A value whose quote is not in the text is dropped. It cannot confirm, plan, approve or change a state. The planner
 works the same with no model at all.
 
+**Free words, one tap.** When somebody answers an offer in their own words, the model only picks what they want and
+which fact changes. The planner then tries that change on a copy, and the agent says what would happen: this works,
+this fits no trip, or this needs one more detail. Only the tap of that person changes anything, and it goes through
+the same checks as the buttons. If the facts changed in between, the suggestion is void.
+
+**A photo shows what is there, not what it weighs.** From a photo the model may only name the type, count, condition,
+branding and, when it is visible, the material. Sizes, weights, prices and times have to come from the supplier's own
+note, word for word. If the note and the photo disagree, it becomes a question. The browser makes the photo smaller
+and drops its hidden data, and the server never stores it.
+
 **A time has to be clear.** "6:45pm", "6:45 مساءً" and "18:45" are read. "6:45" alone could be morning or evening, so it
 becomes a question and never a guess.
 
@@ -69,6 +79,10 @@ The picture on the start page is generated. It shows no real venue or event, and
 
 - Travel times are entered by hand for each gate and destination. There is no live traffic or map.
 - One lot goes to one recipient on one trip. Lots are not split.
+- The agent understands Arabic but answers in English.
+- A vehicle time has a fixed destination, so a recipient who moves their window often gets "no trip fits", and the
+  lot goes to somebody else.
+- A supplier can learn roughly what a buyer would pay by trying several prices. Each try stays in the history.
 - The limits for each visitor are counted in the memory of one API process. They start again when it restarts.
 - Messages stay inside the app. No email, SMS or WhatsApp is sent, and nothing claims to be.
 - The operation clock is simulated in the demo. In pilot mode it is the real clock and cannot be moved.
