@@ -6,6 +6,7 @@ import { clock, kg, minutesBetween, span } from "@/lib/format";
 import { LIVE } from "@/lib/twin";
 import { useOperation } from "@/lib/use-operation";
 import { ICON } from "../ui";
+import { ClosingTime } from "./closing-time";
 import { Rolling } from "./rolling";
 
 /** The figures of the evening in one line, and how much time is left. */
@@ -35,7 +36,7 @@ export function Strip() {
         <Rolling value={sum("available", "unplaced", "exception")} show={kg0} />
       </Figure>
       <Figure label="Last safe exit" icon={<Clock {...ICON} />}>
-        {clock(op.latest_egress, zone)}
+        <ClosingTime />
       </Figure>
       <Countdown />
     </section>

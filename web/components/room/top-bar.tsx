@@ -2,9 +2,10 @@
 
 import { Check, ChevronDown, Settings as Gear, SlidersHorizontal, Square } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { modelName } from "@/lib/format";
 import { TABS, useRoom } from "@/lib/room";
+import { useOpen } from "@/lib/use-open";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { Brand } from "../brand";
 import { AgentLight } from "../screen";
@@ -152,19 +153,7 @@ function MenuButton({ busy, onClick, children }: { busy: boolean; onClick: () =>
 }
 
 function Menu({ label, button, left, children }: { label: string; button: ReactNode; left?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
+  const { open, setOpen, box } = useOpen();
   return (
     <div ref={box} className={`relative ${left ? "min-w-0" : ""}`}>
       <button
