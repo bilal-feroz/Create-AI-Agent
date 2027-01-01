@@ -75,8 +75,25 @@
      "demo"
     ],
     "summary": "New Demo",
-    "description": "A fresh private copy of the synthetic scenario. Copies are deleted after a day.",
+    "description": "A fresh private copy of one synthetic scenario. Copies are deleted after a day.",
     "operationId": "new_demo",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/NewDemo"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "201": {
       "description": "Successful Response",
@@ -84,6 +101,42 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/DemoOperation"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/demo/scenarios": {
+   "get": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Scenarios",
+    "description": "The evenings to choose from, and the trouble each one brings.",
+    "operationId": "scenarios",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Scenario"
+         },
+         "type": "array",
+         "title": "Response Scenarios"
         }
        }
       }
@@ -5033,6 +5086,23 @@
     ],
     "title": "NeedCounts"
    },
+   "NewDemo": {
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "enum": [
+       "hall",
+       "stage",
+       "ballroom",
+       "majlis"
+      ],
+      "title": "Scenario",
+      "default": "hall"
+     }
+    },
+    "type": "object",
+    "title": "NewDemo"
+   },
    "NewPhoto": {
     "properties": {
      "media_type": {
@@ -5455,6 +5525,17 @@
       "type": "string",
       "title": "Label"
      },
+     "scenario": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario"
+     },
      "synthetic": {
       "type": "boolean",
       "title": "Synthetic"
@@ -5518,6 +5599,7 @@
     "required": [
      "id",
      "label",
+     "scenario",
      "synthetic",
      "timezone",
      "state",
@@ -6175,6 +6257,50 @@
      "source"
     ],
     "title": "RouteInput"
+   },
+   "Scenario": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "place": {
+      "type": "string",
+      "title": "Place"
+     },
+     "story": {
+      "type": "string",
+      "title": "Story"
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Starts At"
+     },
+     "clearance_deadline": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Clearance Deadline"
+     },
+     "trouble": {
+      "$ref": "#/components/schemas/Trouble"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "place",
+     "story",
+     "starts_at",
+     "clearance_deadline",
+     "trouble"
+    ],
+    "title": "Scenario"
    },
    "SessionView": {
     "properties": {
@@ -6847,6 +6973,35 @@
     ],
     "title": "SystemView",
     "description": "Real health of the agent process, not of the scenario."
+   },
+   "Trouble": {
+    "properties": {
+     "handle": {
+      "type": "string",
+      "title": "Handle"
+     },
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     }
+    },
+    "type": "object",
+    "required": [
+     "handle",
+     "lot",
+     "message",
+     "summary"
+    ],
+    "title": "Trouble",
+    "description": "What one person writes after everything is booked. The agent reads it like any other message."
    },
    "ViewerView": {
     "properties": {

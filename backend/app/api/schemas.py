@@ -24,6 +24,7 @@ class DueView(BaseModel):
 class OperationView(BaseModel):
     id: uuid.UUID
     label: str
+    scenario: str | None
     synthetic: bool
     timezone: str
     state: str

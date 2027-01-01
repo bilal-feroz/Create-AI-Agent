@@ -49,7 +49,7 @@ Stop the database with the same script and `stop`.
 Use *Reset this scenario* on `/demo` as the coordinator, or make a shared copy from the command line:
 
 ```bash
-docker compose exec api python -m app.fixtures.seed --scenario canonical --demo-only
+docker compose exec api python -m app.fixtures.seed --scenario hall --demo-only
 ```
 
 Both only touch operations marked as synthetic. The worker deletes private copies a day after they were opened. When

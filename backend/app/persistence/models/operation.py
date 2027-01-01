@@ -20,6 +20,8 @@ class Operation(Versioned, Base):
 
     id: Mapped[uuid_pk]
     label: Mapped[str]
+    # Which demo scenario this copy plays. Empty for a real operation.
+    scenario: Mapped[str | None]
     synthetic: Mapped[bool]
     timezone: Mapped[str] = mapped_column(default="Asia/Dubai")
     state: Mapped[str] = mapped_column(default=OperationState.DRAFT)

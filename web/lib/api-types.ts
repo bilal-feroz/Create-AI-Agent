@@ -52,9 +52,29 @@ export interface paths {
         put?: never;
         /**
          * New Demo
-         * @description A fresh private copy of the synthetic scenario. Copies are deleted after a day.
+         * @description A fresh private copy of one synthetic scenario. Copies are deleted after a day.
          */
         post: operations["new_demo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scenarios
+         * @description The evenings to choose from, and the trouble each one brings.
+         */
+        get: operations["scenarios"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1527,6 +1547,15 @@ export interface components {
             /** Cancelled */
             cancelled: number;
         };
+        /** NewDemo */
+        NewDemo: {
+            /**
+             * Scenario
+             * @default hall
+             * @enum {string}
+             */
+            scenario: "hall" | "stage" | "ballroom" | "majlis";
+        };
         /**
          * NewPhoto
          * @description A photo of leftovers. The web app makes it smaller first, which also removes the place it was taken.
@@ -1707,6 +1736,8 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+            /** Scenario */
+            scenario: string | null;
             /** Synthetic */
             synthetic: boolean;
             /** Timezone */
@@ -1976,6 +2007,28 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** Scenario */
+        Scenario: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Place */
+            place: string;
+            /** Story */
+            story: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Clearance Deadline
+             * Format: date-time
+             */
+            clearance_deadline: string;
+            trouble: components["schemas"]["Trouble"];
+        };
         /** SessionView */
         SessionView: {
             /** Token */
@@ -2228,6 +2281,20 @@ export interface components {
             /** Tasks Failed */
             tasks_failed: number;
         };
+        /**
+         * Trouble
+         * @description What one person writes after everything is booked. The agent reads it like any other message.
+         */
+        Trouble: {
+            /** Handle */
+            handle: string;
+            /** Lot */
+            lot: string;
+            /** Message */
+            message: string;
+            /** Summary */
+            summary: string;
+        };
         /** ViewerView */
         ViewerView: {
             /** Name */
@@ -2313,7 +2380,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewDemo"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -2322,6 +2393,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoOperation"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    scenarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scenario"][];
                 };
             };
             /** @description Refused, with a stable code */

@@ -96,7 +96,7 @@ jobs:
           npx playwright test
       - name: The commands in the README and runbook work
         run: |
-          docker compose exec -T api python -m app.fixtures.seed --scenario canonical --demo-only
+          docker compose exec -T api python -m app.fixtures.seed --scenario hall --demo-only
           docker compose exec -T api pytest -q tests/test_canonical_flow.py tests/test_planner_canonical.py
           docker compose exec -T api python -m app.planner.benchmark --scenario all --seed 42
           docker compose exec -T db pg_dump -U aftershow -Fc -f /tmp/aftershow.dump aftershow

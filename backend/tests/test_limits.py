@@ -41,7 +41,7 @@ def no_copies(database):
 def copy_aged(hours: float, *, touched: float | None = None) -> uuid.UUID:
     """A demo copy opened this long ago and last used at the second age."""
     with unit_of_work() as s:
-        made = seed.seed_canonical(s, uuid.uuid4())
+        made = seed.seed_scenario(s, uuid.uuid4())
         s.get(Operation, made).created_at = datetime.now(UTC) - timedelta(hours=hours)
         s.execute(seed.text("set local aftershow.demo_reset = 'on'"))
         used = datetime.now(UTC) - timedelta(hours=hours if touched is None else touched)

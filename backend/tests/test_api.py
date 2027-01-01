@@ -21,6 +21,7 @@ PUBLIC = {
     "/readyz",
     "/demo/examples",
     "/demo/operations",
+    "/demo/scenarios",
     "/demo/operations/{operation_id}/personas",
     "/auth/demo-login",
 }

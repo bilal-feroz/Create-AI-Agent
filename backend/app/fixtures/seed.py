@@ -1,6 +1,6 @@
 """Create or reset the synthetic demo operation.
 
-    python -m app.fixtures.seed --scenario canonical --demo-only
+    python -m app.fixtures.seed --scenario hall --demo-only
 
 Records are created through the same domain functions people use, so nothing skips a check.
 Only synthetic operations can be reset.
@@ -23,7 +23,8 @@ from app.domain.context import Actor, lock_operation
 from app.domain.enums import ActorKind, OperationState, Role
 from app.domain.errors import Forbidden, TooMany
 from app.domain.facts import DemandFacts, LotFacts, SlotFacts
-from app.fixtures import canonical as fx
+from app.fixtures.parts import SOURCE
+from app.fixtures.scenarios import DATA, DEFAULT
 from app.persistence import models as m
 from app.persistence.db import unit_of_work
 
@@ -74,10 +75,10 @@ def clear(session: Session, operation_id: uuid.UUID) -> None:
     session.expunge_all()
 
 
-def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
+def _people(session: Session, operation_id: uuid.UUID, people: list[tuple]) -> dict[str, Actor]:
     actors = {}
     # The people are shared by all copies, and two first visitors may create them at the same moment.
-    orgs = [{"id": fixed_id("org", name), "name": name} for name in sorted({p[2] for p in fx.PEOPLE})]
+    orgs = [{"id": fixed_id("org", name), "name": name} for name in sorted({p[2] for p in people})]
     session.execute(insert(m.Organization).on_conflict_do_nothing(), orgs)
     users = [
         {
@@ -87,10 +88,10 @@ def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
             "organization_id": fixed_id("org", org_name),
             "synthetic": True,
         }
-        for handle, name, org_name, _ in fx.PEOPLE
+        for handle, name, org_name, _ in people
     ]
     session.execute(insert(m.User).on_conflict_do_nothing(), users)
-    for handle, name, org_name, role in fx.PEOPLE:
+    for handle, name, org_name, role in people:
         org_id, user_id = fixed_id("org", org_name), fixed_id("user", handle)
         session.add(m.Membership(id=uuid.uuid4(), operation_id=operation_id, user_id=user_id, role=role))
         actors[handle] = Actor(user_id, org_id, Role(role), name)
@@ -98,14 +99,16 @@ def _people(session: Session, operation_id: uuid.UUID) -> dict[str, Actor]:
     return actors
 
 
-def seed_canonical(
-    session: Session, operation_id: uuid.UUID = OPERATION_ID, *, confirmed: bool = True
+def seed_scenario(
+    session: Session, operation_id: uuid.UUID = OPERATION_ID, scenario: str = DEFAULT, *, confirmed: bool = True
 ) -> uuid.UUID:
+    fx = DATA[scenario]
     clear(session, operation_id)
     session.add(
         m.Operation(
             id=operation_id,
             label=fx.LABEL,
+            scenario=scenario,
             synthetic=True,
             timezone="Asia/Dubai",
             state=OperationState.DRAFT,
@@ -117,11 +120,11 @@ def seed_canonical(
         )
     )
     session.flush()
-    people = _people(session, operation_id)
+    people = _people(session, operation_id, fx.PEOPLE)
     session.add(m.OperationPolicy(id=uuid.uuid4(), operation_id=operation_id, version=1, **fx.POLICY))
     session.add_all(m.Gate(id=uuid.uuid4(), operation_id=operation_id, **g) for g in fx.GATES)
     session.add_all(
-        m.RouteAssumption(id=uuid.uuid4(), operation_id=operation_id, source=fx.SOURCE, **r) for r in fx.ROUTES
+        m.RouteAssumption(id=uuid.uuid4(), operation_id=operation_id, source=SOURCE, **r) for r in fx.ROUTES
     )
     session.flush()
     day = Day(fx.START.date(), "Asia/Dubai")
@@ -157,8 +160,8 @@ def seed_canonical(
             facts = {k: v for k, v in row.items() if k not in skip}
             intake.confirm_demand(ctx, demand, DemandFacts(**facts, **sides, **tol, handling_confirmed=True))
     for row in fx.SLOTS:
-        ctx = act("dispatcher")
-        facts = SlotFacts(**{k: v for k, v in row.items() if k != "code"})
+        ctx = act(row.get("owner", "dispatcher"))
+        facts = SlotFacts(**{k: v for k, v in row.items() if k not in skip})
         slot = intake.create_slot(
             ctx, facts, code=row["code"], fixed_id=fixed_id("slot", row["code"], within=operation_id)
         )
@@ -169,7 +172,7 @@ def seed_canonical(
 
 def _copies():
     return select(m.Operation.id).where(
-        m.Operation.synthetic, m.Operation.label == fx.LABEL, m.Operation.id != OPERATION_ID
+        m.Operation.synthetic, m.Operation.scenario.is_not(None), m.Operation.id != OPERATION_ID
     )
 
 
@@ -182,7 +185,7 @@ def remove_old_copies(session: Session, limit: int = 20) -> int:
     return len(found)
 
 
-def new_copy(session: Session) -> uuid.UUID:
+def new_copy(session: Session, scenario: str = DEFAULT) -> uuid.UUID:
     """A private copy of the demo, so two visitors never disturb each other.
 
     When there are too many, a copy nobody has touched for an hour makes room. One in use is never deleted.
@@ -199,12 +202,12 @@ def new_copy(session: Session) -> uuid.UUID:
         if idle is None:
             raise TooMany("DEMO_FULL", "All demo copies are in use. Please try again in a while.")
         clear(session, idle)
-    return seed_canonical(session, uuid.uuid4())
+    return seed_scenario(session, uuid.uuid4(), scenario)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("canonical",), default="canonical")
+    parser.add_argument("--scenario", choices=list(DATA), default=DEFAULT)
     parser.add_argument("--demo-only", action="store_true", help="required: confirms synthetic data is expected")
     parser.add_argument("--if-missing", action="store_true", help="do nothing when it already exists")
     args = parser.parse_args()
@@ -214,7 +217,7 @@ def main() -> None:
         if args.if_missing and session.get(m.Operation, OPERATION_ID):
             print("Demo operation already exists")
             return
-        print(f"Seeded synthetic operation {seed_canonical(session)}")
+        print(f"Seeded synthetic operation {seed_scenario(session, scenario=args.scenario)}")
 
 
 if __name__ == "__main__":

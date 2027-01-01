@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
@@ -18,6 +18,7 @@ from app.domain.enums import Role
 from app.domain.errors import Forbidden, Invalid, NotFound
 from app.fixtures import seed
 from app.fixtures.examples import EXAMPLES, Example
+from app.fixtures.scenarios import DEFAULT, SCENARIOS, Scenario
 from app.persistence.db import unit_of_work
 from app.persistence.models import Membership, Operation, User
 
@@ -26,6 +27,10 @@ router = APIRouter(tags=["demo"], dependencies=[Depends(demo_only)])
 
 class DemoOperation(BaseModel):
     operation_id: uuid.UUID
+
+
+class NewDemo(BaseModel):
+    scenario: Literal["hall", "stage", "ballroom", "majlis"] = DEFAULT
 
 
 class Persona(BaseModel):
@@ -69,12 +74,18 @@ def _synthetic(session, operation_id: uuid.UUID) -> Operation:
 
 
 @router.post("/demo/operations", status_code=201)
-def new_demo(request: Request) -> DemoOperation:
-    """A fresh private copy of the synthetic scenario. Copies are deleted after a day."""
+def new_demo(request: Request, body: NewDemo | None = None) -> DemoOperation:
+    """A fresh private copy of one synthetic scenario. Copies are deleted after a day."""
     busy = "Many demos were opened from your network in the last hour. Please try again later."
     once_more(request, "demo", get_settings().demos_per_visitor, busy)
     with unit_of_work() as s:
-        return DemoOperation(operation_id=seed.new_copy(s))
+        return DemoOperation(operation_id=seed.new_copy(s, body.scenario if body else DEFAULT))
+
+
+@router.get("/demo/scenarios")
+def scenarios() -> list[Scenario]:
+    """The evenings to choose from, and the trouble each one brings."""
+    return SCENARIOS
 
 
 @router.get("/demo/examples")
@@ -119,7 +130,8 @@ def reset(body: DemoOperation, who: CurrentUser) -> DemoOperation:
         if view.actor.role != Role.COORDINATOR:
             raise Forbidden("ROLE_NOT_ALLOWED", "Only the coordinator can reset the demo")
     with unit_of_work() as s:
-        return DemoOperation(operation_id=seed.seed_canonical(s, body.operation_id))
+        scenario = _synthetic(s, body.operation_id).scenario or DEFAULT
+        return DemoOperation(operation_id=seed.seed_scenario(s, body.operation_id, scenario))
 
 
 @router.post("/demo/clock/advance")

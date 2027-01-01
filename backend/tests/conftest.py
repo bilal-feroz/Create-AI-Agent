@@ -42,11 +42,11 @@ def database():
 
 @pytest.fixture
 def op_id(database) -> uuid.UUID:
-    from app.fixtures.seed import seed_canonical
+    from app.fixtures.seed import seed_scenario
     from app.persistence.db import unit_of_work
 
     with unit_of_work() as session:
-        return seed_canonical(session)
+        return seed_scenario(session)
 
 
 @pytest.fixture

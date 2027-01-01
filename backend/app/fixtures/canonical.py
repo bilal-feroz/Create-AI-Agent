@@ -3,19 +3,9 @@
 Expected results are not stored. The planner, worker and participants have to produce them.
 """
 
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from app.fixtures.parts import at, slot
 
-TZ = ZoneInfo("Asia/Dubai")
 LABEL = "AFTERSHOW / Dubai Exhibition Rescue (synthetic demo)"
-SOURCE = "synthetic fixture"
-
-
-def at(hhmm: str) -> datetime:
-    hour, minute = map(int, hhmm.split(":"))
-    return datetime(2027, 1, 20, hour, minute, tzinfo=TZ)
-
-
 START = at("18:15")
 DEADLINE = at("22:00")
 
@@ -257,29 +247,9 @@ ROUTES = [
 ]
 
 
-def _slot(code, vehicle, block, destination, loading, load_min, capacity, quote, expires):
-    weight_kg, volume_l, length_mm = capacity
-    return {
-        "code": code,
-        "vehicle": vehicle,
-        "block_start": at(block[0]),
-        "block_end": at(block[1]),
-        "gate_code": "G1",
-        "destinations": [destination],
-        "loading_start": at(loading),
-        "loading_minutes": load_min,
-        "unloading_minutes": 10,
-        "max_weight_g": weight_kg * 1000,
-        "max_volume_l": volume_l,
-        "max_length_mm": length_mm,
-        "quote_fils": quote * 100,
-        "quote_expires_at": at(expires),
-    }
-
-
 SLOTS = [
-    _slot("V1-A", "V1", ("19:00", "20:15"), "Workshop A", "19:00", 20, (250, 1500, 1600), 110, "19:00"),
-    _slot("V1-B", "V1", ("19:00", "20:15"), "Workshop B", "19:00", 20, (250, 1500, 1600), 135, "19:00"),
-    _slot("V2-C", "V2", ("19:25", "20:15"), "Workshop C", "19:25", 15, (200, 1500, 1200), 70, "19:20"),
-    _slot("V3-D", "V3", ("19:45", "20:35"), "Workshop D", "19:45", 15, (100, 500, 1000), 70, "19:40"),
+    slot("V1-A", "V1", ("19:00", "20:15"), "Workshop A", "19:00", 20, (250, 1500, 1600), 110, "19:00"),
+    slot("V1-B", "V1", ("19:00", "20:15"), "Workshop B", "19:00", 20, (250, 1500, 1600), 135, "19:00"),
+    slot("V2-C", "V2", ("19:25", "20:15"), "Workshop C", "19:25", 15, (200, 1500, 1200), 70, "19:20"),
+    slot("V3-D", "V3", ("19:45", "20:35"), "Workshop D", "19:45", 15, (100, 500, 1000), 70, "19:40"),
 ]

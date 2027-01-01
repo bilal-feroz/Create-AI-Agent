@@ -93,6 +93,6 @@ def test_demo_copies_are_independent(demo):
 def test_reset_gives_the_same_starting_point(demo):
     demo.run_to_booked()
     with unit_of_work() as s:
-        seed.seed_canonical(s, demo.op_id)
+        seed.seed_scenario(s, demo.op_id)
     assert buckets(demo) == {"available": 236_000}
     assert demo.operation().state == "DRAFT"
