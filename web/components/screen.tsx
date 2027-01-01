@@ -128,7 +128,7 @@ function Header({ snap }: { snap: Snapshot }) {
               : "Live operation"}
           </span>
           <span>
-            {system.llm_mode === "live" ? `Text read by ${system.llm_model}` : "Text read by fixed rules, no model"}
+            {system.llm_mode === "live" ? `New messages read by ${system.llm_model}` : "New messages read by fixed rules, no model"}
           </span>
           <span role="status" className="flex items-center gap-2 text-white lg:ml-auto">
             <span aria-hidden className={`size-2 rounded-full ${!system.worker_alive ? "bg-bad-on-sign" : op.state === "ACTIVE" ? "bg-good-on-sign" : "bg-sign-soft"}`} />
