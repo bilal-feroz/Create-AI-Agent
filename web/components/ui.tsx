@@ -90,7 +90,7 @@ export function Section({
           <h2 className="text-lg font-medium">{title}</h2>
           {note && <p className="text-soft">{note}</p>}
         </div>
-        {action}
+        {action && <div className="flex flex-wrap gap-3 max-sm:w-full">{action}</div>}
       </div>
       {children}
     </section>

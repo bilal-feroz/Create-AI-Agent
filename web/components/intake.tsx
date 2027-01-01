@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call, type Demand, type Example, type Lot, type Submission } from "@/lib/api";
-import { fromInput, toInput, word } from "@/lib/format";
+import { fromInput, modelName, toInput, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
 import { Button, Card, Check, Field, ICON, inputStyle, linkStyle, Problem } from "./ui";
 
@@ -140,6 +140,13 @@ export function FactsForm({ kind, record, onDone }: { kind: "lot" | "demand"; re
   );
 }
 
+function origin(read: Submission["fields"][string], photo = false): string {
+  if (read.status === "read") return `From ${photo ? "your note" : "the text"}: “${read.span}”`;
+  if (read.status === "seen") return "Seen in the photo, please check";
+  if (read.status === "conflict") return photo ? "The note and the photo do not agree" : "The text gives two different values";
+  return photo ? "Not in the photo or the note" : "Not in the text";
+}
+
 function FactInput({
   input,
   value,
@@ -154,7 +161,7 @@ function FactInput({
   const read = readingOf(input, draft);
   const hint = read && (
     <span dir="auto">
-      {read.status === "read" ? `From the text: “${read.span}”` : read.status === "conflict" ? "The text gives two different values" : "Not in the text"}
+      {origin(read, draft?.from_photo)}
     </span>
   );
   if (input.kind === "many") {
@@ -201,7 +208,7 @@ function FactInput({
 function readBy(parser: string): string {
   const model = parser.match(/^live:([^:]+)(:failed)?$/);
   if (!model) return "read by fixed rules";
-  return model[2] ? `not read, ${model[1]} gave no usable answer` : `read by ${model[1]}`;
+  return model[2] ? `not read, ${modelName(model[1])} gave no usable answer` : `read by ${modelName(model[1])}`;
 }
 
 /** The original message with the words that were used marked in place. */
@@ -221,11 +228,14 @@ export function SourceText({ draft }: { draft: Submission }) {
   return (
     <div className="mb-5 rounded-control bg-wash p-4">
       <p className="mb-1 text-sm text-soft">
-        Original message, {readBy(draft.parser)}. Nothing here counts until a person confirms it.
+        {draft.from_photo ? "From a photo, which was not kept" : "Original message"}, {readBy(draft.parser)}. Nothing here counts
+        until a person confirms it.
       </p>
-      <p dir="auto" lang={draft.language} className="break-words whitespace-pre-line">
-        {parts}
-      </p>
+      {draft.text && (
+        <p dir="auto" lang={draft.language} className="break-words whitespace-pre-line">
+          {parts}
+        </p>
+      )}
       {draft.questions.length > 0 && (
         <ul className="mt-3 list-disc pl-5">
           {draft.questions.map((q) => (
@@ -285,7 +295,7 @@ export function NewRecord({ kind }: { kind: "lot" | "demand" }) {
           label="Message in English or Arabic"
           hint={
             snap.system.llm_mode === "live"
-              ? `Optional. ${snap.system.llm_model} at Anthropic reads it and you check the facts. Leave out names and phone numbers.`
+              ? `Optional. ${modelName(snap.system.llm_model)} at Anthropic reads it and you check the facts. Leave out names and phone numbers.`
               : "Optional. Fixed rules pick out the facts and you check them. Leave out names and phone numbers."
           }
         >

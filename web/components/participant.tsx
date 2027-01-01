@@ -7,6 +7,7 @@ import { useOperation } from "@/lib/use-operation";
 import { HandoverCard } from "./handover";
 import { FactsForm, NewRecord } from "./intake";
 import { OfferCard } from "./offer-card";
+import { NewPhoto } from "./photo";
 import { Button, Card, Disclosure, Empty, LotTag, Section, State } from "./ui";
 
 const OPEN = ["PENDING_ACCEPTANCES", "ACCEPTED_ALL"];
@@ -68,15 +69,26 @@ function Offers({ list }: { list: Offer[] }) {
 
 const LOT_EDITABLE = ["DRAFT", "REVIEW_REQUIRED", "ELIGIBLE_AVAILABLE"];
 
+/** What still needs its owner comes first. The sort keeps the order of the rest. */
+const draftsFirst = (a: Lot, b: Lot) => Number(b.state === "DRAFT") - Number(a.state === "DRAFT");
+
 export function MyLots() {
   const { snap } = useOperation();
   return (
-    <Section title="Your lots" action={<NewRecord kind="lot" />}>
+    <Section
+      title="Your lots"
+      action={
+        <>
+          <NewPhoto />
+          <NewRecord kind="lot" />
+        </>
+      }
+    >
       {snap.lots.length === 0 ? (
         <Empty>No lots yet, add one to offer it for reuse</Empty>
       ) : (
         <div className="grid items-start gap-4">
-          {snap.lots.map((lot) => (
+          {[...snap.lots].sort(draftsFirst).map((lot) => (
             <RecordCard
               key={lot.id}
               kind="lot"
