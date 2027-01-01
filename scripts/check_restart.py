@@ -2,19 +2,26 @@
 
 Starts its own API and worker on a free port, against the database in DATABASE_URL. Stop other workers first,
 because they would do the work of the one that was killed.
-After every step both are killed without a warning, at a random moment, and started again.
+While a step is being sent both are killed without a warning, at a random moment, and started again. Like the web
+app, the sender repeats a request that got no answer, with the same key.
 
     cd backend && uv run python ../scripts/check_restart.py --evenings 3
+
+With AGENT_RUNS=requests there is no worker, and the kill hits the API while the agent works inside a request.
 """
 
 import argparse
+import http.client
 import os
 import random
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from measure_recovery import Demo, count
@@ -38,7 +45,8 @@ class Server:
         # A task that a killed worker had started is free again after the lease. 30 seconds is the default.
         env = {**os.environ, "WORKER_LEASE_SECONDS": "5", "DEMOS_PER_VISITOR": "1000", "LOG_LEVEL": "ERROR"}
         api = ["-m", "uvicorn", "app.main:app", "--port", str(self.port), "--log-level", "critical"]
-        for args in (api, ["-m", "app.worker"]):
+        worker = [["-m", "app.worker"]] if env.get("AGENT_RUNS") != "requests" else []
+        for args in (api, *worker):
             self.running.append(subprocess.Popen([sys.executable, *args], cwd=BACKEND, env=env))
 
     def crash(self) -> None:
@@ -48,21 +56,34 @@ class Server:
         self.running = []
         self.kills += 1
 
-    def crash_and_start(self) -> None:
-        time.sleep(random.uniform(0, 0.25))
-        self.crash()
-        self.start()
+    @contextmanager
+    def crashing(self):
+        """Somewhere in this block, or just after it, the server dies and comes back."""
+
+        def crash():
+            time.sleep(random.uniform(0, 0.4))
+            self.crash()
+            self.start()
+
+        thread = threading.Thread(target=crash)
+        thread.start()
+        yield
+        thread.join()
 
 
-def steady(demo: Demo, ready) -> dict:
-    """Waits like a browser does: while the server is away, it asks again."""
-    until = time.monotonic() + 60
-    while time.monotonic() < until:
-        try:
-            return demo.wait_for(ready)
-        except (urllib.error.URLError, ConnectionError):
-            time.sleep(0.2)
-    raise SystemExit("The server did not come back")
+class PatientDemo(Demo):
+    """Acts like a browser: while the server is away it sends the same request again."""
+
+    def call(self, path: str, body: dict | None = None, who: str | None = None, key: str | None = None):
+        key, until = key or uuid.uuid4().hex, time.monotonic() + 60
+        while time.monotonic() < until:
+            try:
+                return super().call(path, body, who, key)
+            except urllib.error.HTTPError:
+                raise
+            except (OSError, http.client.HTTPException):
+                time.sleep(0.2)
+        raise SystemExit("The server did not come back")
 
 
 def expect(ok: bool, what: str) -> None:
@@ -71,33 +92,33 @@ def expect(ok: bool, what: str) -> None:
 
 
 def one_evening(server: Server) -> None:
-    demo = Demo(server.api)
+    demo = PatientDemo(server.api)
     boss = next(p["handle"] for p in demo.people if p["role"] == "coordinator")
 
-    demo.call(f"/operations/{demo.id}/activate", {}, boss)
-    server.crash_and_start()
-    state = steady(demo, lambda s: count(s, "PENDING_ACCEPTANCES") == 3)
-    demo.accept(state)
-    server.crash_and_start()
-    state = steady(demo, lambda s: count(s, "COMMITTED") == 3)
+    with server.crashing():
+        demo.call(f"/operations/{demo.id}/activate", {}, boss)
+    state = demo.wait_for(lambda s: count(s, "PENDING_ACCEPTANCES") == 3)
+    with server.crashing():
+        demo.accept(state)
+    state = demo.wait_for(lambda s: count(s, "COMMITTED") == 3)
 
     booked = next(o for o in state["offers"] if o["lot"] == "P")
     buyer = demo.party(state, booked, "recipient")
     mine = f"/operations/{demo.id}/messages"
     note = next(m for m in demo.call(mine, who=buyer) if m["offer"] == booked["code"])
-    demo.call(f"/messages/{note['id']}/reply", {"text": DROP_OUT}, buyer)
-    server.crash_and_start()
-    steady(demo, lambda s: True)
+    with server.crashing():
+        demo.call(f"/messages/{note['id']}/reply", {"text": DROP_OUT}, buyer)
     messages = demo.call(mine, who=buyer)
-    expect(any(m["body"] == DROP_OUT for m in messages), "the message someone wrote")
+    expect(sum(m["body"] == DROP_OUT for m in messages) == 1, "the message someone wrote, once")
     suggested = [m["proposal"] for m in messages if m["proposal"]]
     expect(len(suggested) == 1 and suggested[0]["can_confirm"], "the suggestion that waits for a tap")
 
-    demo.call(f"/proposals/{suggested[0]['id']}/confirm", {}, buyer)
-    server.crash_and_start()
-    demo.accept(steady(demo, lambda s: count(s, "PENDING_ACCEPTANCES") == 1))
-    server.crash_and_start()
-    state = steady(demo, lambda s: count(s, "COMMITTED") == 3 and not s["system"]["tasks_waiting"])
+    with server.crashing():
+        demo.call(f"/proposals/{suggested[0]['id']}/confirm", {}, buyer)
+    state = demo.wait_for(lambda s: count(s, "PENDING_ACCEPTANCES") == 1)
+    with server.crashing():
+        demo.accept(state)
+    state = demo.wait_for(lambda s: count(s, "COMMITTED") == 3 and not s["system"]["tasks_waiting"])
 
     of_p = [o["state"] for o in state["offers"] if o["lot"] == "P"]
     expect(sorted(of_p) == ["CANCELLED_PRE_PICKUP", "COMMITTED"], f"exactly one new booking, found {of_p}")

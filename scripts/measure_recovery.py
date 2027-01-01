@@ -24,8 +24,10 @@ class Demo:
         self.id = self.call("/demo/operations", {})["operation_id"]
         self.people = self.call(f"/demo/operations/{self.id}/personas")
 
-    def call(self, path: str, body: dict | None = None, who: str | None = None):
+    def call(self, path: str, body: dict | None = None, who: str | None = None, key: str | None = None):
         headers = {"content-type": "application/json"}
+        if key:
+            headers["idempotency-key"] = key
         if who:
             headers["authorization"] = f"Bearer {self.token(who)}"
         data = None if body is None else json.dumps(body).encode()
