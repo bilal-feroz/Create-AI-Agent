@@ -50,7 +50,7 @@ SCENARIOS = [
         "The concert is over and the promenade opens again at midnight",
         Trouble(
             handle="driver", lot="B", summary="The truck for the bar counters breaks down",
-            message="Our truck broke down on the way. We have to cancel this trip, sorry.",
+            message="Our truck has engine trouble and cannot make this trip. We have to cancel it, sorry.",
         ),
     ),
     _scenario(
