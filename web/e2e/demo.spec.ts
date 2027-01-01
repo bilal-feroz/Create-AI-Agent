@@ -1,39 +1,86 @@
 import { expect, test } from "@playwright/test";
-import { lot, openDemo } from "./people";
+import { clockTo, doAll, expectFigure, expectLot, log, lot, openDemo, openTab, startAgent, studio } from "./people";
 
-test("the demo controls lead from the start to the recovery", async ({ browser }) => {
+test("the studio leads from the start to the recovery", async ({ browser }) => {
   const { boss } = await openDemo(browser);
-  const dock = boss.getByRole("region", { name: "Demo controls" });
-  await expect(dock).toContainText("Start the agent in the control room");
-  await expect(boss.getByText("Nothing yet. The agent has not started.")).toBeVisible();
+  await expect(log(boss)).toContainText("Nothing yet");
+  const drawer = await studio(boss);
+  await expect(drawer).toContainText("Start the agent");
+  await drawer.getByRole("button", { name: "Close the studio" }).click();
 
-  await boss.getByRole("button", { name: "Start the agent" }).click();
-  await dock.getByRole("button", { name: /^Do all 9/ }).click();
+  await startAgent(boss);
+  await doAll(boss, 9);
+  await expect(drawer).toContainText("let something go wrong");
+  await drawer.getByRole("button", { name: "The buyer of the plywood cancels", exact: true }).click();
+  await expectLot(boss, "P", /lot P to Workshop B, waiting for answers/);
+  await expectLot(boss, "P", /O-1 to Workshop A did not go ahead/);
+  await doAll(boss, 3);
 
-  await expect(dock).toContainText("let a buyer drop out");
-  await dock.getByRole("button", { name: "Make Recipient A cancel" }).click();
-  await expect(lot(boss, "P")).toContainText("Recipient B");
-  await dock.getByRole("button", { name: /^Do all 3/ }).click();
+  await expectLot(boss, "P", /lot P to Workshop B, booked/);
+  await expect(drawer).toContainText("Move the clock to the next event");
+  await expect(drawer.getByRole("button", { name: "The buyer of the plywood cancels", exact: true })).toHaveCount(0);
+  await openTab(boss, "Costs");
+  await expect(boss.getByText(/Lot P: O-1 was cancelled/).locator("..")).toContainText("AED 25 more");
 
-  await expect(lot(boss, "P")).toContainText("Booked");
-  await expect(boss.getByRole("region", { name: "Where the material is" })).toContainText("AED 25 more");
-  await expect(dock).toContainText("Move the clock to the next event");
-  await expect(dock.getByRole("button", { name: /^Make Recipient/ })).toHaveCount(0);
-
-  await dock.getByRole("link", { name: "Everyone's pages, and start over" }).click();
-  await expect(boss.getByRole("button", { name: "Reset this scenario" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Reset this scenario" }).click();
+  await openTab(boss, "Operations");
+  await expect(boss.getByRole("button", { name: "Start the agent and do it myself" })).toBeVisible();
 });
 
 test("the cancellation is not offered when it is too late to recover", async ({ browser }) => {
   const { boss } = await openDemo(browser);
-  const dock = boss.getByRole("region", { name: "Demo controls" });
-  await boss.getByRole("button", { name: "Start the agent" }).click();
-  await dock.getByRole("button", { name: /^Do all 9/ }).click();
-  await expect(dock.getByRole("button", { name: "Make Recipient A cancel" })).toBeVisible();
-  for (const time of ["18:20", "18:25", "18:30", "18:35", "18:40", "18:45", "18:50"]) {
-    await dock.getByRole("button", { name: "5 min later" }).click();
-    await expect(boss.getByRole("banner")).toContainText(time);
-  }
-  await expect(dock.getByRole("button", { name: "Make Recipient A cancel" })).toHaveCount(0);
-  await expect(dock).toContainText("Move the clock to the next event");
+  await startAgent(boss);
+  await doAll(boss, 9);
+  const drawer = await studio(boss);
+  const cancel = drawer.getByRole("button", { name: "The buyer of the plywood cancels", exact: true });
+  await expect(cancel).toBeVisible();
+  await clockTo(boss, "18:50");
+  await expect(cancel).toHaveCount(0);
+  await expect(drawer).toContainText("Move the clock to the next event");
+});
+
+const OTHERS = [
+  { venue: "Waterfront stage", lot: "B", answers: 12, trouble: "The truck for the bar counters breaks down", again: 3 },
+  { venue: "Hotel ballroom", lot: "R", answers: 12, trouble: "The buyer of the tables can only receive later", again: 3 },
+  { venue: "Desert majlis", lot: "W", answers: 12, trouble: "The buyer of the screens cancels, the next one is far away", again: 4 },
+] as const;
+
+for (const { venue, lot: code, answers, trouble, again } of OTHERS) {
+  test(`${venue}: something goes wrong and the agent finds another way`, async ({ browser }) => {
+    const { boss } = await openDemo(browser, { venue });
+    await startAgent(boss);
+    await doAll(boss, answers);
+    await expectLot(boss, code, /booked/);
+    await (await studio(boss)).getByRole("button", { name: trouble, exact: true }).click();
+    await expectLot(boss, code, /waiting for answers.*did not go ahead/);
+    await doAll(boss, again);
+    await expectLot(boss, code, /booked.*did not go ahead/);
+  });
+}
+
+test("the whole scenario plays by itself until the venue is closed", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { boss } = await openDemo(browser);
+  await boss.getByRole("button", { name: "Watch the agent work" }).click();
+  await expect(boss.getByRole("button", { name: "Stop playing" })).toBeVisible();
+  await expect(lot(boss, "P")).toHaveAccessibleName(/lot P to Workshop B, booked/, { timeout: 60_000 });
+  await expect(boss.getByRole("region", { name: "In focus" })).toContainText("Received for reuse", { timeout: 150_000 });
+  await expectFigure(boss, "Received", "156 kg");
+  await expect(boss.getByRole("button", { name: "Synthetic demo" })).toBeVisible();
+});
+
+test("the 3D venue opens and a lot can be chosen in it", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { boss } = await openDemo(browser, { live: true });
+  const errors: string[] = [];
+  boss.on("pageerror", (e) => errors.push(e.message));
+  await expect(boss.locator("canvas")).toBeVisible({ timeout: 60_000 });
+  const pin = boss.getByRole("button", { name: /^Lot S, Freestanding stools/ });
+  await expect(pin).toBeVisible({ timeout: 60_000 });
+  // By keyboard: the camera may still be moving, and then a label has no fixed place to click.
+  await pin.focus();
+  await pin.press("Enter");
+  await openTab(boss, "Materials");
+  await expect(boss.getByRole("button", { name: /^Freestanding stools/ })).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
 });

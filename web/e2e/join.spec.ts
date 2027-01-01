@@ -1,19 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, lot, openDemo, signInOnPhone } from "./people";
+import { closeStudio, doAll, expectLot, expectNoSidewaysScroll, log, openDemo, signInOnPhone, startAgent, studio } from "./people";
 
 test("someone scans the code, changes their mind, and the big screen recovers", async ({ browser }) => {
   const { boss, op } = await openDemo(browser);
-  const dock = boss.getByRole("region", { name: "Demo controls" });
-  await boss.getByRole("button", { name: "Start the agent" }).click();
-  await dock.getByRole("button", { name: /^Do all 9/ }).click();
-  await expect(lot(boss, "P")).toContainText("Booked");
+  await startAgent(boss);
+  await doAll(boss, 9);
+  await expectLot(boss, "P", /lot P to Workshop A, booked/);
 
-  await dock.getByRole("button", { name: "Let someone join by phone" }).click();
+  await (await studio(boss)).getByRole("button", { name: "Let someone join by phone" }).click();
   const box = boss.getByRole("dialog", { name: "Join by phone" });
   await expect(box.getByRole("img", { name: "Code that opens the page of Recipient A" })).toBeVisible();
   const link = await box.getByRole("link", { name: "Open it in a new tab instead" }).getAttribute("href");
   expect(link).toContain(`op=${op}&as=recipient-a&joined=1`);
   await box.getByRole("button", { name: "Close" }).click();
+  await closeStudio(boss);
 
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const phone = await context.newPage();
@@ -25,13 +25,13 @@ test("someone scans the code, changes their mind, and the big screen recovers", 
   await card.getByRole("button", { name: "Send" }).click();
   await card.getByRole("button", { name: "Yes, cancel it" }).click();
 
-  await expect(lot(boss, "P")).toContainText("Recipient B");
-  await expect(boss.getByRole("status", { name: "Latest from the agent" })).toContainText("Workshop B");
+  await expectLot(boss, "P", /lot P to Workshop B, waiting for answers/);
+  await expect(log(boss)).toContainText("Workshop B");
 });
 
 test("a reply and its suggestion are still there after the page is loaded again", async ({ browser }) => {
   const { boss, op } = await openDemo(browser);
-  await boss.getByRole("button", { name: "Start the agent" }).click();
+  await startAgent(boss);
   const phone = await signInOnPhone(browser, op, "driver");
   const card = phone.getByRole("article", { name: "Offer O-1", exact: true });
   await card.getByRole("button", { name: "Stuck in traffic, 5 minutes late" }).click();
