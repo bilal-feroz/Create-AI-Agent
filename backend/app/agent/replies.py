@@ -74,7 +74,8 @@ RULES: list[tuple[Intent, str]] = [
     (
         Intent.CHANGE,
         r"\b(?:unless|only (?:\w+ ){0,3}?(?:if|after|before|from|until|at)|instead|cheaper|discount|counter"
-        r"|how about|late|delayed|but (?:only|not|if)|can(?:'|no)?t make it)\b|\baed\s*\d|بشرط|خصم|فقط بعد|متأخر",
+        r"|how about|late|delayed|but (?:only|not|if)|can(?:'|no)?t make it)\b|\baed\s*\d"
+        r"|\d\s*(?:aed|dirhams?|درهم)|بشرط|خصم|فقط بعد|تأخر",
     ),
     (Intent.QUESTION, r"[?؟]|\b(?:when|where|what|which|who|how)\b|متى|أين|كم"),
     (Intent.ACCEPT, r"\b(?:we|i) (?:accept|agree|confirm)\b|\baccepted\b|نوافق|نقبل"),
@@ -91,7 +92,7 @@ EARLIEST = re.compile(rf"(?:after|from|بعد|من)\s*(?:الساعة\s*)?{CLOCK
 LATEST = re.compile(rf"(?:before|until|till|by|قبل|حتى)\s*(?:الساعة\s*)?{CLOCK}", re.IGNORECASE)
 START_AT = re.compile(rf"(?:at|after|from|الساعة)\s*{CLOCK}", re.IGNORECASE)
 CANNOT_BEFORE = re.compile(r"(?:not|can(?:'|no)?t)\b[^.]*\bbefore\b", re.IGNORECASE)
-MINUTES_LATE = re.compile(r"(\d{1,3})\s*min\w*\s+(?:late|delay\w*|behind)", re.IGNORECASE)
+MINUTES_LATE = re.compile(r"(\d{1,3})\s*min\w*\s+(?:late|delay\w*|behind)|تأخر\s+(\d{1,3})\s*دق", re.IGNORECASE)
 
 
 def classify(text: str) -> Intent:
@@ -118,7 +119,7 @@ def _changes(plain: str, at: Situation) -> dict[str, Reading]:
     if at.role == Role.CARRIER:
         found["loading_start"] = time(START_AT)
         if late := MINUTES_LATE.search(plain):
-            start = at.current["loading_start"] + timedelta(minutes=int(late[1]))
+            start = at.current["loading_start"] + timedelta(minutes=int(late[1] or late[2]))
             found["loading_start"] = Reading(start.isoformat(), late.start(), late.end())
     else:
         earliest, latest = time(EARLIEST), time(LATEST)
