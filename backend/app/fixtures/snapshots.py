@@ -3,7 +3,9 @@
 import random
 from dataclasses import replace
 from datetime import datetime, timedelta
+from types import ModuleType
 
+from app.domain.facts import LotFacts
 from app.fixtures import canonical as fx
 from app.planner.types import (
     DemandSnap,
@@ -17,36 +19,37 @@ from app.planner.types import (
 )
 
 
-def _policy(**changes) -> PolicySnap:
-    values = {k: v for k, v in fx.POLICY.items() if k != "cancellation_fee_fils"}
+def _policy(data: ModuleType = fx, **changes) -> PolicySnap:
+    values = {k: v for k, v in data.POLICY.items() if k != "cancellation_fee_fils"}
     values["allowed_categories"] = tuple(values["allowed_categories"])
     return PolicySnap(version=1, **{**values, **changes})
 
 
 def lot_snap(row: dict) -> LotSnap:
+    facts = LotFacts(**{k: v for k, v in row.items() if k in LotFacts.model_fields})
     return LotSnap(
         id=f"lot-{row['code']}",
         code=row["code"],
         supplier_org_id=row["owner"],
-        category=row["category"],
-        material=row["material"],
-        quantity=row["quantity"],
-        unit_mass_g=row["unit_mass_g"],
+        category=facts.category,
+        material=facts.material,
+        quantity=facts.quantity,
+        unit_mass_g=facts.unit_mass_g,
         dims=Dims(*row["dims"]) if row["dims"] else None,
-        packed_volume_l=row["packed_volume_l"],
-        max_packed_length_mm=row["max_packed_length_mm"],
-        condition=row["condition"],
-        gate=row["gate_code"],
-        ready_from=row["ready_from"],
-        available_until=row["available_until"],
-        price_fils=row["asking_price_fils"],
-        release_confirmed=row["release_confirmed"],
-        nonstructural=row["nonstructural_attested"],
-        nonhazardous=row["nonhazardous_attested"],
-        powered=row["powered"],
-        branding=row["branding"],
-        brand_release=row["brand_release_confirmed"],
-        confirmed=row["release_confirmed"],
+        packed_volume_l=facts.packed_volume_l,
+        max_packed_length_mm=facts.max_packed_length_mm,
+        condition=facts.condition,
+        gate=facts.gate_code,
+        ready_from=facts.ready_from,
+        available_until=facts.available_until,
+        price_fils=facts.asking_price_fils,
+        release_confirmed=facts.release_confirmed,
+        nonstructural=facts.nonstructural_attested,
+        nonhazardous=facts.nonhazardous_attested,
+        powered=facts.powered,
+        branding=facts.branding,
+        brand_release=facts.brand_release_confirmed,
+        confirmed=facts.release_confirmed,
     )
 
 
@@ -93,19 +96,24 @@ def slot_snap(row: dict) -> SlotSnap:
     )
 
 
-def canonical_snapshot(now: datetime = fx.START) -> Snapshot:
+def venue_snapshot(data: ModuleType, now: datetime | None = None) -> Snapshot:
+    """A venue at the moment its agent starts."""
     return Snapshot(
-        operation_id="canonical",
+        operation_id=data.__name__.rsplit(".", 1)[-1],
         version=1,
-        now=now,
-        deadline=fx.DEADLINE,
-        policy=_policy(),
-        gates=tuple(GateSnap(g["code"], g["opens_at"], g["closes_at"], g["capacity"]) for g in fx.GATES),
-        routes=tuple(RouteSnap(r["gate_code"], r["destination"], r["travel_minutes"]) for r in fx.ROUTES),
-        lots=tuple(lot_snap(row) for row in fx.LOTS),
-        demands=tuple(demand_snap(row) for row in fx.DEMANDS),
-        slots=tuple(slot_snap(row) for row in fx.SLOTS),
+        now=now or data.START,
+        deadline=data.DEADLINE,
+        policy=_policy(data),
+        gates=tuple(GateSnap(g["code"], g["opens_at"], g["closes_at"], g["capacity"]) for g in data.GATES),
+        routes=tuple(RouteSnap(r["gate_code"], r["destination"], r["travel_minutes"]) for r in data.ROUTES),
+        lots=tuple(lot_snap(row) for row in data.LOTS),
+        demands=tuple(demand_snap(row) for row in data.DEMANDS),
+        slots=tuple(slot_snap(row) for row in data.SLOTS),
     )
+
+
+def canonical_snapshot(now: datetime = fx.START) -> Snapshot:
+    return venue_snapshot(fx, now)
 
 
 def _simple_lot(code: str, mass_kg: int, price_aed: int) -> LotSnap:
@@ -211,4 +219,55 @@ def random_snapshot(seed: int) -> Snapshot:
         lots=lots,
         demands=tuple(demands),
         slots=tuple(slots),
+    )
+
+
+# Weight of one piece in kg, and how many pieces a lot of it has.
+_GOODS = {"Panels": (18, 12, (4, 10)), "Counters": (30, 25, (1, 4)), "Screens": (40, 9, (3, 8))}
+
+
+def full_hall(seed: int, lots: int = 10, buyers: int = 12, vans: int = 5) -> Snapshot:
+    """A made-up busy evening: three kinds of material, more buyers than lots, and vans with several runs."""
+    rng = random.Random(seed)
+    base = canonical_snapshot()
+    sites = [f"Site {i}" for i in range(8)]
+    kinds = list(_GOODS)
+
+    def one_lot(i: int) -> LotSnap:
+        height, kg, pieces = _GOODS[kinds[i % 3]]
+        lot = _simple_lot(f"L{i:02}", kg, rng.randint(10, 90))
+        return replace(
+            lot, dims=replace(lot.dims, height=height), quantity=rng.randint(*pieces),
+            packed_volume_l=rng.randint(100, 700), available_until=fx.at("21:45"),
+        )  # fmt: skip
+
+    def one_buyer(i: int) -> DemandSnap:
+        height, _, (_, most) = _GOODS[kinds[i % 3]]
+        opens = fx.at("19:00") + timedelta(minutes=15 * rng.randint(0, 4))
+        need = rng.randint(most // 2, most + 2)
+        return replace(
+            _simple_demand(f"D{i:02}", rng.choice(sites), height),
+            requested=need, remaining=need, max_landed_fils=rng.randint(140, 320) * 100,
+            receive_from=opens, receive_until=opens + timedelta(minutes=rng.choice([90, 120, 150])),
+        )  # fmt: skip
+
+    def one_run(van: int, run: int) -> SlotSnap:
+        loading = fx.at("18:50") + timedelta(minutes=60 * run + 5 * rng.randint(0, 5))
+        return replace(
+            base.slots[0], id=f"slot-{van}-{run}", code=f"V{van}-{run}", vehicle=f"V{van}",
+            block_start=loading, block_end=loading + timedelta(minutes=60), loading_start=loading,
+            loading_minutes=10, unloading_minutes=10, destinations=tuple(sorted(rng.sample(sites, 4))),
+            max_weight_g=rng.choice([100, 200, 400]) * 1000, max_volume_l=800,
+            quote_fils=rng.randint(50, 130) * 100, quote_expires_at=loading,
+        )  # fmt: skip
+
+    return replace(
+        base,
+        operation_id=f"full-hall-{seed}",
+        policy=_policy(operation_budget_fils=300_000),
+        gates=(replace(base.gates[0], capacity=3),),
+        routes=tuple(RouteSnap("G1", s, rng.randint(10, 30)) for s in sites),
+        lots=tuple(one_lot(i) for i in range(lots)),
+        demands=tuple(one_buyer(i) for i in range(buyers)),
+        slots=tuple(one_run(v, r) for v in range(vans) for r in range(3)),
     )

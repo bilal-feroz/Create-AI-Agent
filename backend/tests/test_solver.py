@@ -5,7 +5,7 @@ from itertools import product
 
 import pytest
 
-from app.fixtures.snapshots import contention_snapshot, random_snapshot
+from app.fixtures.snapshots import contention_snapshot, full_hall, random_snapshot
 from app.planner.candidates import feasible_edges, generate
 from app.planner.greedy import solve_greedy
 from app.planner.objective import better, evaluate
@@ -54,8 +54,43 @@ def test_exact_matches_brute_force(seed):
     assert exact.objective.mass_g >= greedy.objective.mass_g
 
 
-def test_result_does_not_depend_on_input_order():
-    snapshot = random_snapshot(7)
+@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("gate", [1, 3])
+def test_exact_matches_brute_force_in_a_crowded_hall(seed, gate):
+    hall = full_hall(seed, lots=4, buyers=5, vans=2)
+    hall = replace(hall, gates=(replace(hall.gates[0], capacity=gate),))
+    edges = feasible_edges(generate(hall))
+    exact = solve_exact(hall, edges)
+    assert exact.status == OPTIMAL
+    assert violations(hall, exact.edges) == []
+    assert exact.objective == oracle(hall, edges)
+
+
+def test_a_hall_of_real_size_gets_a_plan_that_nothing_can_outweigh():
+    """Ten lots, twelve buyers and fifteen vehicle runs. The cheapest way to move the weight may take longer."""
+    proven = 0
+    for seed in range(8):
+        hall = full_hall(seed)
+        edges = feasible_edges(generate(hall))
+        exact = solve_exact(hall, edges, time_limit_s=60, max_steps=2_000)
+        assert violations(hall, exact.edges) == []
+        assert exact.objective.mass_g >= solve_greedy(hall, edges).objective.mass_g
+        proven += exact.status == OPTIMAL or any("more weight" in w for w in exact.warnings)
+    # The rest keeps the best plan it found and says that it is not proven.
+    assert proven >= 6
+
+
+def test_a_search_cut_short_by_steps_is_repeatable():
+    hall = full_hall(3)
+    edges = feasible_edges(generate(hall))
+    runs = [solve_exact(hall, edges, time_limit_s=60, max_steps=150) for _ in range(2)]
+    assert runs[0].edges == runs[1].edges
+    assert runs[0].status == NOT_PROVEN
+
+
+@pytest.mark.parametrize("make", [random_snapshot, full_hall])
+def test_result_does_not_depend_on_input_order(make):
+    snapshot = make(7) if make is random_snapshot else make(7, lots=6, buyers=7, vans=2)
     edges = feasible_edges(generate(snapshot))
     flipped = replace(snapshot, lots=snapshot.lots[::-1], slots=snapshot.slots[::-1])
     assert solve_exact(snapshot, edges).edges == solve_exact(flipped, edges[::-1]).edges
