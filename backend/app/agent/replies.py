@@ -71,7 +71,8 @@ RULES: list[tuple[Intent, str]] = [
         Intent.CANCEL,
         r"\b(?:cancel(?:led|ed)?|call(?:ing)?(?: it)? off|pull(?:ing)? out|no longer (?:need|want|available)"
         r"|can(?:'|no)?t make it(?!\s+(?:before|until|till|by|at))"
-        r"|broke(?:n)? down|postponed|(?:can't|cannot) do it)\b|n't need .*\bany ?more\b|إلغاء|ألغي|لم نعد",
+        r"|broke(?:n)? down|postponed|(?:can't|cannot) do it|already (?:sold|gave|threw)"
+        r"|(?:they(?:'re| are)|it(?:'s| is)) (?:all )?gone)\b|n't need .*\bany ?more\b|إلغاء|ألغي|لم نعد|يحتفظ ب",
     ),
     (
         Intent.DECLINE,
@@ -86,7 +87,7 @@ RULES: list[tuple[Intent, str]] = [
         r"\b(?:unless|only (?:\w+ ){0,3}?(?:if|after|before|from|until|at)|instead|cheaper|discount|counter"
         r"|how about|late|later|earlier|delayed|but (?:only|not|if)|can(?:'|no)?t make it)\b|\baed\s*\d"
         r"|\d\s*(?:aed|dirhams?|درهم)|بشرط|خصم|فقط بعد|تأخر"
-        r"|\b(?:do|make) it for \d|\d (?:all in|in total|max)\b"
+        r"|\b(?:do|make) it for \d|\d (?:all in|in total|max|for the (?:lot|load|trip))\b"
         r"|\b(?:only|just|actually) (?:need|want|have|take|got) \d|\b\d+ (?:of them|left)\b"
         r"|ما (?:نقدر|نستطيع).*(?:قبل|بعد)|n't be ready before|\bat the latest\b|\bhas to be\b.*\b(?:before|by)\b",
     ),
@@ -114,12 +115,17 @@ EARLIEST = re.compile(rf"(?:after|from|between|بعد|من)\s*(?:الساعة\s*
 LATEST = re.compile(rf"(?:before|until|till|by|and|قبل|حتى)\s*(?:الساعة\s*)?{CLOCK}", re.IGNORECASE)
 START_AT = re.compile(rf"(?:at|after|from|الساعة)\s*{CLOCK}", re.IGNORECASE)
 CANNOT_BEFORE = re.compile(r"(?:\bnot|n't|\bcant)\b[^.]*\bbefore\b|ما (?:نقدر|نستطيع).*قبل", re.IGNORECASE)
-MINUTES_LATE = re.compile(r"(\d{1,3})\s*min\w*\s+(?:late|delay\w*|behind)|تأخر\s+(\d{1,3})\s*دق", re.IGNORECASE)
+MINUTES_LATE = re.compile(
+    r"(\d{1,3})\s*min\w*\s+(?:late|delay\w*|behind)|تأخر\s+(\d{1,3}|خمس|عشر)\s*دق", re.IGNORECASE
+)
+ARABIC_MINUTES = {"خمس": 5, "عشر": 10}
 
 
-# "150 all in", "could you do it for 150", without the currency.
+# "150 all in", "could you do it for 150", "100 for the lot, not 80", without the currency.
 PLAIN_PRICE = re.compile(
-    r"(?:(?:do|make) it for|max(?:imum)?)\s+(\d+)\b|\b(\d+) (?:all in|in total|max)\b", re.IGNORECASE
+    r"(?:(?:do|make) it for|max(?:imum)?)\s+(\d+)\b"
+    r"|\b(\d+) (?:all in|in total|max|for the (?:lot|load|trip))\b",
+    re.IGNORECASE,
 )
 COUNT = re.compile(
     r"(?:only|just|actually)\s+(?:need|want|have|take|got)\s+(\d{1,5})\b(?!\s*(?:aed|dirham|min|hour))"
@@ -199,7 +205,8 @@ def _changes(plain: str, at: Situation) -> dict[str, Reading]:
     if at.role == Role.CARRIER:
         found["loading_start"] = time(START_AT)
         if late := MINUTES_LATE.search(plain):
-            start = at.current["loading_start"] + timedelta(minutes=int(late[1] or late[2]))
+            late_by = late[1] or late[2]
+            start = at.current["loading_start"] + timedelta(minutes=ARABIC_MINUTES.get(late_by) or int(late_by))
             found["loading_start"] = Reading(start.isoformat(), late.start(), late.end())
     else:
         earliest, latest = time(EARLIEST), time(LATEST)

@@ -45,4 +45,18 @@ def test_what_it_hears_is_never_a_different_value():
         intent, changes = read(reply.role, reply.text)
         assert changes.items() <= reply.changes.items(), reply.text
         right += (intent, changes) == (reply.intent, reply.changes)
-    assert right >= 32, f"{right} of {len(REPLIES)}"
+    assert right >= 36, f"{right} of {len(REPLIES)}"
+
+
+@pytest.mark.parametrize(
+    ("role", "text", "intent", "changes"),
+    [
+        (Role.SUPPLIER, "we need 100 for the lot, not 80", Intent.CHANGE, {"asking_price_fils": 10_000}),
+        (Role.CARRIER, "I'd have to take 130 for the trip", Intent.CHANGE, {"quote_fils": 13_000}),
+        (Role.CARRIER, "السائق بيتأخر عشر دقايق", Intent.CHANGE, {"loading_start": "19:10"}),
+        (Role.SUPPLIER, "Sorry, we already sold them to someone else", Intent.CANCEL, {}),
+        (Role.SUPPLIER, "the lot is in good shape, 8 panels for the school", Intent.UNCLEAR, {}),
+    ],
+)
+def test_everyday_words_of_the_other_sides(role, text, intent, changes):
+    assert read(role, text) == (intent, changes)
