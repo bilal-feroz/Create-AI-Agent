@@ -1,11 +1,11 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
-import type { Demand, Lot, Submission } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { call, type Demand, type Example, type Lot, type Submission } from "@/lib/api";
 import { fromInput, toInput, word } from "@/lib/format";
 import { useOperation, useWrite } from "@/lib/use-operation";
-import { Button, Card, Check, Field, ICON, inputStyle, Problem } from "./ui";
+import { Button, Card, Check, Field, ICON, inputStyle, linkStyle, Problem } from "./ui";
 
 type Kind = "text" | "time" | "yes" | "one" | "many" | "number";
 type Input = { name: string; label: string; kind: Kind; options?: string[]; scale?: number; optional?: boolean };
@@ -198,6 +198,12 @@ function FactInput({
   );
 }
 
+function readBy(parser: string): string {
+  const model = parser.match(/^live:([^:]+)(:failed)?$/);
+  if (!model) return "read by fixed rules";
+  return model[2] ? `not read, ${model[1]} gave no usable answer` : `read by ${model[1]}`;
+}
+
 /** The original message with the words that were used marked in place. */
 export function SourceText({ draft }: { draft: Submission }) {
   const marks = Object.values(draft.fields)
@@ -215,7 +221,7 @@ export function SourceText({ draft }: { draft: Submission }) {
   return (
     <div className="mb-5 rounded-control bg-wash p-4">
       <p className="mb-1 text-sm text-soft">
-        Original message, read by {draft.parser === "fixture" ? "fixed rules" : draft.parser}. Nothing here counts until a person confirms it.
+        Original message, {readBy(draft.parser)}. Nothing here counts until a person confirms it.
       </p>
       <p dir="auto" lang={draft.language} className="break-words whitespace-pre-line">
         {parts}
@@ -231,11 +237,23 @@ export function SourceText({ draft }: { draft: Submission }) {
   );
 }
 
+/** Made-up messages to try, in the demo only. */
+function useExamples(kind: "lot" | "demand", open: boolean): Example[] {
+  const { snap } = useOperation();
+  const [list, setList] = useState<Example[]>([]);
+  const wanted = open && snap.system.app_mode === "demo";
+  useEffect(() => {
+    if (wanted) call<Example[]>(null, "/demo/examples").then(setList, () => undefined);
+  }, [wanted]);
+  return list.filter((x) => x.kind === kind);
+}
+
 /** Start a new lot or need, from a message or from an empty form. */
 export function NewRecord({ kind }: { kind: "lot" | "demand" }) {
-  const { session } = useOperation();
+  const { session, snap } = useOperation();
   const { send, busy, error } = useWrite();
   const [open, setOpen] = useState(false);
+  const examples = useExamples(kind, open);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const noun = kind === "lot" ? "lot" : "need";
@@ -263,9 +281,33 @@ export function NewRecord({ kind }: { kind: "lot" | "demand" }) {
         <Field label="Name">
           <input className={inputStyle} required autoFocus maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
-        <Field label="Message in English or Arabic" hint="Optional, the facts are picked out for you to check">
-          <textarea dir="auto" rows={4} maxLength={4000} className={inputStyle} value={text} onChange={(e) => setText(e.target.value)} />
+        <Field
+          label="Message in English or Arabic"
+          hint={
+            snap.system.llm_mode === "live"
+              ? `Optional. ${snap.system.llm_model} at Anthropic reads it and you check the facts. Leave out names and phone numbers.`
+              : "Optional. Fixed rules pick out the facts and you check them. Leave out names and phone numbers."
+          }
+        >
+          <textarea dir="auto" rows={5} maxLength={4000} className={inputStyle} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
+        {examples.length > 0 && (
+          <p className="flex flex-wrap gap-x-5">
+            {examples.map((x) => (
+              <button
+                key={x.language}
+                type="button"
+                className={`${linkStyle} min-h-11 md:min-h-8`}
+                onClick={() => {
+                  setTitle(x.title);
+                  setText(x.text);
+                }}
+              >
+                Use an example in {x.language === "ar" ? "Arabic" : "English"}
+              </button>
+            ))}
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" look="primary" busy={busy}>
             {text ? "Read the message" : `Create the ${noun}`}

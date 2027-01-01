@@ -15,6 +15,7 @@ export type Candidate = Schemas["CandidateView"];
 export type Submission = Schemas["SubmissionView"];
 export type Metrics = Schemas["Metrics"];
 export type Persona = Schemas["Persona"];
+export type Example = Schemas["Example"];
 export type Ack = Schemas["Ack"];
 
 export type Session = Schemas["SessionView"] & { operation_id: string };

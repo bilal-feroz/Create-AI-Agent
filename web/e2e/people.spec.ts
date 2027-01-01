@@ -6,7 +6,7 @@ test("a message in Arabic becomes a draft that a person completes and confirms",
   await boss.getByRole("button", { name: "Start the agent" }).click();
   const page = await signInOnPhone(browser, op, "recipient-e");
   await page.getByRole("button", { name: "Add a need" }).click();
-  await page.getByLabel("Name").fill("Carpet for a small stand");
+  await page.getByLabel("Name", { exact: true }).fill("Carpet for a small stand");
   await page.getByLabel("Message in English or Arabic").fill("نحتاج 20 قطعة سجاد. الميزانية 200 درهم");
   await page.getByRole("button", { name: "Read the message" }).click();
 
@@ -71,4 +71,23 @@ test("declining asks why, and a paused agent books nothing until it resumes", as
   await expect(lot(boss, "P")).not.toContainText("Booked");
   await boss.getByRole("button", { name: "Resume the agent" }).click();
   await expect(lot(boss, "P")).toContainText("Booked");
+});
+
+test("an example message fills the form and shows which words each fact came from", async ({ browser }) => {
+  const { op } = await openDemo(browser);
+  const page = await signInOnPhone(browser, op, "supplier-b");
+  await page.getByRole("button", { name: "Add a lot" }).click();
+  await page.getByRole("button", { name: "Use an example in Arabic" }).click();
+  await expect(page.getByLabel("Message in English or Arabic")).toHaveValue(/6:45 مساءً/);
+  await page.getByRole("button", { name: "Use an example in English" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("MDF panels");
+  await page.getByRole("button", { name: "Read the message" }).click();
+
+  const card = page.locator("h3", { hasText: "MDF panels" }).locator("xpath=ancestor::div[contains(@class,'bg-card')][1]");
+  await card.getByRole("button", { name: "Check and confirm" }).click();
+  await expect(card.getByText("read by fixed rules")).toBeVisible();
+  await expect(card.getByLabel("How many")).toHaveValue("6");
+  await expect(card.getByText("From the text: “Ready 6:45pm”")).toBeVisible();
+  await expect(card.getByText("What is the packed volume in litres?")).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });
