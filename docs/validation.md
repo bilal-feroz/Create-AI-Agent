@@ -8,7 +8,7 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 | Check | Result |
 |---|---|
 | Backend tests on a real PostgreSQL 16, once with a worker and once without | 534 passed each time |
-| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 23 passed |
+| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 24 passed |
 | An earlier set of them with a worker | 18 passed |
 | An earlier set of them against the public site on Vercel | 19 passed |
 | Ten attacks on a private copy, with real requests, as part of the browser tests | 10 stopped, the records unchanged |
