@@ -124,7 +124,7 @@ function Row({ lot, offers, shipments, focus, now, x, time }: RowProps) {
               (at) => at && <span key={at} className="enter absolute top-1/2 -mt-[6px] -ml-[6px] size-3 rotate-45 bg-good ring-2 ring-white" style={{ left: `${x(at)}%` }} />,
             )}
             <span
-              className={`absolute top-1/2 -translate-y-1/2 text-sm whitespace-nowrap ${open ? "text-soft" : "font-medium"} ${MOVE} ${x(live.delivery_end) > 78 ? "-translate-x-full pr-3" : "pl-3"}`}
+              className={`absolute top-1/2 -translate-y-1/2 text-sm whitespace-nowrap ${open ? "text-soft" : "font-medium"} ${MOVE} ${x(live.delivery_end) > 78 ? "-translate-x-full -ml-2 rounded-[3px] bg-card px-1 leading-4" : "pl-3"}`}
               style={{ left: `${x(live.delivery_end) > 78 ? x(live.pickup_start) : x(live.delivery_end)}%` }}
             >
               {live.destination}
