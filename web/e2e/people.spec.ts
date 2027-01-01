@@ -111,3 +111,27 @@ test("an example message fills the form and shows which words each fact came fro
   await expect(card.getByText("What is the packed volume in litres?")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
+
+test("a page that nobody uses rests, and is up to date as soon as someone is back", async ({ browser }) => {
+  const { boss, op } = await openDemo(browser);
+  const page = await (await browser.newContext()).newPage();
+  const answers: number[] = [];
+  page.on("response", (r) => r.url().includes("/snapshot") && answers.push(r.status()));
+  await page.clock.install();
+  await page.goto(`/enter?op=${op}&as=supplier-a`);
+  await expect(page.getByRole("heading", { name: "Messages" })).toBeVisible();
+  // While nothing happens, the server only says so.
+  await expect.poll(() => answers.at(-1)).toBe(204);
+
+  await page.clock.fastForward("31:00");
+  await expect(page.getByText("Nobody was here for half an hour.")).toBeVisible();
+  const asked = answers.length;
+  await startAgent(boss);
+  await expectLot(boss, "P", /waiting/i);
+  await page.clock.runFor(20_000);
+  expect(answers.length).toBe(asked);
+
+  await page.mouse.move(200, 200);
+  await expect(offer(page, "O-1")).toBeVisible();
+  await expect(page.getByText("Nobody was here for half an hour.")).toHaveCount(0);
+});

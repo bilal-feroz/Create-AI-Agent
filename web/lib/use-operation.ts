@@ -4,6 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { ApiError, call, newKey, sessions, type Session, type Snapshot } from "./api";
 
 const EVERY = 1500;
+/** A page where nothing happens asks less often after two minutes. After half an hour it waits until someone is there. */
+const CALM = { after: 2 * 60_000, every: 4000 };
+const REST_AFTER = 30 * 60_000;
+const PRESENCE = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
 
 export type Operation = {
   session: Session;
@@ -22,22 +26,31 @@ export function useOperation(): Operation {
   return value;
 }
 
-/** Reads the current state from the server every 1.5 seconds and after each write. */
+/** Asks the server for news every 1.5 seconds and after each write. Without news the answer is empty. */
 export function usePolledOperation(session: Session | null) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const newest = useRef(0);
+  const held = useRef<{ session: Session; snap: Snapshot } | null>(null);
+  const lively = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!session) return null;
     const ticket = ++newest.current;
+    const mine = () => (held.current?.session === session ? held.current.snap : null);
     try {
-      const next = await call<Snapshot>(session.token, `/operations/${session.operation_id}/snapshot`);
+      const have = mine()?.tag;
+      const path = `/operations/${session.operation_id}/snapshot${have ? `?have=${have}` : ""}`;
+      const news = await call<Snapshot | null>(session.token, path);
       if (ticket === newest.current) {
-        setSnap(next);
         setError(null);
+        if (news) {
+          held.current = { session, snap: news };
+          lively.current = Date.now();
+          setSnap(news);
+        }
       }
-      return next;
+      return news ?? mine();
     } catch (e) {
       if (ticket === newest.current) setError(e as ApiError);
       return null;
@@ -47,17 +60,34 @@ export function usePolledOperation(session: Session | null) {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
+    const quiet = () => Date.now() - lively.current;
     const loop = async () => {
-      if (!document.hidden) await refresh();
-      if (!stopped) timer = setTimeout(loop, EVERY);
+      if (quiet() > REST_AFTER) {
+        setError(new ApiError(0, "RESTING", "Nobody was here for half an hour. Tap or move the mouse for the newest state."));
+      } else if (!document.hidden) {
+        await refresh();
+      }
+      if (!stopped) timer = setTimeout(loop, quiet() > CALM.after ? CALM.every : EVERY);
     };
+    const wake = () => {
+      const slept = quiet() > CALM.after;
+      lively.current = Date.now();
+      if (slept) void refresh();
+    };
+    const onShow = () => {
+      if (document.hidden) return;
+      lively.current = Date.now();
+      void refresh();
+    };
+    lively.current = Date.now();
     void loop();
-    const onShow = () => void (document.hidden || refresh());
     document.addEventListener("visibilitychange", onShow);
+    for (const sign of PRESENCE) addEventListener(sign, wake, { passive: true });
     return () => {
       stopped = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
+      for (const sign of PRESENCE) removeEventListener(sign, wake);
     };
   }, [refresh]);
 
