@@ -54,3 +54,11 @@ def demo(op_id):
     from tests.driver import Driver
 
     return Driver(op_id)
+
+
+@pytest.fixture
+def with_worker(monkeypatch):
+    """For tests about the worker itself. The others also pass with AGENT_RUNS=requests."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "agent_runs", "worker")

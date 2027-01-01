@@ -21,6 +21,7 @@ from app.domain.enums import ActorKind, Role
 from app.domain.errors import Conflict, Forbidden, Invalid, NotFound, Unauthenticated
 from app.persistence.db import new_session, unit_of_work
 from app.persistence.models import IdempotencyRecord, Operation, User
+from app.worker import on_request
 
 
 def current_user(authorization: Annotated[str | None, Header()] = None) -> Who:
@@ -153,6 +154,13 @@ def answered_before(request: Request, view: View, body) -> Ack | None:
 
 
 def write(request: Request, who: Who, operation_id: uuid.UUID, body, action: Callable[[Ctx], object]) -> Ack:
+    """Store one action, then let the agent react to it if it has no process of its own."""
+    result = _store(request, who, operation_id, body, action)
+    on_request.catch_up(operation_id)
+    return result
+
+
+def _store(request: Request, who: Who, operation_id: uuid.UUID, body, action: Callable[[Ctx], object]) -> Ack:
     """Run one action in one transaction. Repeating a request with the same key returns the first answer."""
     asked = _key_of(request, body)
     with unit_of_work() as session:

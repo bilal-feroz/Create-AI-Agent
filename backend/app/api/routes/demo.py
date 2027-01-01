@@ -21,6 +21,7 @@ from app.fixtures.examples import EXAMPLES, Example
 from app.fixtures.scenarios import DEFAULT, SCENARIOS, Scenario
 from app.persistence.db import unit_of_work
 from app.persistence.models import Membership, Operation, User
+from app.worker import on_request
 
 router = APIRouter(tags=["demo"], dependencies=[Depends(demo_only)])
 
@@ -78,6 +79,7 @@ def new_demo(request: Request, body: NewDemo | None = None) -> DemoOperation:
     """A fresh private copy of one synthetic scenario. Copies are deleted after a day."""
     busy = "Many demos were opened from your network in the last hour. Please try again later."
     once_more(request, "demo", get_settings().demos_per_visitor, busy)
+    on_request.tidy()
     with unit_of_work() as s:
         return DemoOperation(operation_id=seed.new_copy(s, body.scenario if body else DEFAULT))
 

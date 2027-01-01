@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000"
     log_level: str = "INFO"
 
+    # worker: a process of its own. requests: inside the requests, for hosts without such a process.
+    agent_runs: Literal["worker", "requests"] = "worker"
     worker_poll_seconds: float = 0.5
     worker_lease_seconds: int = 30
 
@@ -64,6 +66,8 @@ class Settings(BaseSettings):
                 raise ValueError("SESSION_SECRET must be set when APP_MODE=pilot")
             if self.clock_mode == "simulated":
                 raise ValueError("CLOCK_MODE must be real when APP_MODE=pilot")
+        if self.agent_runs == "requests" and self.clock_mode == "real":
+            raise ValueError("AGENT_RUNS must be worker when CLOCK_MODE=real")
         if self.session_secret == DEV_SECRET and not all(urlsplit(o).hostname in LOCAL for o in self.origins):
             raise ValueError("SESSION_SECRET must be set when ALLOWED_ORIGINS is not this machine")
         return self

@@ -263,7 +263,7 @@ def test_plans_can_be_opened_down_to_the_measured_reason(demo, sign_in, op_id):
     assert counters["findings"][0]["code"] == "DIMENSION_OUT_OF_TOLERANCE"
 
 
-def test_health_reports_a_missing_worker(demo, client):
+def test_health_reports_a_missing_worker(with_worker, demo, client):
     demo.sql("delete from worker_heartbeat")
     assert client.get("/healthz").json() == {"status": "ok"}
     down = client.get("/readyz")

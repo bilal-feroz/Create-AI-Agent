@@ -10,7 +10,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 
 from app.agent import planning
@@ -37,8 +37,9 @@ class Claim:
 
 
 class Worker:
-    def __init__(self, name: str | None = None):
+    def __init__(self, name: str | None = None, only: uuid.UUID | None = None):
         self.name = name or f"{socket.gethostname()}:{os.getpid()}"
+        self.only = only  # One operation instead of all of them.
         self.done = self.failed = 0
         self._beat_at = 0.0
         self._tidy_at = -600.0
@@ -60,6 +61,7 @@ class Worker:
                         ),
                         and_(OutboxTask.state == TaskState.LEASED, OutboxTask.lease_until < func.now()),
                     ),
+                    OutboxTask.operation_id == self.only if self.only else true(),
                 )
                 .order_by(OutboxTask.priority, OutboxTask.due_at, OutboxTask.created_at)
                 .limit(1)

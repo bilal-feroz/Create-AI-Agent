@@ -127,7 +127,7 @@ def test_an_invented_quote_or_field_never_becomes_a_suggestion(demo, sign_in, mo
     assert all(m["proposal"] is None for m in supplier.snapshot()["messages"])
 
 
-def test_a_confirmed_change_survives_a_restart(demo, sign_in, model):
+def test_a_confirmed_change_survives_a_restart(with_worker, demo, sign_in, model):
     """The new plan is queued in the same transaction, so another worker finishes it."""
     demo.activate()
     supplier = sign_in("supplier-a")
