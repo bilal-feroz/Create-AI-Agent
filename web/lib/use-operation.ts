@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ApiError, call, sessions, type Session, type Snapshot } from "./api";
+import { ApiError, call, newKey, sessions, type Session, type Snapshot } from "./api";
 
 const EVERY = 1500;
 
@@ -77,7 +77,7 @@ export function useWrite() {
   async function send(path: string, body: unknown = {}): Promise<boolean> {
     // Pressing the button again after a lost answer repeats the same request, not a new one.
     const request = path + JSON.stringify(body);
-    if (attempt.current?.request !== request) attempt.current = { key: crypto.randomUUID(), request };
+    if (attempt.current?.request !== request) attempt.current = { key: newKey(), request };
     setBusy(true);
     setError(null);
     try {

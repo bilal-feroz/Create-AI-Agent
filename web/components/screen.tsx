@@ -3,9 +3,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { homeOf, type Persona, type Snapshot } from "@/lib/api";
-import { aed, clock, day, minutesBetween, span } from "@/lib/format";
+import { aed, clock, day, minutesBetween, modelName, span } from "@/lib/format";
 import { OperationContext, useOperation, usePolledOperation, useSession } from "@/lib/use-operation";
 import { Button, LinkButton } from "./ui";
+import { Welcome } from "./welcome";
 
 /** Loads the operation for the signed-in person and handles every state that is not "ready". */
 export function Screen({ role, operationId, children }: { role: string; operationId?: string; children: ReactNode }) {
@@ -60,7 +61,10 @@ export function Screen({ role, operationId, children }: { role: string; operatio
           </span>
         </p>
       )}
-      <main className={`${WIDTH} py-8`}>{children}</main>
+      <main className={`${WIDTH} py-8`}>
+        <Welcome />
+        {children}
+      </main>
     </OperationContext>
   );
 }
@@ -128,7 +132,7 @@ function Header({ snap }: { snap: Snapshot }) {
               : "Live operation"}
           </span>
           <span>
-            {system.llm_mode === "live" ? `New messages read by ${system.llm_model}` : "New messages read by fixed rules, no model"}
+            {system.llm_mode === "live" ? `Messages read by ${modelName(system.llm_model)}` : "Messages read by fixed rules, no model"}
           </span>
           <span role="status" className="flex items-center gap-2 text-white lg:ml-auto">
             <span aria-hidden className={`size-2 rounded-full ${!system.worker_alive ? "bg-bad-on-sign" : op.state === "ACTIVE" ? "bg-good-on-sign" : "bg-sign-soft"}`} />

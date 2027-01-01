@@ -18,7 +18,8 @@ export type Persona = Schemas["Persona"];
 export type Example = Schemas["Example"];
 export type Ack = Schemas["Ack"];
 
-export type Session = Schemas["SessionView"] & { operation_id: string };
+/** `joined` is set for someone who came in by scanning a code. */
+export type Session = Schemas["SessionView"] & { operation_id: string; joined?: boolean };
 
 export class ApiError extends Error {
   constructor(
@@ -31,13 +32,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Browsers only offer randomUUID on https and localhost, and a demo may run on a plain address in a local network. */
+export function newKey(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** One request. Writes carry a key, so sending the same one twice cannot act twice. */
 export async function call<T>(token: string | null, path: string, body?: unknown, key?: string): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) {
     headers["content-type"] = "application/json";
-    headers["idempotency-key"] = key ?? crypto.randomUUID();
+    headers["idempotency-key"] = key ?? newKey();
   }
   let answer: Response;
   try {

@@ -8,6 +8,7 @@ import { call, enterLink, type ApiError, type Persona, type Snapshot } from "@/l
 import { clock, word } from "@/lib/format";
 import { cancelSteps, cancelToShow, openSteps, type Step } from "@/lib/script";
 import { useOperation, useWrite } from "@/lib/use-operation";
+import { JoinByPhone } from "./join";
 import { Button, Card, Disclosure, ICON, linkStyle, Problem, Section } from "./ui";
 
 export function usePeople(): Persona[] {
@@ -71,6 +72,9 @@ export function DemoDock() {
             </ul>
           </Disclosure>
         )}
+        <div className="mt-4">
+          <JoinByPhone people={people} />
+        </div>
         {path !== "/demo" && (
           <p className="mt-3">
             <Link href="/demo" className={`${linkStyle} inline-flex min-h-11 items-center md:min-h-8`}>

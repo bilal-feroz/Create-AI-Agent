@@ -14,7 +14,7 @@ export default function Page() {
     const query = new URLSearchParams(location.search);
     signIn(query.get("op") ?? "", query.get("as") ?? "")
       .then((session) => {
-        sessions.save(session);
+        sessions.save({ ...session, joined: query.has("joined") });
         router.replace(homeOf(session.persona.role, session.operation_id));
       })
       .catch(setError);
