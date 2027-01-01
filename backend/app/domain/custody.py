@@ -76,7 +76,7 @@ def attest_pickup(
     if role in signed and signed[role].quantity == quantity:
         return shipment
     if shipment.state != ShipmentState.READY_FOR_PICKUP:
-        raise Conflict("PICKUP_CLOSED", f"This shipment is {shipment.state}", state=shipment.state)
+        raise Conflict("PICKUP_CLOSED", "This load cannot be collected any more", state=shipment.state)
     if role in signed:
         raise Conflict("ALREADY_ATTESTED", "You already confirmed this pickup")
     if ctx.op.state != OperationState.ACTIVE:
@@ -140,7 +140,9 @@ def attest_delivery(
     if role in signed and signed[role].quantity == quantity and signed[role].condition == condition:
         return shipment
     if shipment.state not in (ShipmentState.IN_CUSTODY, ShipmentState.DELIVERED_PENDING_RECEIPT):
-        raise Conflict("DELIVERY_CLOSED", f"This shipment is {shipment.state}", state=shipment.state)
+        early = shipment.state == ShipmentState.READY_FOR_PICKUP
+        why = "Nobody has collected this load yet" if early else "This delivery is already closed"
+        raise Conflict("DELIVERY_CLOSED", why, state=shipment.state)
     if role in signed:
         raise Conflict("ALREADY_ATTESTED", "You already confirmed this delivery")
     _check_identity(ctx, shipment, offer, "delivery", code, lot_code)

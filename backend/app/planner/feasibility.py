@@ -71,7 +71,8 @@ def check_lot(lot: LotSnap, policy: PolicySnap) -> list[Finding]:
 def check_match(lot: LotSnap, demand: DemandSnap) -> list[Finding]:
     """Does the item itself meet the recipient's requirement?"""
     if not demand.verified or demand.remaining <= 0:
-        return [Finding(Reason.NO_VERIFIED_DEMAND, "No open confirmed need", demand.remaining, 1)]
+        why = "They already have what they need" if demand.verified else "No longer an open, confirmed need"
+        return [Finding(Reason.NO_VERIFIED_DEMAND, why, demand.remaining, 1)]
     if lot.category != demand.category:
         return [Finding(Reason.TYPE_MISMATCH, "Different item type", lot.category, demand.category)]
     out: list[Finding] = []
