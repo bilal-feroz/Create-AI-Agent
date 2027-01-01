@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * Readyz
-         * @description Database reachable and migrated, plus whether the worker is alive.
+         * @description Database reachable and migrated, and the worker alive. Without a worker this answers 503.
          */
         get: operations["readyz"];
         put?: never;
