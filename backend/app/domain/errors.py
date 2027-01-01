@@ -33,3 +33,7 @@ class NotFound(DomainError):
 
 class Unauthenticated(DomainError):
     status = 401
+
+
+class TooMany(DomainError):
+    status = 429
