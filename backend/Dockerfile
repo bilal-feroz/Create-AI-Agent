@@ -13,4 +13,5 @@ COPY . .
 RUN useradd --create-home app && mkdir -p benchmark-output && chown app benchmark-output
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# Hosts that choose the port themselves set PORT.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

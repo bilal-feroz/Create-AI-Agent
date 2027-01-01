@@ -13,4 +13,5 @@ COPY --from=build /srv/.next/standalone ./
 COPY --from=build /srv/.next/static ./.next/static
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+# HOSTNAME is set again here because some hosts put the name of the machine in it.
+CMD ["sh", "-c", "HOSTNAME=0.0.0.0 exec node server.js"]
