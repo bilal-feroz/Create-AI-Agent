@@ -101,6 +101,42 @@
     }
    }
   },
+  "/demo/examples": {
+   "get": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Examples",
+    "description": "Made-up messages to try the reading with.",
+    "operationId": "examples",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Example"
+         },
+         "type": "array",
+         "title": "Response Examples"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/demo/operations/{operation_id}/personas": {
    "get": {
     "tags": [
@@ -3783,6 +3819,42 @@
      "note"
     ],
     "title": "EvidenceView"
+   },
+   "Example": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "lot",
+       "demand"
+      ],
+      "title": "Kind"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ar"
+      ],
+      "title": "Language"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "language",
+     "title",
+     "text"
+    ],
+    "title": "Example"
    },
    "FieldReading": {
     "properties": {

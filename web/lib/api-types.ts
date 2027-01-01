@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demo/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Examples
+         * @description Made-up messages to try the reading with.
+         */
+        get: operations["examples"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demo/operations/{operation_id}/personas": {
         parameters: {
             query?: never;
@@ -1140,6 +1160,23 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** Example */
+        Example: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lot" | "demand";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ar";
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
         /** FieldReading */
         FieldReading: {
             /** Value */
@@ -2175,6 +2212,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoOperation"];
+                };
+            };
+            /** @description Refused, with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    examples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Example"][];
                 };
             };
             /** @description Refused, with a stable code */

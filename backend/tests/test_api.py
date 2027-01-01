@@ -16,6 +16,7 @@ from app.persistence.models import MaterialLot, Offer
 PUBLIC = {
     "/healthz",
     "/readyz",
+    "/demo/examples",
     "/demo/operations",
     "/demo/operations/{operation_id}/personas",
     "/auth/demo-login",

@@ -10,11 +10,14 @@ from sqlalchemy import select
 
 from app.api import tokens
 from app.api.access import Ack, CurrentUser, demo_only, read, write
+from app.api.limits import once_more
+from app.config import get_settings
 from app.domain import operations, schedule
 from app.domain.context import Ctx
 from app.domain.enums import Role
 from app.domain.errors import Forbidden, Invalid, NotFound
 from app.fixtures import seed
+from app.fixtures.examples import EXAMPLES, Example
 from app.persistence.db import unit_of_work
 from app.persistence.models import Membership, Operation, User
 
@@ -66,10 +69,18 @@ def _synthetic(session, operation_id: uuid.UUID) -> Operation:
 
 
 @router.post("/demo/operations", status_code=201)
-def new_demo() -> DemoOperation:
+def new_demo(request: Request) -> DemoOperation:
     """A fresh private copy of the synthetic scenario. Copies are deleted after a day."""
+    busy = "Many demos were opened from your network in the last hour. Please try again later."
+    once_more(request, "demo", get_settings().demos_per_visitor, busy)
     with unit_of_work() as s:
         return DemoOperation(operation_id=seed.new_copy(s))
+
+
+@router.get("/demo/examples")
+def examples() -> list[Example]:
+    """Made-up messages to try the reading with."""
+    return [example for example, _ in EXAMPLES]
 
 
 @router.get("/demo/operations/{operation_id}/personas")
