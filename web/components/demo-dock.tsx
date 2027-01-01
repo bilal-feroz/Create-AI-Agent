@@ -1,6 +1,8 @@
 "use client";
 
 import { CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { call, enterLink, type ApiError, type Persona, type Snapshot } from "@/lib/api";
 import { clock, word } from "@/lib/format";
@@ -25,6 +27,7 @@ export function DemoDock() {
   const show = steps.length === 0 ? cancelToShow(snap, people) : undefined;
   const cancels = cancelSteps(snap, people).filter((s) => s.id !== show?.id);
   const { run, busy, log } = useSteps();
+  const path = usePathname();
   const moveClock = steps.length === 0 && !show;
   return (
     <Section title="Demo controls" note="Only in the synthetic scenario">
@@ -67,6 +70,13 @@ export function DemoDock() {
               ))}
             </ul>
           </Disclosure>
+        )}
+        {path !== "/demo" && (
+          <p className="mt-3">
+            <Link href="/demo" className={`${linkStyle} inline-flex min-h-11 items-center md:min-h-8`}>
+              Everyone&apos;s pages, and start over
+            </Link>
+          </p>
         )}
       </Card>
     </Section>

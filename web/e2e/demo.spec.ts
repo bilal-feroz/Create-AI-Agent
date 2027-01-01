@@ -19,6 +19,9 @@ test("the demo controls lead from the start to the recovery", async ({ browser }
   await expect(boss.getByRole("region", { name: "Where the material is" })).toContainText("AED 25 more");
   await expect(dock).toContainText("Move the clock to the next event");
   await expect(dock.getByRole("button", { name: /^Make Recipient/ })).toHaveCount(0);
+
+  await dock.getByRole("link", { name: "Everyone's pages, and start over" }).click();
+  await expect(boss.getByRole("button", { name: "Reset this scenario" })).toBeVisible();
 });
 
 test("the cancellation is not offered when it is too late to recover", async ({ browser }) => {
