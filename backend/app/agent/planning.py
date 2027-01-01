@@ -12,7 +12,7 @@ from app.domain.context import Ctx, active_policy, operation_now
 from app.domain.enums import CaseType, LotState, OperationState, TaskState, TaskType
 from app.domain.reasons import Reason
 from app.persistence.models import MaterialLot, Operation, OutboxTask, PlanEdge, PlanRun
-from app.planner.candidates import feasible_edges, generate, reject_counts
+from app.planner.candidates import closest, feasible_edges, generate, reject_counts
 from app.planner.feasibility import aed
 from app.planner.solver import solve_exact
 from app.planner.types import Candidate, PlanResult, Snapshot
@@ -130,29 +130,21 @@ def _escalate(ctx: Ctx, planned: Planned) -> None:
         .order_by(MaterialLot.code)
     )
     for lot in lots:
-        mine = [c for c in planned.candidates if c.lot_code == lot.code]
-        near = [c for c in mine if all(f.code != Reason.TYPE_MISMATCH for f in c.findings)]
-        closest = min(near, key=_distance, default=None)
-        if closest is None:
+        near = closest(planned.candidates, str(lot.id))
+        if near is None:
             why, codes = "nobody here needs this item type", [Reason.TYPE_MISMATCH]
-        elif closest.feasible:
-            why, codes = _why_not(closest, planned.result), [Reason.NO_FEASIBLE_ALTERNATIVE]
+        elif near.feasible:
+            why, codes = _why_not(near, planned.result), [Reason.NO_FEASIBLE_ALTERNATIVE]
         else:
-            who = f"need {closest.demand_code}: " if closest.demand_code else ""
-            why = who + "; ".join(f.message for f in closest.findings)
-            codes = [f.code for f in closest.findings]
+            who = f"need {near.demand_code}: " if near.demand_code else ""
+            why = who + "; ".join(f.message for f in near.findings)
+            codes = [f.code for f in near.findings]
         cases.open_case(
             ctx, CaseType.NO_FEASIBLE_ALTERNATIVE, lot, lot_id=lot.id,
             summary=f"No safe option for lot {lot.code}. Closest: {why}",
             suggestion="Add a matching need or vehicle, or plan another outcome before the deadline",
             reasons=[str(x) for x in codes], due_at=ctx.op.clearance_deadline, urgency="medium",
         )  # fmt: skip
-
-
-def _distance(candidate: Candidate) -> tuple[bool, int]:
-    """An open need that does not fit tells a person more than one that no longer exists."""
-    closed = any(f.code == Reason.NO_VERIFIED_DEMAND for f in candidate.findings)
-    return closed, len(candidate.findings)
 
 
 def _coalesce(ctx: Ctx) -> None:

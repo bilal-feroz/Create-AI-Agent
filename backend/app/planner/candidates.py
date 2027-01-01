@@ -61,6 +61,18 @@ def generate(snapshot: Snapshot) -> list[Candidate]:
     return out
 
 
+def closest(candidates: list[Candidate], lot_id: str) -> Candidate | None:
+    """The trip that came nearest to working. An open need says more than one that no longer exists."""
+    near = [
+        c for c in candidates if c.lot_id == lot_id and all(f.code != Reason.TYPE_MISMATCH for f in c.findings)
+    ]
+
+    def distance(c: Candidate) -> tuple[bool, int]:
+        return any(f.code == Reason.NO_VERIFIED_DEMAND for f in c.findings), len(c.findings)
+
+    return min(near, key=distance, default=None)
+
+
 def feasible_edges(candidates: list[Candidate]) -> list[Edge]:
     return sorted((c.edge for c in candidates if c.edge), key=lambda e: e.key)
 

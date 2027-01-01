@@ -31,7 +31,14 @@ from app.planner.types import (
     Snapshot,
 )
 
-PLANNABLE = (LotState.REVIEW_REQUIRED, LotState.EXCLUDED, LotState.ELIGIBLE_AVAILABLE)
+# Lots still at the venue. The planner leaves a lot alone while a trip holds it.
+ON_THE_FLOOR = (
+    LotState.REVIEW_REQUIRED,
+    LotState.EXCLUDED,
+    LotState.ELIGIBLE_AVAILABLE,
+    LotState.HELD,
+    LotState.RESERVED,
+)
 
 
 def policy_snap(p: OperationPolicy) -> PolicySnap:
@@ -151,7 +158,9 @@ def build_snapshot(
             locked.append(
                 LockedUse(
                     lot_id=str(hold.lot_id),
+                    demand_id=str(hold.demand_id),
                     slot_id=str(hold.slot_id),
+                    quantity=hold.quantity,
                     vehicle=slot.vehicle.code,
                     block_start=local(hold.block_start),
                     block_end=local(hold.block_end),
@@ -175,9 +184,7 @@ def build_snapshot(
             Acceptance.role.in_(("recipient", "reviewer")),
         )
     )
-    lots = [x for x in rows(MaterialLot) if x.state in PLANNABLE]
-    if without_offer is not None:
-        lots = [*lots, session.get(MaterialLot, without_offer.lot_id)]
+    lots = [x for x in rows(MaterialLot) if x.state in ON_THE_FLOOR]
 
     def given_back(demand: Demand) -> int:
         same = without_offer is not None and demand.id == without_offer.demand_id

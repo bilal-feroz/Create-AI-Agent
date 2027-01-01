@@ -17,7 +17,7 @@ from app.fixtures.snapshots import canonical_snapshot, contention_snapshot, rand
 from app.planner.candidates import feasible_edges, generate, reject_counts
 from app.planner.greedy import solve_greedy
 from app.planner.solver import solve_exact
-from app.planner.types import LockedUse, PlanResult, Snapshot
+from app.planner.types import PlanResult, Snapshot
 from app.planner.validate import violations
 
 SCENARIOS = ("canonical", "contention", "cancellation", "random")
@@ -63,14 +63,8 @@ def cancel_first_recipient(snapshot: Snapshot, plan: PlanResult) -> Snapshot:
             replace(d, remaining=0 if d.id in filled else d.remaining, verified=d.code != "A")
             for d in snapshot.demands
         ),
-        locked=tuple(
-            LockedUse(
-                e.lot_id, e.slot_id, e.vehicle, e.block_start, e.block_end,
-                e.gate, e.pickup_start, e.pickup_end, e.landed_fils,
-            )
-            for e in kept
-        ),
-    )  # fmt: skip
+        locked=tuple(e.locked() for e in kept),
+    )
 
 
 def run_cancellation() -> dict:

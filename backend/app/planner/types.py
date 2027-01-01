@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
 from typing import Any
 
@@ -122,7 +122,9 @@ class LockedUse:
     """Resources already consumed by an active hold, reservation or shipment."""
 
     lot_id: str
+    demand_id: str
     slot_id: str
+    quantity: int
     vehicle: str
     block_start: datetime
     block_end: datetime
@@ -215,6 +217,11 @@ class Edge:
     @property
     def key(self) -> tuple[str, str, str]:
         return (self.lot_code, self.demand_code, self.slot_code)
+
+    def locked(self) -> LockedUse:
+        """The same trip once it is booked."""
+        names = (f.name for f in fields(LockedUse) if f.name != "cost_fils")
+        return LockedUse(cost_fils=self.landed_fils, **{name: getattr(self, name) for name in names})
 
 
 @dataclass(frozen=True, slots=True)

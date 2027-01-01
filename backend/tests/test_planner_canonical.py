@@ -7,7 +7,6 @@ from app.fixtures.canonical import at
 from app.fixtures.snapshots import canonical_snapshot
 from app.planner.candidates import feasible_edges, generate
 from app.planner.solver import OPTIMAL, solve_exact
-from app.planner.types import LockedUse
 from app.planner.validate import violations
 
 
@@ -56,21 +55,7 @@ def test_powered_branded_sign_is_excluded():
 def test_replan_after_cancellation_picks_b_and_leaves_other_work_alone():
     before = canonical_snapshot()
     _, first = plan(before)
-    locked = tuple(
-        LockedUse(
-            e.lot_id,
-            e.slot_id,
-            e.vehicle,
-            e.block_start,
-            e.block_end,
-            e.gate,
-            e.pickup_start,
-            e.pickup_end,
-            e.landed_fils,
-        )
-        for e in first.edges
-        if e.lot_code != "P"
-    )
+    locked = tuple(e.locked() for e in first.edges if e.lot_code != "P")
     filled = {e.demand_id for e in first.edges if e.lot_code != "P"}
     after = replace(
         before,

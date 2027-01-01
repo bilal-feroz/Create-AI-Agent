@@ -120,6 +120,11 @@ def travel_minutes(snapshot: Snapshot, gate: str, destination: str) -> int | Non
     return next((r.minutes for r in snapshot.routes if r.gate == gate and r.destination == destination), None)
 
 
+def last_call(policy: PolicySnap, lot: LotSnap, slot: SlotSnap) -> datetime:
+    """After this moment nobody can answer an offer for this trip any more."""
+    return min(slot.loading_start - minutes(policy.min_notice_minutes), slot.quote_expires_at, lot.available_until)
+
+
 def _check_capacity(lot: LotSnap, slot: SlotSnap) -> list[Finding]:
     out = []
     for code, label, unit, measured, limit in (
@@ -215,12 +220,7 @@ def check_trip(
             )
         )
 
-    expires_at = min(
-        now + minutes(policy.offer_ttl_minutes),
-        start - minutes(policy.min_notice_minutes),
-        slot.quote_expires_at,
-        lot.available_until,
-    )
+    expires_at = min(now + minutes(policy.offer_ttl_minutes), last_call(policy, lot, slot))
     if expires_at - now < minutes(policy.min_decision_minutes):
         out.append(
             Finding(
