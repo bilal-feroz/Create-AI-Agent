@@ -52,6 +52,9 @@ services:
         value: auto
       - key: LLM_API_KEY
         sync: false
+      # People in one office or hall share an address, so they count as one visitor.
+      - key: LLM_READINGS_PER_VISITOR
+        value: "60"
 
   - type: worker
     name: aftershow-worker
