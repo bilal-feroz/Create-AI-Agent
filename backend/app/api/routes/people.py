@@ -12,10 +12,10 @@ from app.api.access import Ack, CurrentUser, answered_before, operation_of, read
 from app.api.limits import once_more
 from app.api.views import SnapshotBuilder
 from app.config import get_settings
-from app.domain import inbox, intake, proposals, resolution
+from app.domain import asks, inbox, intake, proposals, resolution
 from app.domain.errors import TooMany
 from app.domain.facts import Text
-from app.persistence.models import ExceptionCase, Message, Proposal
+from app.persistence.models import Ask, ExceptionCase, Message, Proposal
 
 router = APIRouter(tags=["people"])
 
@@ -23,6 +23,11 @@ router = APIRouter(tags=["people"])
 class ReplyInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class AnswerInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    yes: bool
 
 
 class ResolveInput(BaseModel):
@@ -86,6 +91,16 @@ def dismiss(proposal_id: uuid.UUID, request: Request, who: CurrentUser) -> Ack:
         return proposals.dismiss(ctx, intake.fetch(ctx, Proposal, proposal_id, "proposal"))
 
     return write(request, who, operation_of(Proposal, proposal_id, "proposal"), None, action)
+
+
+@router.post("/asks/{ask_id}/answer")
+def answer(ask_id: uuid.UUID, body: AnswerInput, request: Request, who: CurrentUser) -> Ack:
+    """Yes or no to one small change the agent asks for. A yes is not a booking: a full offer follows."""
+
+    def action(ctx):
+        return asks.answer(ctx, intake.fetch(ctx, Ask, ask_id, "question"), body.yes)
+
+    return write(request, who, operation_of(Ask, ask_id, "question"), body, action)
 
 
 @router.get("/operations/{operation_id}/exceptions")

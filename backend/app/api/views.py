@@ -10,11 +10,12 @@ from app.agent.snapshot import build_snapshot
 from app.api import schemas as v
 from app.api.access import View
 from app.config import get_settings
-from app.domain import metrics, schedule
+from app.domain import asks, changes, metrics, schedule
 from app.domain.codes import handover_code
-from app.domain.context import active_policy, operation_now
+from app.domain.context import operation_now
 from app.domain.enums import (
     ACTIVE_HOLDS,
+    AskState,
     LotState,
     OfferState,
     OperationState,
@@ -98,7 +99,9 @@ class SnapshotBuilder:
         for e in rows(m.Evidence, m.Evidence.recorded_at):
             self.evidence.setdefault(e.shipment_id, []).append(e)
         self.latest: dict[uuid.UUID, m.Offer] = {o.lot_id: o for o in self.offers.values()}
-        self.policy = active_policy(self.s, self.op.id)
+        self.asks = rows(m.Ask, m.Ask.created_at, func.length(m.Ask.code), m.Ask.code)
+        self.ctx = view.ctx()
+        self.policy = self.ctx.policy
 
     def name(self, user_id: uuid.UUID | None) -> str | None:
         user = self.members.get(user_id)
@@ -141,6 +144,9 @@ class SnapshotBuilder:
         if lot.state in (LotState.PICKED_UP, LotState.DELIVERED_RECEIPT_PENDING):
             sides = [r for r in ("carrier", "recipient") if ("delivery", r) not in done]
             return f"Delivery to be confirmed by {' and '.join(sides)}"
+        asked = next((a for a in self.asks if a.lot_id == lot.id and a.state == AskState.OPEN), None)
+        if asked and lot.state == LotState.ELIGIBLE_AVAILABLE:
+            return f"Waiting for {self.orgs.get(asked.org_id, asked.role)} to answer a question"
         return {
             LotState.DRAFT: "Supplier has to review and confirm the facts",
             LotState.REVIEW_REQUIRED: "Supplier has to add missing facts",
@@ -245,7 +251,7 @@ class SnapshotBuilder:
         if not self.oversees or self.op.state != OperationState.ACTIVE:
             return []
         snapshot = build_snapshot(self.s, self.op, self.policy, self.now)
-        return [self._backup(b) for b in backup.find_all(snapshot)]
+        return [self._backup(b) for b in backup.find_all(snapshot, asks.so_far(self.s, self.op.id).answered)]
 
     def _backup(self, found: backup.Backup) -> v.BackupView:
         offer, edge = self.latest[uuid.UUID(found.lot_id)], found.edge
@@ -253,7 +259,7 @@ class SnapshotBuilder:
             return v.BackupView(
                 offer_id=offer.id, failure=found.failure, found=False, need=None, destination=None, vehicle=None,
                 pickup_start=None, landed_cost_fils=None, cost_change_fils=None, needs_review=False,
-                usable_until=None, obstacle=self._obstacle(found),
+                usable_until=None, obstacle=self._obstacle(found), would_ask=self._would_ask(found),
             )  # fmt: skip
         return v.BackupView(
             offer_id=offer.id,
@@ -268,7 +274,20 @@ class SnapshotBuilder:
             needs_review=edge.needs_review,
             usable_until=found.usable_until,
             obstacle=None,
+            would_ask=None,
         )
+
+    def _would_ask(self, found: backup.Backup) -> str | None:
+        if (gap := found.gap) is None:
+            return None
+        rows, id_ = {
+            Role.SUPPLIER: (self.lots, gap.lot_id),
+            Role.RECIPIENT: (self.demands, gap.demand_id),
+            Role.CARRIER: (self.slots, gap.slot_id),
+        }[gap.role]
+        row = rows[uuid.UUID(id_)]
+        change = changes.record(self.ctx, gap.field, getattr(row, gap.field), gap.value)
+        return f"{self.orgs.get(uuid.UUID(gap.org_id), gap.role)}: {changes.in_words([change])}"
 
     def _obstacle(self, found: backup.Backup) -> str:
         near = found.nearest
@@ -330,6 +349,32 @@ class SnapshotBuilder:
     def _evidence_fields(e: m.Evidence) -> dict:
         names = ("step", "role", "quantity", "condition", "intended_use", "procurement_reference", "note")
         return {k: getattr(e, k) for k in names}
+
+    def ask(self, a: m.Ask) -> v.AskView:
+        lot, mine = self.lots[a.lot_id], (a.org_id, a.role) == (self.org, self.role)
+        waiting = a.state == AskState.OPEN and self.now < a.expires_at
+        same = (
+            "id",
+            "code",
+            "lot_id",
+            "mass_g",
+            "role",
+            "state",
+            "changes",
+            "question",
+            "expires_at",
+            "created_at",
+        )
+        return v.AskView(
+            **{k: getattr(a, k) for k in same},
+            lot=lot.code,
+            item=lot.title,
+            to=self.orgs.get(a.org_id, a.role),
+            obstacle=a.obstacle if self.oversees else None,
+            destination=self.demands[a.demand_id].location if self.oversees else None,
+            decided_at=a.decided_at,
+            can_answer=mine and waiting and self.op.state == OperationState.ACTIVE,
+        )
 
     def cases(self) -> list[v.CaseView]:
         if not self.oversees:
@@ -418,6 +463,7 @@ class SnapshotBuilder:
             shipments=[
                 self.shipment(x) for x in self.shipments.values() if self.mine_offer(self.offers[x.offer_id])
             ],
+            asks=[self.ask(a) for a in self.asks if self.oversees or (a.org_id, a.role) == (self.org, self.role)],
             cases=self.cases(),
             messages=self.messages(),
             metrics=metrics.compute(self.s, self.op, self.now) if self.oversees else None,

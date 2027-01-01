@@ -2774,6 +2774,76 @@
     }
    }
   },
+  "/asks/{ask_id}/answer": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Answer",
+    "description": "Yes or no to one small change the agent asks for. A yes is not a booking: a full offer follows.",
+    "operationId": "answer",
+    "parameters": [
+     {
+      "name": "ask_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Ask Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ack"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused, with a stable code",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/operations/{operation_id}/exceptions": {
    "get": {
     "tags": [
@@ -2969,6 +3039,20 @@
     ],
     "title": "Alive"
    },
+   "AnswerInput": {
+    "properties": {
+     "yes": {
+      "type": "boolean",
+      "title": "Yes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "yes"
+    ],
+    "title": "AnswerInput"
+   },
    "ApprovalView": {
     "properties": {
      "role": {
@@ -3030,6 +3114,129 @@
      "reason"
     ],
     "title": "ApprovalView"
+   },
+   "AskView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "lot_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Lot Id"
+     },
+     "lot": {
+      "type": "string",
+      "title": "Lot"
+     },
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "mass_g": {
+      "type": "integer",
+      "title": "Mass G"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "to": {
+      "type": "string",
+      "title": "To"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeView"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question"
+     },
+     "obstacle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Obstacle"
+     },
+     "destination": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Destination"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "can_answer": {
+      "type": "boolean",
+      "title": "Can Answer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "lot_id",
+     "lot",
+     "item",
+     "mass_g",
+     "role",
+     "to",
+     "state",
+     "changes",
+     "question",
+     "obstacle",
+     "destination",
+     "expires_at",
+     "created_at",
+     "decided_at",
+     "can_answer"
+    ],
+    "title": "AskView",
+    "description": "One small change the agent asks one person for, because without it a lot has nowhere to go."
    },
    "BackupView": {
     "properties": {
@@ -3139,6 +3346,17 @@
        }
       ],
       "title": "Obstacle"
+     },
+     "would_ask": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Would Ask"
      }
     },
     "type": "object",
@@ -3154,7 +3372,8 @@
      "cost_change_fils",
      "needs_review",
      "usable_until",
-     "obstacle"
+     "obstacle",
+     "would_ask"
     ],
     "title": "BackupView",
     "description": "What the agent would do if the buyer or the vehicle of a trip dropped out now."
@@ -7182,6 +7401,13 @@
       "type": "array",
       "title": "Shipments"
      },
+     "asks": {
+      "items": {
+       "$ref": "#/components/schemas/AskView"
+      },
+      "type": "array",
+      "title": "Asks"
+     },
      "cases": {
       "items": {
        "$ref": "#/components/schemas/CaseView"
@@ -7220,6 +7446,7 @@
      "offers",
      "backups",
      "shipments",
+     "asks",
      "cases",
      "messages",
      "metrics"

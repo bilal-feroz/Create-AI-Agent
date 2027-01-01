@@ -10,6 +10,7 @@ from enum import StrEnum
 from app.domain.reasons import Reason
 from app.planner.candidates import closest, feasible_edges, generate
 from app.planner.feasibility import last_call, latest_egress, minutes
+from app.planner.gap import Already, Gap, smallest
 from app.planner.solver import solve_exact
 from app.planner.types import Candidate, Edge, LockedUse, Snapshot
 
@@ -29,6 +30,8 @@ class Backup:
     usable_until: datetime | None = None
     # The nearest other trip and why it does not work. None when there is no other buyer or vehicle at all.
     nearest: Candidate | None = None
+    # What the agent would ask someone for, if that would save the trip.
+    gap: Gap | None = None
 
 
 def after(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Snapshot:
@@ -46,7 +49,7 @@ def after(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Snapshot:
     return replace(snapshot, demands=demands, slots=slots, locked=locked)
 
 
-def find(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Backup:
+def find(snapshot: Snapshot, trip: LockedUse, failure: Failure, already: Already = ()) -> Backup:
     broken = after(snapshot, trip, failure)
     candidates = generate(broken)
     plan = solve_exact(broken, feasible_edges(candidates), time_limit_s=0.2)
@@ -55,7 +58,8 @@ def find(snapshot: Snapshot, trip: LockedUse, failure: Failure) -> Backup:
         open_ = [c for c in candidates if all(f.code != Reason.NO_VERIFIED_DEMAND for f in c.findings)]
         runs = {s.id for s in broken.slots if s.confirmed}
         others = [c for c in open_ if failure == Failure.BUYER or c.slot_id in runs]
-        return Backup(trip.lot_id, failure, None, nearest=closest(others, trip.lot_id))
+        small = smallest(broken, candidates, plan, trip.lot_id, already=already)
+        return Backup(trip.lot_id, failure, None, None, closest(others, trip.lot_id), small and small[0])
     lot = next(x for x in broken.lots if x.id == edge.lot_id)
     slot = next(x for x in broken.slots if x.id == edge.slot_id)
     until = last_call(broken.policy, lot, slot) - minutes(broken.policy.min_decision_minutes)
@@ -78,9 +82,12 @@ def with_deadline(snapshot: Snapshot, deadline: datetime) -> tuple[list[LockedUs
     return [u for u in moved.locked if u.lot_id in here], {u.lot_id: edges.get(u.lot_id) for u in late}
 
 
-def find_all(snapshot: Snapshot) -> list[Backup]:
+def find_all(snapshot: Snapshot, already: Already = ()) -> list[Backup]:
     """For every trip that has not left yet, and for each side that could drop out."""
     here = {x.id for x in snapshot.lots}
     return [
-        find(snapshot, trip, failure) for trip in snapshot.locked if trip.lot_id in here for failure in Failure
+        find(snapshot, trip, failure, already)
+        for trip in snapshot.locked
+        if trip.lot_id in here
+        for failure in Failure
     ]

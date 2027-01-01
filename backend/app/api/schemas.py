@@ -248,6 +248,8 @@ class BackupView(BaseModel):
     needs_review: bool
     usable_until: datetime | None
     obstacle: str | None
+    # What the agent would ask someone for first, if that would save the trip.
+    would_ask: str | None
 
 
 class DeadlineTrip(BaseModel):
@@ -303,6 +305,36 @@ class ShipmentView(BaseModel):
     next_step_from: datetime | None
 
 
+class ChangeView(BaseModel):
+    label: str
+    before: str
+    after: str
+
+
+class AskView(BaseModel):
+    """One small change the agent asks one person for, because without it a lot has nowhere to go."""
+
+    id: uuid.UUID
+    code: str
+    lot_id: uuid.UUID
+    lot: str
+    item: str
+    mass_g: int
+    role: str
+    # The organisation that is asked.
+    to: str
+    state: str
+    changes: list[ChangeView]
+    question: str
+    # Only for the people who run the evening: what is in the way, and where the lot would go.
+    obstacle: str | None
+    destination: str | None
+    expires_at: datetime
+    created_at: datetime
+    decided_at: datetime | None
+    can_answer: bool
+
+
 class CaseView(BaseModel):
     id: uuid.UUID
     type: str
@@ -319,12 +351,6 @@ class CaseView(BaseModel):
     resolved_at: datetime | None
     resolution: str | None
     needs_disposition: bool
-
-
-class ChangeView(BaseModel):
-    label: str
-    before: str
-    after: str
 
 
 class ProposalView(BaseModel):
@@ -367,6 +393,7 @@ class Snapshot(BaseModel):
     offers: list[OfferView]
     backups: list[BackupView]
     shipments: list[ShipmentView]
+    asks: list[AskView]
     cases: list[CaseView]
     messages: list[MessageView]
     metrics: Metrics | None
