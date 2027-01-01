@@ -62,7 +62,7 @@ class ClaudeProvider:
         self.input_tokens = self.output_tokens = 0
         self._model = settings.llm_model
         self._client = anthropic.Anthropic(
-            api_key=settings.llm_api_key or None, timeout=settings.llm_timeout_seconds, max_retries=1
+            api_key=settings.llm_api_key, timeout=settings.llm_timeout_seconds, max_retries=1
         )
 
     def read(self, system: str, prompt: str) -> ModelReading:

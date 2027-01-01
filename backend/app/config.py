@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-secret-change-me"
@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     app_mode: Literal["demo", "pilot"] = "demo"
     clock_mode: Literal["simulated", "real"] = "simulated"
 
-    llm_mode: Literal["fixture", "live"] = "fixture"
+    # auto means live when there is a key and fixture when there is none.
+    llm_mode: Literal["auto", "fixture", "live"] = "fixture"
     llm_provider: Literal["anthropic"] = "anthropic"
     llm_model: str = "claude-opus-5-6"
     llm_api_key: str = ""
@@ -41,6 +42,21 @@ class Settings(BaseSettings):
     @property
     def origins(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def name_our_driver(cls, url: str) -> str:
+        """Hosts hand out postgres:// or postgresql:// addresses. We always connect with psycopg."""
+        scheme, _, rest = url.partition("://")
+        return f"postgresql+psycopg://{rest}" if scheme in ("postgres", "postgresql") else url
+
+    @model_validator(mode="after")
+    def settle_llm_mode(self) -> "Settings":
+        if self.llm_mode == "auto":
+            self.llm_mode = "live" if self.llm_api_key else "fixture"
+        if self.llm_mode == "live" and not self.llm_api_key:
+            raise ValueError("LLM_API_KEY must be set when LLM_MODE=live")
+        return self
 
     @model_validator(mode="after")
     def refuse_unsafe_settings(self) -> "Settings":

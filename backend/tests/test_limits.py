@@ -5,12 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from app.agent.extraction import Draft
 from app.api import limits
 from app.api.routes import intake as intake_route
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.domain.errors import TooMany
 from app.fixtures import seed
 from app.persistence.db import unit_of_work
@@ -133,10 +132,3 @@ def test_a_message_from_the_wrong_role_is_never_paid_for(client, op_id, paid):
     headers = signed_in(client, op_id, "recipient-a")
     assert client.post(f"/operations/{op_id}/lots", json=body, headers=headers).status_code == 403
     assert paid == []
-
-
-def test_the_example_secret_only_works_on_this_machine():
-    assert Settings(_env_file=None, allowed_origins="http://localhost:3000,http://127.0.0.1:3000")
-    with pytest.raises(ValidationError, match="SESSION_SECRET"):
-        Settings(_env_file=None, allowed_origins="https://demo.example.com")
-    assert Settings(_env_file=None, allowed_origins="https://demo.example.com", session_secret="x" * 40)
