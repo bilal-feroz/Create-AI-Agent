@@ -15,6 +15,7 @@ const STEPS = [
   ["Accept as the three sides", "The supplier, the recipient and the carrier each have their own page"],
   ["Make Recipient A cancel", "Before you move the clock. The agent finds another recipient for the same panels."],
   ["Move the clock and confirm", "Only confirmed pickups and deliveries count as reused"],
+  ["Write a message yourself", "Open Supplier B's page, add a lot from an example, and see which words each fact came from"],
 ] as const;
 
 export default function Page() {
@@ -83,7 +84,7 @@ export default function Page() {
           <h2 className="font-sign text-[36px] leading-10 font-medium">What to try</h2>
           <p className="mt-3 max-w-[400px] text-soft">
             The scenario is synthetic and the companies are made up. No venue access or transport is really booked. You
-            get your own copy, and it is deleted after a day. The hall picture is generated.
+            get your own copy, and it is deleted about a day later. The hall picture is generated.
           </p>
         </div>
         <ol className="divide-y divide-line border-y border-line">
