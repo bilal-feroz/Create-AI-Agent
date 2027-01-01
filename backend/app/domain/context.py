@@ -1,7 +1,7 @@
 """Everything one action needs: the locked operation, its policy, the clock and who is acting."""
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -41,6 +41,10 @@ class Ctx:
 
     def local(self, value: datetime) -> str:
         return value.astimezone(ZoneInfo(self.op.timezone)).strftime("%H:%M")
+
+    def as_agent(self) -> "Ctx":
+        """For history lines about what the agent did, inside the request of a person."""
+        return replace(self, kind=ActorKind.AGENT, actor=None)
 
     def require_role(self, *roles: Role) -> Actor:
         if self.actor is None or self.actor.role not in roles:

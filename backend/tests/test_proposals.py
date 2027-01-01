@@ -76,7 +76,7 @@ def test_the_agent_asks_back_and_remembers_the_question(demo):
     demo.activate()
     assert demo.write("recipient-a", "P", "We can only receive after 20:30") is None
     assert "20:30 instead of 19:35" in demo.last_answer("recipient-a")
-    assert "both the start and the end" in demo.last_answer("recipient-a")
+    assert "Receive until is still 20:10. What should that be instead?" in demo.last_answer("recipient-a")
     suggestion = demo.write("recipient-a", "P", "until 21:00")
     assert {c["label"]: c["after"] for c in suggestion.changes} == {
         "Receive from": "20:30",

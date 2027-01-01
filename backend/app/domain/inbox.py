@@ -73,7 +73,7 @@ def reply(ctx: Ctx, message: Message, text: str, read: Understanding) -> Message
     answer = messages.send(ctx, "reply_info", ctx.actor.org_id, offer, reply_to=written.id, text=response.text)
     ctx.session.flush()
     waits = f". Waiting for {ctx.actor.name} to confirm" if response.kind else ""
-    agent = proposals.as_agent(ctx)
+    agent = ctx.as_agent()
     agent.emit(
         "REPLY_UNDERSTOOD", answer, f"{ctx.actor.name} {response.note}{waits}",
         lot_id=lot_id, intent=read.intent, reader=read.reader,

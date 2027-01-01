@@ -4,7 +4,7 @@ Every sentence here is put together from stored records. The model never writes 
 """
 
 import uuid
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -17,7 +17,6 @@ from app.agent.whatif import Outlook, try_out
 from app.domain import cases, intake, messages, offers
 from app.domain.context import Ctx
 from app.domain.enums import (
-    ActorKind,
     CaseType,
     Decision,
     OfferState,
@@ -233,11 +232,14 @@ def _change(ctx: Ctx, offer: Offer, at: Situation, read: Understanding) -> Respo
     try:
         _with(row, values)
     except ValidationError:
-        fix = "Please write both the start and the end."
+        fix, others = "Please check them.", [n for n in CHANGEABLE[at.role][:2] if n not in values]
         if at.role == Role.CARRIER:
             fix = f"The vehicle is free from {ctx.local(row.block_start)} to {ctx.local(row.block_end)}."
+        elif len(others) == 1:
+            other = others[0]
+            fix = f"{LABELS[other]} is still {_shown(ctx, other, at.current[other])}. What should that be instead?"
         text = f"{understood} That does not fit with the other times or numbers I have. {fix} {UNCHANGED}"
-        return Response(text, "asks for an impossible change")
+        return Response(text, f"asks for {what}. The agent asked back, because that alone does not add up")
     if at.role == Role.RECIPIENT and (row.reserved_quantity > offer.quantity or row.fulfilled_quantity):
         text = f"{understood} Part of this need is already booked or delivered, so the agent cannot change it."
         return Response(f"{text} The coordinator can see your message.", "asks for a change to a split need")
@@ -375,8 +377,3 @@ def _close(ctx: Ctx, proposal: Proposal, offer: Offer, state: ProposalState, not
     ctx.session.flush()
     if not any(p.kind in (ProposalKind.CANCEL, ProposalKind.CHANGE) for p in _open(ctx, offer)):
         cases.settle(ctx, CaseType.MESSAGE_NEEDS_ACTION, offer.id, note)
-
-
-def as_agent(ctx: Ctx) -> Ctx:
-    """For history lines about what the agent did with a message, inside the writer's request."""
-    return replace(ctx, kind=ActorKind.AGENT, actor=None)
