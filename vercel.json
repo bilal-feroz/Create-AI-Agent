@@ -11,10 +11,7 @@
       "framework": "fastapi",
       "entrypoint": "app.vercel:app",
       "functions": {
-        "app/vercel.py": {
-          "maxDuration": 90,
-          "excludeFiles": "{tests/**,benchmark-output/**}"
-        }
+        "app/vercel.py": { "maxDuration": 90 }
       }
     }
   },

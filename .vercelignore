@@ -1,0 +1,14 @@
+# Only what the site needs goes to Vercel. backend/.env can hold a real key, and Vercel's tool does not skip it by itself.
+/*
+!/backend
+!/web
+!/vercel.json
+.env
+.env.*
+/backend/tests
+benchmark-output
+test-results
+playwright-report
+.pytest_cache
+.ruff_cache
+Dockerfile
