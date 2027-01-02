@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { expectFigure, openDemo, openTab, test } from "./people";
+import { doAll, expectFigure, expectLot, openDemo, openTab, startAgent, test } from "./people";
 
 test("nothing gets through, and the evening on the screen is not touched", async ({ browser }) => {
   const { boss } = await openDemo(browser);
@@ -47,4 +47,22 @@ test("the closing report says why something was never offered", async ({ browser
   await boss.goto(`/operations/${op}/report`);
   await expect(boss.getByRole("region", { name: "Each lot" })).toContainText("Left out: Not offered. The supplier has not confirmed that it is harmless");
   await expect(boss.getByRole("region", { name: "Who decided what" })).toContainText("1 lot not offered because facts were missing");
+});
+
+test("a report opened early does not claim more than has happened", async ({ browser }) => {
+  const { boss, op } = await openDemo(browser);
+  const plywood = boss.getByRole("region", { name: "Each lot" }).getByRole("row", { name: /^P, / });
+  await boss.goto(`/operations/${op}/report`);
+  await expect(plywood).toContainText("Not placed yet: No offer is out");
+
+  await boss.goto(`/operations/${op}`);
+  await startAgent(boss);
+  await boss.goto(`/operations/${op}/report`);
+  await expect(plywood).toContainText("Offered: Workshop A, not everyone has said yes yet");
+
+  await boss.goto(`/operations/${op}`);
+  await doAll(boss, 9);
+  await expectLot(boss, "P", /lot P to Workshop A, booked/);
+  await boss.goto(`/operations/${op}/report`);
+  await expect(plywood).toContainText("Booked: Workshop A, not picked up yet");
 });

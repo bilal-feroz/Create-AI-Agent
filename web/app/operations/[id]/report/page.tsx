@@ -9,7 +9,7 @@ import { Screen } from "@/components/screen";
 import { Button, ICON, LinkButton } from "@/components/ui";
 import { call, type Scenario, type Snapshot } from "@/lib/api";
 import { aed, clock, day, kg } from "@/lib/format";
-import { decisionsOf, fatesOf, sumsOf, type Fate } from "@/lib/report";
+import { decisionsOf, fatesOf, isOver, sumsOf, type Fate } from "@/lib/report";
 import { useOperation } from "@/lib/use-operation";
 
 export default function Page() {
@@ -34,7 +34,7 @@ function Report() {
     );
   }, [op.scenario, op.label]);
   const fates = fatesOf(snap, events);
-  const over = op.state === "CLEARANCE_CLOSED" || op.state === "RECONCILED";
+  const over = isOver(snap);
   const received = fates.filter((f) => f.outcome === "received");
   const mass = (list: Fate[]) => list.reduce((n, f) => n + (f.offer?.mass_g ?? 0), 0);
   const again = mass(received.filter((f) => f.second));
@@ -161,6 +161,9 @@ function Row({ fate: { lot, outcome, text, offer, shipment, second }, zone }: { 
 const OUTCOME: Record<Fate["outcome"], string> = {
   received: "Received:",
   moving: "On its way:",
+  booked: "Booked:",
+  asked: "Offered:",
+  open: "Not placed yet:",
   left: "No next use:",
   excluded: "Left out:",
 };

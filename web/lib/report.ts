@@ -1,11 +1,11 @@
 import type { Event, Lot, Offer, Shipment, Snapshot } from "./api";
 import { aed, clock, count } from "./format";
-import { LIVE } from "./twin";
+import { LIVE, PENDING } from "./twin";
 
 /** What became of one lot, and what it took. Everything comes from the stored records. */
 export type Fate = {
   lot: Lot;
-  outcome: "received" | "moving" | "left" | "excluded";
+  outcome: "received" | "moving" | "booked" | "asked" | "open" | "left" | "excluded";
   text: string;
   offer?: Offer;
   shipment?: Shipment;
@@ -15,6 +15,7 @@ export type Fate = {
 
 export function fatesOf(snap: Snapshot, events: Event[]): Fate[] {
   const at = (iso: string) => clock(iso, snap.operation.timezone);
+  const over = isOver(snap);
   const fates = snap.lots.map((lot): Fate => {
     if (lot.state === "EXCLUDED") {
       const why = events.find((e) => e.type === "LOT_EXCLUDED" && e.lot_id === lot.id)?.summary.split(": ").slice(1).join(": ");
@@ -23,19 +24,26 @@ export function fatesOf(snap: Snapshot, events: Event[]): Fate[] {
     if (unconfirmed(lot)) return { lot, outcome: "excluded", text: `Not offered. ${lot.blocked_by[0]?.message ?? "Facts are missing"}` };
     const offer = snap.offers.findLast((o) => o.lot_id === lot.id && LIVE.includes(o.state));
     const shipment = snap.shipments.find((s) => s.offer_id === offer?.id);
-    if (!offer) return { lot, outcome: "left", text: lot.disposition ?? closest(snap, lot) };
+    if (!offer) {
+      const why = lot.disposition ?? closest(snap, lot);
+      return over ? { lot, outcome: "left", text: why ?? "No taker" } : { lot, outcome: "open", text: why ?? "No offer is out" };
+    }
     const second = secondChance(snap, lot, offer, at);
     if (shipment?.received_at) return { lot, outcome: "received", text: `${offer.destination}, for ${offer.procurement_reference ?? offer.need}`, offer, shipment, second };
-    return { lot, outcome: "moving", text: `${offer.destination}, not confirmed there yet`, offer, shipment, second };
+    if (shipment?.picked_up_at) return { lot, outcome: "moving", text: `${offer.destination}, not confirmed there yet`, offer, shipment, second };
+    if (PENDING.includes(offer.state)) return { lot, outcome: "asked", text: `${offer.destination}, not everyone has said yes yet`, offer, shipment, second };
+    return { lot, outcome: "booked", text: `${offer.destination}, not picked up yet`, offer, shipment, second };
   });
-  const order: Fate["outcome"][] = ["received", "moving", "left", "excluded"];
+  const order: Fate["outcome"][] = ["received", "moving", "booked", "asked", "open", "left", "excluded"];
   return fates.sort((a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome));
 }
+
+export const isOver = (snap: Snapshot) => snap.operation.state === "CLEARANCE_CLOSED" || snap.operation.state === "RECONCILED";
 
 /** The supplier never confirmed every fact, so the agent was not allowed to offer it to anybody. */
 const unconfirmed = (lot: Lot) => lot.state === "DRAFT" || lot.state === "REVIEW_REQUIRED";
 
-const closest = (snap: Snapshot, lot: Lot) => snap.cases.findLast((c) => c.lot === lot.code && c.type === "NO_FEASIBLE_ALTERNATIVE")?.summary ?? "No taker";
+const closest = (snap: Snapshot, lot: Lot) => snap.cases.findLast((c) => c.lot === lot.code && c.type === "NO_FEASIBLE_ALTERNATIVE")?.summary;
 
 function secondChance(snap: Snapshot, lot: Lot, offer: Offer, at: (iso: string) => string): string | undefined {
   const ask = snap.asks.find((a) => a.lot_id === lot.id && a.state === "AGREED");
