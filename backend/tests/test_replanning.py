@@ -6,7 +6,7 @@ from app.domain import offers, operations
 from app.domain.codes import handover_code
 from app.domain.enums import Decision, LotState, OfferState
 from app.domain.errors import Conflict, DomainError
-from app.persistence.models import CarrierSlot, Offer, PlanRun, Shipment
+from app.persistence.models import CarrierSlot, Offer, Shipment
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def test_old_codes_and_approvals_stop_working_after_replanning(booked):
 
 def test_the_new_plan_explains_why_the_old_buyer_is_out(booked):
     booked.cancel("recipient-a", "P")
-    plan = booked.rows(PlanRun)[-1]
+    plan = booked.last_plan()
     assert plan.trigger.endswith("cancelled by recipient")
     assert plan.objective["mass_g"] == 96_000
     assert plan.warnings == []

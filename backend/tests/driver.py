@@ -22,6 +22,7 @@ from app.persistence.models import (
     Message,
     Offer,
     Operation,
+    PlanRun,
     Proposal,
     Shipment,
     User,
@@ -188,6 +189,10 @@ class Driver:
     def rows(self, model, *where):
         with unit_of_work() as s:
             return s.scalars(select(model).where(model.operation_id == self.op_id, *where)).all()
+
+    def last_plan(self) -> PlanRun:
+        """The newest plan by its number: the database returns rows in no particular order."""
+        return max(self.rows(PlanRun), key=lambda plan: plan.number)
 
     def count(self, model, *where) -> int:
         with unit_of_work() as s:

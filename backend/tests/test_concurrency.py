@@ -11,7 +11,7 @@ from app.domain import offers
 from app.domain.errors import DomainError
 from app.fixtures import seed
 from app.persistence.db import unit_of_work
-from app.persistence.models import Acceptance, DomainEvent, Hold, Offer, OutboxTask, PlanRun, Shipment
+from app.persistence.models import Acceptance, DomainEvent, Hold, Offer, OutboxTask, Shipment
 from app.worker.runner import Worker
 
 
@@ -106,7 +106,7 @@ def test_budget_holds_when_offers_compete(demo):
         )
     assert 0 < held <= 32_000
     # The heaviest combination that fits: P (96 kg) and one of the 30 kg lots.
-    assert demo.rows(PlanRun)[-1].objective["mass_g"] == 126_000
+    assert demo.last_plan().objective["mass_g"] == 126_000
 
 
 def test_event_numbers_stay_unique_under_load(demo):

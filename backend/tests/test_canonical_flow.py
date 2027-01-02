@@ -5,13 +5,13 @@ from sqlalchemy import select
 from app.domain.enums import LotState, OfferState
 from app.fixtures.canonical import at
 from app.persistence.db import unit_of_work
-from app.persistence.models import DomainEvent, Hold, Offer, PlanRun, Shipment
+from app.persistence.models import DomainEvent, Hold, Offer, Shipment
 from tests.driver import active_mass
 
 
 def test_plan_book_cancel_recover_and_receive(demo):
     demo.activate()
-    plan = demo.rows(PlanRun)[-1]
+    plan = demo.last_plan()
     assert plan.objective["mass_g"] == 156_000 and plan.objective["cost_fils"] == 43_000
     assert active_mass(demo, "SOFT_ACTIVE") == 156_000
     assert demo.count(Shipment) == 0
