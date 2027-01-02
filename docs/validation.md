@@ -8,9 +8,9 @@ It does not show that venues, suppliers or recipients would use it, or how much 
 | Check | Result |
 |---|---|
 | Backend tests on a real PostgreSQL 16, once with a worker and once without | 534 passed each time |
-| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 24 passed |
+| Browser tests, production build, separate session per person, phones at 360 px, without a worker | 25 passed |
 | An earlier set of them with a worker | 18 passed |
-| An earlier set of them against the public site on Vercel | 19 passed |
+| An earlier set of 24 against the public site on Vercel | 23 passed. The 3D one lost its connection, then passed 3 times out of 3 |
 | Ten attacks on a private copy, with real requests, as part of the browser tests | 10 stopped, the records unchanged |
 | All four venues played in 3D from the first offer to the closed venue | No page errors, 89 to 115 s each |
 | Pictures per second of the 3D view, on one laptop | 132 with its graphics card, 14 without |
@@ -151,6 +151,9 @@ the venue stayed empty there. The image now has them.
 The first run of the tests against the public site found one that only a slow line shows: pressing *Watch the agent
 work* in the control room before the list of people had arrived. Nobody answered, and the evening ended with nothing
 booked. Now it waits for them, and a test loses a request on purpose.
+
+Looking at the public site found one more: a closing report opened early said *On its way* for material that nobody had
+accepted yet. It now says offered, booked or on its way, whichever is true at that time, and a test checks it.
 
 ## Not tested
 
