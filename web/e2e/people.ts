@@ -34,7 +34,13 @@ export async function openDemo(browser: Browser, { venue = "Exhibition hall", li
 }
 
 const startButton = (boss: Page) => boss.getByRole("button", { name: "Start the agent and do it myself" });
-export const startAgent = (boss: Page) => startButton(boss).click();
+const studioButton = (boss: Page) => boss.getByRole("button", { name: "Play a person", exact: true });
+
+/** Starts the agent and waits for the drawer, which then opens by itself. A click at that moment would close it again. */
+export async function startAgent(boss: Page) {
+  await startButton(boss).click();
+  await expect(studioButton(boss)).toHaveAttribute("aria-expanded", "true");
+}
 
 /** Another person with their own session, on a phone. */
 export async function signInOnPhone(browser: Browser, op: string, handle: string): Promise<Page> {
@@ -73,7 +79,7 @@ export const openTab = (boss: Page, name: string) => boss.getByRole("navigation"
 
 /** Opens the drawer with everything that exists only because this is a demo. */
 export async function studio(boss: Page) {
-  const button = boss.getByRole("button", { name: "Play a person", exact: true });
+  const button = studioButton(boss);
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
   return boss.getByRole("complementary", { name: "Play a person" });
 }
